@@ -20,28 +20,25 @@ namespace sixit::dmath::mathf
         } else {
 #endif // SIXIT_DMATH_USE_SIXIT_FOR_NON_DETERMINISTIC                  
 
-            int e = sixit::dmath::fp_traits<fp>::get_exp(val);
-            fp y;
+            using traits = sixit::dmath::fp_traits<fp>;
 
-            if (e >= 23)
+            // From 2^23 on, floats have no fraction bits. NaN and infinity also return here
+            if (traits::get_exp(val) >= 23)
                 return val;
-            if (sixit::dmath::fp_traits<fp>::get_sign(val))
-                val = -val;
-            if (e < -1) {
-                if constexpr (std::is_same<fp, float>())
-                    force_eval_fp<fp>(val + fp(0x1p120f));
-                return  fp(0.f) * val;
-            }
-            y = val + fp(0x1p120f) - fp(0x1p120f) - val;
-            if (y > fp(0.5f))
-                y = y + val - fp(1.f);
-            else if (y <= fp(-0.5f))
-                y = y + val + fp(1.f);
-            else
-                y = y + val;
-            if (sixit::dmath::fp_traits<fp>::get_sign(val))
-                y = -y;
-            return y;
+
+            // The constants take the sign of val on purpose: a branch on the sign is slow when signs are random
+            const uint32_t sign = traits::bit_cast_to_ieee_uint32(val) & 0x8000'0000;
+            const auto with_sign = [sign](uint32_t bits) { return traits::bit_cast_from_ieee_uint32(bits | sign); };
+
+            // Adding 2^23 pushes the fraction bits out, which rounds to the nearest integer, ties to even
+            const fp shift = with_sign(0x4b00'0000); // 2^23
+            fp y = val + shift - shift;
+            // A tie went toward zero: y - val is exactly 0.5 with the opposite sign
+            if (traits::bit_cast_to_ieee_uint32(y - val) == (0xbf00'0000 ^ sign))
+                y = y + with_sign(0x3f80'0000); // 1
+
+            // Keeps -0 for inputs such as -0.3
+            return with_sign(traits::bit_cast_to_ieee_uint32(y));
 #ifndef SIXIT_DMATH_USE_SIXIT_FOR_NON_DETERMINISTIC            
         }
 #endif // SIXIT_DMATH_USE_SIXIT_FOR_NON_DETERMINISTIC               
