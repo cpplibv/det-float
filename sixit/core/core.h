@@ -83,25 +83,7 @@ static_assert(sizeof(void*) == 8);
 #	define SIXIT_WARNING(msg) ("SIXIT_WARNING: " msg)
 #endif
 
-// warnings about untested compilers
-#ifdef SIXIT_COMPILER_VANILLA_CLANG
-#	if SIXIT_COMPILER_VANILLA_CLANG < 1200
-#		pragma message SIXIT_WARNING("we do not test our code on mainstream Clang under 12.0")
-#	endif
-#elif defined(SIXIT_COMPILER_APPLE_CLANG)
-#	if SIXIT_COMPILER_VANILLA_CLANG < 1300
-#		pragma message SIXIT_WARNING("we do not test our code on Apple Clang under 13.0")
-#	endif
-#elif defined(SIXIT_COMPILER_GCC)
-#	if SIXIT_COMPILER_GCC < 1003
-#		pragma message SIXIT_WARNING("we do not test our code on GCC under 10.3")
-#	endif
-#elif defined(SIXIT_COMPILER_MSVC)
-#	if SIXIT_COMPILER_MSVC < 1928
-#		pragma message SIXIT_WARNING("we do not test our code on MSVC under 19.28")
-#	endif
-#else
-#	define SIXIT_COMPILER_UNKNOWN
+#ifdef SIXIT_COMPILER_UNKNOWN
 #	pragma message SIXIT_WARNING("unknown compiler. HIC SVNT LEONES")
 #endif
 
