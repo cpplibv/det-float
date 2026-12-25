@@ -38,7 +38,42 @@ Differences from sixit/core `8cdeee5`:
 - `lwa.h` and `guidelines.h` include every standard header that they use.
 
 Building:
-sixit/dmath is a HEADER-ONLY LIB, no build is really necessary. 
+sixit/dmath is a HEADER-ONLY LIB, no build is really necessary. It needs C++20. The CMake support needs CMake 3.23 or later, and every method below gives the same target, `sixit::dmath`.
+
+### CPM
+Add [CPM](https://github.com/cpm-cmake/CPM.cmake) to your project, then add the library. There are no release tags yet, so replace `<commit>` with the full hash of a commit:
+```cmake
+include(cmake/CPM.cmake)
+
+CPMAddPackage(
+    NAME sixit-dmath
+    GITHUB_REPOSITORY VaderDev/sixit-dmath
+    GIT_TAG <commit>
+)
+
+target_link_libraries(my_app PRIVATE sixit::dmath)
+```
+
+### find_package
+Install the library:
+```sh
+cmake -S . -B build
+cmake --install build --prefix <prefix>
+```
+Then add `<prefix>` to `CMAKE_PREFIX_PATH` and use the package:
+```cmake
+find_package(sixit-dmath 0.0.1 REQUIRED)
+
+target_link_libraries(my_app PRIVATE sixit::dmath)
+```
+The version must match exactly, because the API is not stable yet. The install includes `LICENSE` and `THIRD-PARTY-NOTICES`, under `share/licenses/sixit-dmath`.
+
+### Options
+| Option | Default | Effect |
+|:---|:---|:---|
+| `SIXIT_DMATH_INSTALL` | `ON` only when sixit-dmath is the top level project | Adds the install rules |
+
+Set `SIXIT_DMATH_INSTALL` to `ON` when your project installs and exports a target that links to `sixit::dmath`.
 
 ## Testing Data of Upstream
 ### Correctness
