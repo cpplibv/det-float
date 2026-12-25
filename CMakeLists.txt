@@ -8,6 +8,7 @@ project(sixit-dmath
 )
 
 option(SIXIT_DMATH_INSTALL "Add the install rules of sixit-dmath" ${PROJECT_IS_TOP_LEVEL})
+option(SIXIT_DMATH_BUILD_TESTS "Build the tests of sixit-dmath, which downloads Doctest" ${PROJECT_IS_TOP_LEVEL})
 
 add_library(sixit_dmath INTERFACE)
 add_library(sixit::dmath ALIAS sixit_dmath)
@@ -91,4 +92,9 @@ if(SIXIT_DMATH_INSTALL)
     install(FILES LICENSE THIRD-PARTY-NOTICES
         DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/sixit-dmath
     )
+endif()
+
+if(SIXIT_DMATH_BUILD_TESTS)
+    enable_testing()
+    add_subdirectory(test)
 endif()
