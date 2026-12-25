@@ -37,7 +37,7 @@ constexpr fp _sqrt(fp x) {
 	uint32_t ix, m, m1, m0, even, ey;
 
 	auto mul32 = [](uint32_t a, uint32_t b) {
-		return uint32_t(((uint64_t)a * b) >> 32);
+		return uint32_t((uint64_t(a) * b) >> 32);
 	};
 
 	ix = fp_traits<fp>::bit_cast_to_ieee_uint32(x);
@@ -69,7 +69,7 @@ constexpr fp _sqrt(fp x) {
 	constexpr uint32_t three = 0xc0000000;
 	uint32_t r, s, d, u, i;
 	i = (ix >> 17) % 128;
-	r = (uint32_t)__rsqrt_tab[i] << 16;
+	r = uint32_t(__rsqrt_tab[i]) << 16;
 	/* |r*sqrt(m) - 1| < 0x1p-8 */
 	s = mul32(m, r);
 	/* |s/sqrt(m) - 1| < 0x1p-8 */
@@ -100,9 +100,7 @@ constexpr fp _sqrt(fp x) {
 	uint32_t tiny = predict_false(d2 == 0) ? 0 : 0x01000000;
 	tiny |= (d1 ^ d2) & 0x80000000;
 	t = fp_traits<fp>::bit_cast_from_ieee_uint32(tiny);
-	y = eval_as_fp(y + t);
-
-	return y;
+	return y + t;
 }
 
 template <typename fp>

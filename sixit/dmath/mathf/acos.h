@@ -31,8 +31,8 @@ struct __acos_data {
 	static constexpr fp qS1 = fp(float(-7.0662963390e-01));
 
 	static constexpr fp R(fp z) {
-		fp p = z * (__acos_data<fp>::pS0 + z * (__acos_data<fp>::pS1 + z * __acos_data<fp>::pS2));
-		fp q = fp(1.0f) + z * __acos_data<fp>::qS1;
+		fp p = z * (pS0 + z * (pS1 + z * pS2));
+		fp q = fp(1.0f) + z * qS1;
 		return p / q;
 	}
 };

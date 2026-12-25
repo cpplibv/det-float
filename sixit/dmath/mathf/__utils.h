@@ -7,43 +7,28 @@ Contributors: Sherry Ignatchenko, Serhii Iliukhin, Bobula Dalma
 #define sixit_dmath_math_operations___utils_h_included
 
 #include "sixit/dmath/traits.h"
-#include <bit>
 #include <cstdint>
 #include <limits>
+#include <numbers>
 
 #ifdef __GNUC__
-#	define predict_true(x) __builtin_expect(!!(x), 1)
 #	define predict_false(x) __builtin_expect(x, 0)
 #else
-#	define predict_true(x) (x)
 #	define predict_false(x) (x)
 #endif
 
 namespace sixit::dmath::mathf {
-constexpr double PI2 = 1.5707963267948966;
-
-template <typename fp>
-constexpr fp eval_as_fp(fp x) {
-	fp y = x;
-	return y;
-}
+constexpr double PI2 = std::numbers::pi / 2;
 
 template <typename fp>
 constexpr uint32_t top12(fp x) {
 	return fp_traits<fp>::bit_cast_to_ieee_uint32(x) >> 20;
 }
 
-constexpr float fp_barrierf(float x) {
-	// __asm__ __volatile__ ("" : "+w"(x));
-	return x;
-}
-
 template <typename fp>
 constexpr fp __math_xflowf(uint32_t sign, float y) {
-	fp rv = fp(fp_barrierf(sign ? -y : y));
-	// fp fp_y = fp(y);
-	// TODO rv = rv * fp_y;
-	return eval_as_fp(rv);
+	// TODO: musl multiplies the result by y, which gives infinity or 0
+	return fp(sign ? -y : y);
 }
 
 template <typename fp>
@@ -57,23 +42,8 @@ constexpr fp __math_uflowf(uint32_t sign) {
 }
 
 template <typename fp>
-constexpr double asdouble(uint64_t val) {
-	return std::bit_cast<double>(val);
-}
-
-constexpr uint64_t asuint64(double val) {
-	return std::bit_cast<uint64_t>(val);
-}
-
-constexpr double eval_as_double(double x) {
-	double y = x;
-	return y;
-}
-
-template <typename fp>
 constexpr fp __math_divzerof(uint32_t sign) {
 	return fp(sign ? -std::numeric_limits<float>::infinity() : std::numeric_limits<float>::infinity());
-	// return fp(fp_barrierf(sign ? -1.0f : 1.0f) / 0.0f);
 }
 } // namespace sixit::dmath::mathf
 

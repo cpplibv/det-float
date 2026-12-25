@@ -54,25 +54,20 @@ constexpr int __rem_pio2f(fp x, fp* y /*must_be_double*/) {
 	/* 25+53 bit pi is good enough for medium size */
 	if (ix < 0x4dc90fdb) { /* |x| ~< 2^28*(pi/2), medium size */
 		/* Use a specialized rint() to get fn. */
-		fn = /*(double_t) must_be_doubl*/ x * __rem_pio2f_data<fp>::invpio2 + __rem_pio2f_data<fp>::toint - __rem_pio2f_data<fp>::toint;
+		fn = /*(double_t) must_be_double*/ x * __rem_pio2f_data<fp>::invpio2 + __rem_pio2f_data<fp>::toint - __rem_pio2f_data<fp>::toint;
 		n = int(fp_traits<fp>::fp2int64(fn));
 		*y = x - fn * __rem_pio2f_data<fp>::pio2_1 - fn * __rem_pio2f_data<fp>::pio2_1t;
-		// for float conversation
-		///////////////
+		// A second step, because the constants are float (must_be_double)
 		fn = *y * __rem_pio2f_data<fp>::invpio2 + __rem_pio2f_data<fp>::toint - __rem_pio2f_data<fp>::toint;
 		n += int(fp_traits<fp>::fp2int64(fn));
 		*y = *y - fn * __rem_pio2f_data<fp>::pio2_1 - fn * __rem_pio2f_data<fp>::pio2_1t;
-		///////////////
 		/* Matters with directed rounding. */
+		// TODO: musl changes fn by one here, and reduces x again with it
 		if (predict_false(*y < -__rem_pio2f_data<fp>::pio4)) {
 			n--;
-			// fn = fn - fp(1.f);  // TODO
-			// *y = x - fn * __rem_pio2f_data<fp>::pio2_1 - fn * __rem_pio2f_data<fp>::pio2_1t;
 			*y = *y + __rem_pio2f_data<fp>::pio2_1 + __rem_pio2f_data<fp>::pio2_1t;
 		} else if (predict_false(*y > __rem_pio2f_data<fp>::pio4)) {
 			n++;
-			// fn = fn + fp(1.f);  // TODO
-			// *y = x - fn * __rem_pio2f_data<fp>::pio2_1 - fn * __rem_pio2f_data<fp>::pio2_1t;
 			*y = *y - __rem_pio2f_data<fp>::pio2_1 - __rem_pio2f_data<fp>::pio2_1t;
 		}
 		return n;

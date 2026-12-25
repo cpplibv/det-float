@@ -61,13 +61,9 @@ constexpr fp _atan(fp x) {
 		z = __atan_data<fp>::atanhi[3] + fp(0x1p-120f);
 		return sign ? -z : z;
 	}
-	if (ix < 0x3ee00000) {     /* |x| < 0.4375 */
-		if (ix < 0x39800000) { /* |x| < 2**-12 */
-			if (ix < 0x00800000) {
-				/* raise underflow for subnormal x */
-			}
+	if (ix < 0x3ee00000) {   /* |x| < 0.4375 */
+		if (ix < 0x39800000) /* |x| < 2**-12 */
 			return x;
-		}
 		id = -1;
 	} else {
 		x = abs(x);

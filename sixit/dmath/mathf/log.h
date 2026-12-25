@@ -13,7 +13,6 @@ Contributors: Sherry Ignatchenko, Serhii Iliukhin, Bobula Dalma, Császár Máty
 #define sixit_dmath_math_operations_log_h_included
 
 #include "__utils.h"
-#include <sixit/dmath/traits.h>
 
 namespace sixit::dmath::mathf {
 template <typename fp>
@@ -45,7 +44,6 @@ struct __log_data {
 };
 
 constexpr int LOGF_TABLE_BITS = 4;
-constexpr int LOGF_POLY_ORDER = 4;
 
 template <typename fp>
 constexpr fp _log(fp x) {
@@ -75,7 +73,7 @@ constexpr fp _log(fp x) {
 	   The ith subinterval contains z and c is near its center.  */
 	tmp = ix - 0x3f330000;
 	i = (tmp >> (23 - LOGF_TABLE_BITS)) % (1 << LOGF_TABLE_BITS);
-	k = (int32_t)tmp >> 23; /* arithmetic shift */
+	k = int32_t(tmp) >> 23; /* arithmetic shift */
 	iz = ix - (tmp & 0xff800000);
 	invc = __log_data<fp>::tab[i][0];
 	logc = __log_data<fp>::tab[i][1];
@@ -90,7 +88,7 @@ constexpr fp _log(fp x) {
 	y = __log_data<fp>::poly[1] * r + __log_data<fp>::poly[2];
 	y = __log_data<fp>::poly[0] * r2 + y;
 	y = y * r2 + (y0 + r);
-	return eval_as_fp(y);
+	return y;
 }
 
 template <typename fp>

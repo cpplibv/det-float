@@ -14,6 +14,8 @@ Contributors: Sherry Ignatchenko, Serhii Iliukhin, Bobula Dalma
 
 #include "__utils.h"
 
+#include <bit>
+
 namespace sixit::dmath::mathf {
 /*ULP error: 0.502 (nearest rounding.)
 Relative error: 1.69 * 2^-34 in [-ln2/64, ln2/64] (before rounding.)
@@ -43,12 +45,6 @@ struct exp_data {
 	};
 	// clang-format on
 
-	static constexpr double shift_scaled = 0x1.8p+52 / N;
-	static constexpr double poly[EXP2F_POLY_ORDER] = {
-			0x1.c6af84b912394p-5,
-			0x1.ebfce50fac4f3p-3,
-			0x1.62e42ff0c52d6p-1,
-	};
 	static constexpr double shift = 0x1.8p+52;
 	static constexpr double invln2_scaled = 0x1.71547652b82fep+0 * N;
 	static constexpr fp poly_scaled[EXP2F_POLY_ORDER] = {
@@ -86,21 +82,21 @@ constexpr fp _exp(fp x) {
 	/* Round and convert z to int, the result is in [-150*N, 128*N] and
 	   ideally ties-to-even rule is used, otherwise the magnitude of r
 	   can be bigger which gives larger approximation error.  */
-	kd = eval_as_double(z + exp_data<fp>::shift);
-	ki = asuint64(kd);
+	kd = z + exp_data<fp>::shift;
+	ki = std::bit_cast<uint64_t>(kd);
 	kd -= exp_data<fp>::shift;
 	r = fp(float(z - kd));
 
 	/* exp(x) = 2^(k/N) * 2^(r/N) ~= s * (C0*r^3 + C1*r^2 + C2*r + 1) */
 	t = exp_data<fp>::tab[ki % N];
 	t += ki << (52 - EXP2F_TABLE_BITS);
-	s = fp(float(asdouble<fp>(t)));
+	s = fp(float(std::bit_cast<double>(t)));
 	fp z1 = exp_data<fp>::poly_scaled[0] * r + exp_data<fp>::poly_scaled[1];
 	r2 = r * r;
 	y = exp_data<fp>::poly_scaled[2] * r + fp(1.f);
 	y = z1 * r2 + y;
 	y = y * s;
-	return eval_as_fp(y);
+	return y;
 }
 
 template <typename fp>

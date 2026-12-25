@@ -68,7 +68,7 @@ constexpr fp _fmod(fp val, fp max) {
 	/* scale result up */
 	if (eval > 0) {
 		vali -= 1U << 23;
-		vali |= (uint32_t)eval << 23;
+		vali |= uint32_t(eval) << 23;
 	} else {
 		vali >>= -eval + 1;
 	}

@@ -23,7 +23,6 @@ constexpr fp _trunc(fp val) {
 	m = 0xffffffff >> e;
 	if ((vali & m) == 0)
 		return val;
-	vali = fp_traits<fp>::bit_cast_to_ieee_uint32(val);
 	vali &= ~m;
 	return fp_traits<fp>::bit_cast_from_ieee_uint32(vali);
 }

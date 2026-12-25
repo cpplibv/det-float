@@ -21,13 +21,11 @@ constexpr fp _ceil(fp val) {
 		m = fp_traits<fp>::significand_mask >> e;
 		if ((vali & m) == 0)
 			return val;
-		vali = fp_traits<fp>::bit_cast_to_ieee_uint32(val);
 		if (!fp_traits<fp>::get_sign(val))
 			vali += m;
 		vali &= ~m;
 		val = fp_traits<fp>::bit_cast_from_ieee_uint32(vali);
 	} else {
-		vali = fp_traits<fp>::bit_cast_to_ieee_uint32(val);
 		if (fp_traits<fp>::get_sign(val))
 			val = fp(-0.0);
 		else if (!fp_traits<fp>::equal_to_zero(val))

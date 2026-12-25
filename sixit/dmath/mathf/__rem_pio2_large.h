@@ -445,8 +445,7 @@ int __rem_pio2_large(fp* x /*must_be_double*/, fp* y /*must_be_double*/, int e0,
 		fw = 0.0;
 		for (i = jz; i >= 0; i--)
 			fw = fw + fq[i];
-		// TODO: drop excess precision here once double_t is used
-		fw = /*(double) must_be_double*/ fw;
+		// TODO: musl drops the excess precision of fw here. That is necessary once fw is double_t (must_be_double)
 		y[0] = ih == 0 ? fw : -fw;
 		fw = fq[0] - fw;
 		for (i = 1; i <= jz; i++)

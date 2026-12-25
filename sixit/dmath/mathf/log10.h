@@ -19,8 +19,9 @@ Contributors: Sherry Ignatchenko, Serhii Iliukhin, Bobula Dalma, Császár Máty
 #ifndef sixit_dmath_math_operations_log10_h_included
 #define sixit_dmath_math_operations_log10_h_included
 
+#include "sixit/dmath/traits.h"
+
 #include <cstdint>
-#include <sixit/dmath/traits.h>
 
 namespace sixit::dmath::mathf {
 template <typename fp>
@@ -49,7 +50,7 @@ constexpr fp _log10(fp x) {
 		if (ix << 1 == 0)
 			return fp(-1.f) / (x * x); /* log(+-0)=-inf */
 		if (ix >> 31)
-			return fp_traits<fp>::bit_cast_from_ieee_uint32(0x7fc0'0000); // (x - x) / fp(0.0f); /* log(-#) = NaN */
+			return fp_traits<fp>::bit_cast_from_ieee_uint32(0x7fc0'0000); /* log(-#) = NaN */
 		/* subnormal number, scale up x */
 		k -= 25;
 		x *= 0x1p25f;
@@ -62,7 +63,7 @@ constexpr fp _log10(fp x) {
 
 	/* reduce x into [sqrt(2)/2, sqrt(2)] */
 	ix += 0x3f800000 - 0x3f3504f3;
-	k += (int)(ix >> 23) - 0x7f;
+	k += int(ix >> 23) - 0x7f;
 	ix = (ix & 0x007fffff) + 0x3f3504f3;
 	uf = fp_traits<fp>::bit_cast_from_ieee_uint32(ix);
 	x = uf;
