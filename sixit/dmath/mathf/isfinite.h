@@ -15,12 +15,6 @@ namespace sixit::dmath::mathf
     {
         return sixit::dmath::fp_traits<fp>::isfinite(val);
     }
-
-    template <typename fp, sixit::units::physical_dimension dim_>
-    inline bool isfinite(sixit::units::dimensional_scalar<fp, dim_> val)
-    {
-        return isfinite(val.value);
-    }
 } //  sixit::dmath::mathf
 
 #endif // sixit_dmath_math_operations_isfinite_h_included

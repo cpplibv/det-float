@@ -43,49 +43,34 @@ namespace sixit::dmath::mathf
     template <typename fp>
     fp _asin(fp x)
     {
-#ifndef SIXIT_DMATH_USE_SIXIT_FOR_NON_DETERMINISTIC        
-        if constexpr (std::is_same_v<float, fp>) {
-            return std::asin(x);
-        } else {
-#endif // SIXIT_DMATH_USE_SIXIT_FOR_NON_DETERMINISTIC                   
-            fp s;               // must_be_double
+        fp s;               // must_be_double
 
-            uint32_t hx = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(x);
-            uint32_t ix = hx & 0x7fffffff;
-            if (ix >= 0x3f800000) {  /* |x| >= 1 */
-                if (ix == 0x3f800000)  /* |x| == 1 */
-                    return x * __asin_data<fp>::pio2 + fp(0x1p-120f);  /* asin(+-1) = +-pi/2 with inexact */
-                return fp(0.f) / (x - x);  /* asin(|x|>1) is NaN */
-            }
-            if (ix < 0x3f000000) {  /* |x| < 0.5 */
-                /* if 0x1p-126 <= |x| < 0x1p-12, avoid raising underflow */
-                if (ix < 0x39800000 && ix >= 0x00800000)
-                    return x;
-                return x + x * __asin_data<fp>::R(x * x);
-            }
-            /* 1 > |x| >= 0.5 */
-            fp z = (fp(1.f) - abs(x)) * fp(0.5f);
-            s = sqrt(z);
-            x = __asin_data<fp>::pio2 - fp(2.f) * (s + s * __asin_data<fp>::R(z));
-            if (hx >> 31)
-                return -x;
-            return x;
-#ifndef SIXIT_DMATH_USE_SIXIT_FOR_NON_DETERMINISTIC            
+        uint32_t hx = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(x);
+        uint32_t ix = hx & 0x7fffffff;
+        if (ix >= 0x3f800000) {  /* |x| >= 1 */
+            if (ix == 0x3f800000)  /* |x| == 1 */
+                return x * __asin_data<fp>::pio2 + fp(0x1p-120f);  /* asin(+-1) = +-pi/2 with inexact */
+            return fp(0.f) / (x - x);  /* asin(|x|>1) is NaN */
         }
-#endif // SIXIT_DMATH_USE_SIXIT_FOR_NON_DETERMINISTIC               
+        if (ix < 0x3f000000) {  /* |x| < 0.5 */
+            /* if 0x1p-126 <= |x| < 0x1p-12, avoid raising underflow */
+            if (ix < 0x39800000 && ix >= 0x00800000)
+                return x;
+            return x + x * __asin_data<fp>::R(x * x);
+        }
+        /* 1 > |x| >= 0.5 */
+        fp z = (fp(1.f) - abs(x)) * fp(0.5f);
+        s = sqrt(z);
+        x = __asin_data<fp>::pio2 - fp(2.f) * (s + s * __asin_data<fp>::R(z));
+        if (hx >> 31)
+            return -x;
+        return x;
     }
 
     template <typename fp>
     auto asin(fp x)
     {
         return _asin(sixit::dmath::fp_traits<fp>::to_fallback(x));
-    }
-
-    template <typename fp, sixit::units::physical_dimension dim_>
-    inline sixit::units::dimensional_scalar<fp, dim_> asin(sixit::units::dimensional_scalar<fp, dim_> val)
-    {
-        static_assert(dim_ == dim_ * dim_);
-        return sixit::units::dimensional_scalar<fp, dim_>({ asin<fp>(val.value), sixit::units::internal_constructor_of_dimensional_scalar_from_fp() });
     }
 } //  sixit::dmath::mathf
 

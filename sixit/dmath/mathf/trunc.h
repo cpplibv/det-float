@@ -14,44 +14,26 @@ namespace sixit::dmath::mathf
     template <typename fp>
     inline fp _trunc(fp val)
     {
-#ifndef SIXIT_DMATH_USE_SIXIT_FOR_NON_DETERMINISTIC        
-        if constexpr (std::is_same_v<float, fp>)
-        {
-            return std::trunc(val);
-        } else {
-#endif // SIXIT_DMATH_USE_SIXIT_FOR_NON_DETERMINISTIC                   
+        int e = sixit::dmath::fp_traits<fp>::get_exp(val) + 9;
+        uint32_t vali = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(val);
+        uint32_t m;
 
-            int e = sixit::dmath::fp_traits<fp>::get_exp(val) + 9;
-            uint32_t vali = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(val);
-            uint32_t m;
-
-            if (e >= 23 + 9)
-                return val;
-            if (e < 9)
-                e = 1;
-            m = 0xffffffff >> e;
-            if ((vali & m) == 0)
-                return val;
-            if constexpr (std::is_same<fp, float>())
-                force_eval_fp<fp>(val + fp(0x1p120f));
-            vali = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(val);
-            vali &= ~m;
-            return sixit::dmath::fp_traits<fp>::bit_cast_from_ieee_uint32(vali);
-#ifndef SIXIT_DMATH_USE_SIXIT_FOR_NON_DETERMINISTIC            
-        }
-#endif // SIXIT_DMATH_USE_SIXIT_FOR_NON_DETERMINISTIC               
+        if (e >= 23 + 9)
+            return val;
+        if (e < 9)
+            e = 1;
+        m = 0xffffffff >> e;
+        if ((vali & m) == 0)
+            return val;
+        vali = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(val);
+        vali &= ~m;
+        return sixit::dmath::fp_traits<fp>::bit_cast_from_ieee_uint32(vali);
     }
 
     template <typename fp>
     inline auto trunc(fp val)
     {
         return _trunc(sixit::dmath::fp_traits<fp>::to_fallback(val));
-    }
-
-    template <typename fp, sixit::units::physical_dimension dim_>
-    inline sixit::units::dimensional_scalar<fp, dim_> trunc(sixit::units::dimensional_scalar<fp, dim_> val)
-    {
-        return sixit::units::dimensional_scalar<fp, dim_>({ trunc<fp>(val.value), sixit::units::internal_constructor_of_dimensional_scalar_from_fp() });
     }
 } //  sixit::dmath::mathf
 

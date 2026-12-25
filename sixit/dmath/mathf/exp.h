@@ -55,70 +55,54 @@ namespace sixit::dmath::mathf
     template <typename fp>
     fp _exp(fp x)
     {
-#ifndef SIXIT_DMATH_USE_SIXIT_FOR_NON_DETERMINISTIC        
-        if constexpr (std::is_same_v<float, fp>) {
-            return std::exp(x);
-        } else {
-#endif // SIXIT_DMATH_USE_SIXIT_FOR_NON_DETERMINISTIC                   
-            
-            uint32_t abstop;
-            uint64_t ki, t;
-            fp r, r2, y, s;  // must_be_double
+        uint32_t abstop;
+        uint64_t ki, t;
+        fp r, r2, y, s;  // must_be_double
 
-            double xd = sixit::lwa::bit_cast<float>(sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(x));
-            double z, kd;
+        double xd = sixit::lwa::bit_cast<float>(sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(x));
+        double z, kd;
 
-            abstop = top12(x) & 0x7ff;
-            if (predict_false(abstop >= top12(88.0f))) {
-                /* |x| >= 88 or x is nan.  */
-                if (sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(x) == 
-                        sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(/*-INFINITY*/-std::numeric_limits<float>::infinity()))
-                    return 0.0f;
-                if (abstop >= top12(std::numeric_limits<float>::infinity()))
-                    return x + x;
-                if (x > fp(0x1.62e42ep6f)) /* x > log(0x1p128) ~= 88.72 */
-                    return __math_oflowf<fp>(0);
-                if (x < fp(-0x1.9fe368p6f)) /* x < log(0x1p-150) ~= -103.97 */
-                    return __math_uflowf<fp>(0);
-            }
-
-            /* x*N/Ln2 = k + r with r in [-1/2, 1/2] and int k.  */
-            z = exp_data<fp>::invln2_scaled * xd;
-
-            /* Round and convert z to int, the result is in [-150*N, 128*N] and
-            ideally ties-to-even rule is used, otherwise the magnitude of r
-            can be bigger which gives larger approximation error.  */
-            kd = eval_as_double(z + exp_data<fp>::shift);
-            ki = sixit::dmath::mathf::asuint64(kd);
-            kd -= exp_data<fp>::shift;
-            r = fp(float(z - kd));
-
-            /* exp(x) = 2^(k/N) * 2^(r/N) ~= s * (C0*r^3 + C1*r^2 + C2*r + 1) */
-            t = exp_data<fp>::tab[ki % N];
-            t += ki << (52 - EXP2F_TABLE_BITS);
-            s = fp(float(sixit::dmath::mathf::asdouble<fp>(t)));
-            fp z1 = exp_data<fp>::poly_scaled[0] * r + exp_data<fp>::poly_scaled[1];
-            r2 = r * r;
-            y = exp_data<fp>::poly_scaled[2] * r + fp(1.f);
-            y = z1 * r2 + y;
-            y = y * s;
-            return eval_as_fp(y);
-#ifndef SIXIT_DMATH_USE_SIXIT_FOR_NON_DETERMINISTIC
+        abstop = top12(x) & 0x7ff;
+        if (predict_false(abstop >= top12(fp(88.0f)))) {
+            /* |x| >= 88 or x is nan.  */
+            if (sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(x) == 
+                    sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(/*-INFINITY*/-std::numeric_limits<float>::infinity()))
+                return 0.0f;
+            if (abstop >= top12(fp(std::numeric_limits<float>::infinity())))
+                return x + x;
+            if (x > fp(0x1.62e42ep6f)) /* x > log(0x1p128) ~= 88.72 */
+                return __math_oflowf<fp>(0);
+            if (x < fp(-0x1.9fe368p6f)) /* x < log(0x1p-150) ~= -103.97 */
+                return __math_uflowf<fp>(0);
         }
-#endif // SIXIT_DMATH_USE_SIXIT_FOR_NON_DETERMINISTIC               
+
+        /* x*N/Ln2 = k + r with r in [-1/2, 1/2] and int k.  */
+        z = exp_data<fp>::invln2_scaled * xd;
+
+        /* Round and convert z to int, the result is in [-150*N, 128*N] and
+        ideally ties-to-even rule is used, otherwise the magnitude of r
+        can be bigger which gives larger approximation error.  */
+        kd = eval_as_double(z + exp_data<fp>::shift);
+        ki = sixit::dmath::mathf::asuint64(kd);
+        kd -= exp_data<fp>::shift;
+        r = fp(float(z - kd));
+
+        /* exp(x) = 2^(k/N) * 2^(r/N) ~= s * (C0*r^3 + C1*r^2 + C2*r + 1) */
+        t = exp_data<fp>::tab[ki % N];
+        t += ki << (52 - EXP2F_TABLE_BITS);
+        s = fp(float(sixit::dmath::mathf::asdouble<fp>(t)));
+        fp z1 = exp_data<fp>::poly_scaled[0] * r + exp_data<fp>::poly_scaled[1];
+        r2 = r * r;
+        y = exp_data<fp>::poly_scaled[2] * r + fp(1.f);
+        y = z1 * r2 + y;
+        y = y * s;
+        return eval_as_fp(y);
     }
 
     template <typename fp>
     auto exp(fp x)
     {
         return _exp(sixit::dmath::fp_traits<fp>::to_fallback(x));
-    }
-
-    template <typename fp, sixit::units::physical_dimension dim_>
-    inline sixit::units::dimensional_scalar<fp, dim_> exp(sixit::units::dimensional_scalar<fp, dim_> val)
-    {
-        static_assert(dim_ == dim_ * dim_);
-        return sixit::units::dimensional_scalar<fp, dim_>({ exp<fp>(val.value), sixit::units::internal_constructor_of_dimensional_scalar_from_fp() });
     }
 } //  sixit::dmath::mathf
 

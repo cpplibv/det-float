@@ -14,27 +14,13 @@ namespace sixit::dmath::mathf
     template <typename fp>
     fp max(fp a, fp b)
     {
-#ifndef SIXIT_DMATH_USE_SIXIT_FOR_NON_DETERMINISTIC
-        if constexpr (std::is_same_v<float, fp>) {
-            return std::max(a, b);
-        } else {
-#endif // SIXIT_DMATH_USE_SIXIT_FOR_NON_DETERMINISTIC            
-            if (sixit::dmath::fp_traits<fp>::isnan(a))
-                return b;
-            if (sixit::dmath::fp_traits<fp>::isnan(b))
-                return a;
-            if (sixit::dmath::fp_traits<fp>::get_sign(a) != sixit::dmath::fp_traits<fp>::get_sign(b))
-                return sixit::dmath::fp_traits<fp>::get_sign(a) ? b : a;
-            return a < b ? b : a;
-#ifndef SIXIT_DMATH_USE_SIXIT_FOR_NON_DETERMINISTIC
-        }   
-#endif // SIXIT_DMATH_USE_SIXIT_FOR_NON_DETERMINISTIC                    
-    }
-
-    template <typename fp, sixit::units::physical_dimension dim_>
-    inline sixit::units::dimensional_scalar<fp, dim_> max(sixit::units::dimensional_scalar<fp, dim_> a, sixit::units::dimensional_scalar<fp, dim_> b)
-    {
-        return sixit::units::dimensional_scalar<fp, dim_>({ max<fp>(a.value, b.value), sixit::units::internal_constructor_of_dimensional_scalar_from_fp() });
+        if (sixit::dmath::fp_traits<fp>::isnan(a))
+            return b;
+        if (sixit::dmath::fp_traits<fp>::isnan(b))
+            return a;
+        if (sixit::dmath::fp_traits<fp>::get_sign(a) != sixit::dmath::fp_traits<fp>::get_sign(b))
+            return sixit::dmath::fp_traits<fp>::get_sign(a) ? b : a;
+        return a < b ? b : a;
     }
 } //  sixit::dmath::mathf
 

@@ -7,6 +7,8 @@ Contributors: Sherry Ignatchenko, Serhii Iliukhin, Bobula Dalma
 #define sixit_dmath_math_operations___utils_h_included
 
 #include <cstdint>
+#include <limits>
+#include "sixit/core/lwa.h"
 #include "sixit/dmath/traits.h"
 
 #ifdef __GNUC__
@@ -26,13 +28,6 @@ namespace sixit::dmath::mathf {
     {
         fp y = x;
         return y;
-    }
-
-    template <typename fp>
-    inline void force_eval_fp(const fp x)
-    {
-        volatile fp y;
-        y = x;
     }
 
     template <typename fp>
@@ -92,18 +87,6 @@ namespace sixit::dmath::mathf {
         return fp(sign ? -std::numeric_limits<float>::infinity() : std::numeric_limits<float>::infinity());
         //return fp(fp_barrierf(sign ? -1.0f : 1.0f) / 0.0f);
     }
-}
-
-namespace sixit::units {
-    struct physical_dimension;
-
-    template<class fp, physical_dimension dim_>
-    class dimensional_scalar;
-
-    template<physical_dimension dim>
-    constexpr physical_dimension sqrt();
-
-    struct internal_constructor_of_dimensional_scalar_from_fp;
 }
 
 #endif // sixit_dmath_math_operations___utils_h_included

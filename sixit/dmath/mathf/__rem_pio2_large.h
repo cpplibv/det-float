@@ -133,6 +133,7 @@ Contributors: Sherry Ignatchenko, Serhii Iliukhin, Bobula Dalma, Császár Máty
 #include "__utils.h"
 
 #include <cassert>
+#include <cmath>
 
 namespace sixit::dmath::mathf
 {

@@ -14,7 +14,7 @@ namespace sixit::dmath::numbers {
     template<class T>
     struct fp_checker
     {
-        static_assert(std::is_floating_point_v<T> || fp_traits<T>::is_valid_fp, "T is not a floating point type");
+        static_assert(fp_traits<T>::is_valid_fp, "T is not a deterministic floating point type");
     };
 
     template<class T>

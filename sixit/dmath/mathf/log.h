@@ -15,7 +15,6 @@ Contributors: Sherry Ignatchenko, Serhii Iliukhin, Bobula Dalma, Császár Máty
 #include <sixit/dmath/traits.h>
 #include "__utils.h"
 
-#include <cmath>
 
 namespace sixit::dmath::mathf
 {
@@ -49,69 +48,54 @@ namespace sixit::dmath::mathf
     template <typename fp>
     fp _log(fp x)
     {
-#ifndef SIXIT_DMATH_USE_SIXIT_FOR_NON_DETERMINISTIC        
-        if constexpr (std::is_same_v<float, fp>) {
-            return std::log(x);
-        } else {
-#endif // SIXIT_DMATH_USE_SIXIT_FOR_NON_DETERMINISTIC                   
-            fp z, r, r2, y, y0, invc, logc;       // must_be_double
-            uint32_t ix, iz, tmp;
-            int k, i;
+        fp z, r, r2, y, y0, invc, logc;       // must_be_double
+        uint32_t ix, iz, tmp;
+        int k, i;
 
-            ix = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(x);
-            /* Fix sign of zero with downward rounding when x==1.  */
-            if (predict_false(ix == 0x3f800000))
-                return 0;
-            if (predict_false(ix - 0x00800000 >= 0x7f800000 - 0x00800000)) {
-                /* x < 0x1p-126 or inf or nan.  */
-                if (ix * 2 == 0)
-                    return __math_divzerof<fp>(1);
-                if (ix == 0x7f800000) /* log(inf) == inf.  */
-                    return x;
-                if ((ix & 0x80000000) || ix * 2 >= 0xff000000)
-                    return (x - x) / (x - x);
-                /* x is subnormal, normalize it.  */
-                ix = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(x * fp(0x1p23f));
-                ix -= 23 << 23;
-            }
-
-            /* x = 2^k z; where z is in range [OFF,2*OFF] and exact.
-            The range is split into N subintervals.
-            The ith subinterval contains z and c is near its center.  */
-            tmp = ix - 0x3f330000;
-            i = (tmp >> (23 - LOGF_TABLE_BITS)) % (1 << LOGF_TABLE_BITS);
-            k = (int32_t)tmp >> 23; /* arithmetic shift */
-            iz = ix - (tmp & 0xff800000);
-            invc = __log_data<fp>::tab[i][0];
-            logc = __log_data<fp>::tab[i][1];
-            z = /*(double_t) must_be_double*/ sixit::dmath::fp_traits<fp>::bit_cast_from_ieee_uint32(iz);
-
-            /* log(x) = log1p(z/c-1) + log(c) + k*Ln2 */
-            r = z * invc - fp(1.f);
-            y0 = logc + /*(double_t) must_be_double*/ fp(float(k)) * __log_data<fp>::ln2;
-
-            /* Pipelined polynomial evaluation to approximate log1p(r).  */
-            r2 = r * r;
-            y = __log_data<fp>::poly[1] * r + __log_data<fp>::poly[2];
-            y = __log_data<fp>::poly[0] * r2 + y;
-            y = y * r2 + (y0 + r); 
-            return eval_as_fp(y);
-#ifndef SIXIT_DMATH_USE_SIXIT_FOR_NON_DETERMINISTIC            
+        ix = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(x);
+        /* Fix sign of zero with downward rounding when x==1.  */
+        if (predict_false(ix == 0x3f800000))
+            return 0;
+        if (predict_false(ix - 0x00800000 >= 0x7f800000 - 0x00800000)) {
+            /* x < 0x1p-126 or inf or nan.  */
+            if (ix * 2 == 0)
+                return __math_divzerof<fp>(1);
+            if (ix == 0x7f800000) /* log(inf) == inf.  */
+                return x;
+            if ((ix & 0x80000000) || ix * 2 >= 0xff000000)
+                return (x - x) / (x - x);
+            /* x is subnormal, normalize it.  */
+            ix = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(x * fp(0x1p23f));
+            ix -= 23 << 23;
         }
-#endif // SIXIT_DMATH_USE_SIXIT_FOR_NON_DETERMINISTIC               
+
+        /* x = 2^k z; where z is in range [OFF,2*OFF] and exact.
+        The range is split into N subintervals.
+        The ith subinterval contains z and c is near its center.  */
+        tmp = ix - 0x3f330000;
+        i = (tmp >> (23 - LOGF_TABLE_BITS)) % (1 << LOGF_TABLE_BITS);
+        k = (int32_t)tmp >> 23; /* arithmetic shift */
+        iz = ix - (tmp & 0xff800000);
+        invc = __log_data<fp>::tab[i][0];
+        logc = __log_data<fp>::tab[i][1];
+        z = /*(double_t) must_be_double*/ sixit::dmath::fp_traits<fp>::bit_cast_from_ieee_uint32(iz);
+
+        /* log(x) = log1p(z/c-1) + log(c) + k*Ln2 */
+        r = z * invc - fp(1.f);
+        y0 = logc + /*(double_t) must_be_double*/ fp(float(k)) * __log_data<fp>::ln2;
+
+        /* Pipelined polynomial evaluation to approximate log1p(r).  */
+        r2 = r * r;
+        y = __log_data<fp>::poly[1] * r + __log_data<fp>::poly[2];
+        y = __log_data<fp>::poly[0] * r2 + y;
+        y = y * r2 + (y0 + r); 
+        return eval_as_fp(y);
     }
 
     template <typename fp>
     auto log(fp x)
     {
         return _log(sixit::dmath::fp_traits<fp>::to_fallback(x));
-    }
-
-    template <typename fp, sixit::units::physical_dimension dim_>
-    inline sixit::units::dimensional_scalar<fp, dim_> log(sixit::units::dimensional_scalar<fp, dim_> val)
-    {
-        static_assert(dim_ == dim_ * dim_);
-        return sixit::units::dimensional_scalar<fp, dim_>({ log<fp>(val.value), sixit::units::internal_constructor_of_dimensional_scalar_from_fp() });
     }
 } //  sixit::dmath::mathf
 

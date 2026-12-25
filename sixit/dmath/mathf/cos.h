@@ -35,78 +35,60 @@ namespace sixit::dmath::mathf
     template <typename fp>
     fp _cos(fp x)
     {
-#ifndef SIXIT_DMATH_USE_SIXIT_FOR_NON_DETERMINISTIC        
-        if constexpr (std::is_same_v<float, fp>) {
-            return std::cos(x);
-        } else {
-#endif // SIXIT_DMATH_USE_SIXIT_FOR_NON_DETERMINISTIC                   
-            fp y; // must_be_double
-            uint32_t ix;
-            unsigned n, sign;
+        fp y; // must_be_double
+        uint32_t ix;
+        unsigned n, sign;
 
-            ix = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(x);
-            sign = ix >> 31;
-            ix &= 0x7fffffff;
+        ix = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(x);
+        sign = ix >> 31;
+        ix &= 0x7fffffff;
 
-            if (ix <= 0x3f490fda) {  /* |x| ~<= pi/4 */
-                if (ix < 0x39800000) {  /* |x| < 2**-12 */
-                    /* raise inexact if x != 0 */
-                    if constexpr (std::is_same_v<fp, float>) 
-                        force_eval_fp(x + 0x1p120f);
-                    return fp(1.0f);
-                }
-                return __cosdf(x);
+        if (ix <= 0x3f490fda) {  /* |x| ~<= pi/4 */
+            if (ix < 0x39800000) {  /* |x| < 2**-12 */
+                return fp(1.0f);
             }
-            if (ix <= 0x407b53d1) {  /* |x| ~<= 5*pi/4 */
-                if (ix > 0x4016cbe3)  /* |x|  ~> 3*pi/4 */
-                    return -__cosdf(sign ? x + __cos_data<fp>::c2pio2 : x - __cos_data<fp>::c2pio2);
-                else {
-                    if (sign)
-                        return __sindf(x + __cos_data<fp>::c1pio2);
-                    else
-                        return __sindf(__cos_data<fp>::c1pio2 - x);
-                }
-            }
-            if (ix <= 0x40e231d5) {  /* |x| ~<= 9*pi/4 */
-                if (ix > 0x40afeddf)  /* |x| ~> 7*pi/4 */
-                    return __cosdf(sign ? x + __cos_data<fp>::c4pio2 : x - __cos_data<fp>::c4pio2);
-                else {
-                    if (sign)
-                        return __sindf(-x - __cos_data<fp>::c3pio2);
-                    else
-                        return __sindf(x - __cos_data<fp>::c3pio2);
-                }
-            }
-
-            /* cos(Inf or NaN) is NaN */
-            if (ix >= 0x7f800000)
-                return x-x;
-
-            /* general argument reduction needed */
-            n = __rem_pio2f(x,&y);
-            switch (n&3) {
-            case 0: return  __cosdf(y);
-            case 1: return  __sindf(-y);
-            case 2: return -__cosdf(y);
-            default:
-                return  __sindf(y);
-            }
-#ifndef SIXIT_DMATH_USE_SIXIT_FOR_NON_DETERMINISTIC            
+            return __cosdf(x);
         }
-#endif // SIXIT_DMATH_USE_SIXIT_FOR_NON_DETERMINISTIC               
+        if (ix <= 0x407b53d1) {  /* |x| ~<= 5*pi/4 */
+            if (ix > 0x4016cbe3)  /* |x|  ~> 3*pi/4 */
+                return -__cosdf(sign ? x + __cos_data<fp>::c2pio2 : x - __cos_data<fp>::c2pio2);
+            else {
+                if (sign)
+                    return __sindf(x + __cos_data<fp>::c1pio2);
+                else
+                    return __sindf(__cos_data<fp>::c1pio2 - x);
+            }
+        }
+        if (ix <= 0x40e231d5) {  /* |x| ~<= 9*pi/4 */
+            if (ix > 0x40afeddf)  /* |x| ~> 7*pi/4 */
+                return __cosdf(sign ? x + __cos_data<fp>::c4pio2 : x - __cos_data<fp>::c4pio2);
+            else {
+                if (sign)
+                    return __sindf(-x - __cos_data<fp>::c3pio2);
+                else
+                    return __sindf(x - __cos_data<fp>::c3pio2);
+            }
+        }
+
+        /* cos(Inf or NaN) is NaN */
+        if (ix >= 0x7f800000)
+            return x-x;
+
+        /* general argument reduction needed */
+        n = __rem_pio2f(x,&y);
+        switch (n&3) {
+        case 0: return  __cosdf(y);
+        case 1: return  __sindf(-y);
+        case 2: return -__cosdf(y);
+        default:
+            return  __sindf(y);
+        }
     }
 
     template <typename fp>
     auto cos(fp x)
     {
         return _cos(sixit::dmath::fp_traits<fp>::to_fallback(x));
-    }
-
-    template <typename fp, sixit::units::physical_dimension dim_>
-    inline sixit::units::dimensional_scalar<fp, dim_> cos(sixit::units::dimensional_scalar<fp, dim_> val)
-    {
-        static_assert(dim_ == dim_ * dim_);
-        return sixit::units::dimensional_scalar<fp, dim_>({ cos<fp>(val.value), sixit::units::internal_constructor_of_dimensional_scalar_from_fp() });
     }
 } //  sixit::dmath::mathf
 

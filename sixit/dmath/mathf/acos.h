@@ -44,62 +44,47 @@ namespace sixit::dmath::mathf
     template <typename fp>
     fp _acos(fp x)
     {
-#ifndef SIXIT_DMATH_USE_SIXIT_FOR_NON_DETERMINISTIC        
-        if constexpr (std::is_same_v<float, fp>) {
-            return std::acos(x);
-        } else {
-#endif // SIXIT_DMATH_USE_SIXIT_FOR_NON_DETERMINISTIC                   
-            fp z,w,s,c,df;
-            uint32_t hx = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(x);
-            uint32_t ix;
+        fp z,w,s,c,df;
+        uint32_t hx = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(x);
+        uint32_t ix;
 
-            ix = hx & 0x7fffffff;
-            /* |x| >= 1 or nan */
-            if (ix >= 0x3f800000) {
-                if (ix == 0x3f800000) {
-                    if (hx >> 31)
-                        return fp(2.f) * __acos_data<fp>::pio2_hi + fp(0x1p-120f);
-                    return 0;
-                }
-                return fp(0.f) / (x - x);
+        ix = hx & 0x7fffffff;
+        /* |x| >= 1 or nan */
+        if (ix >= 0x3f800000) {
+            if (ix == 0x3f800000) {
+                if (hx >> 31)
+                    return fp(2.f) * __acos_data<fp>::pio2_hi + fp(0x1p-120f);
+                return 0;
             }
-            /* |x| < 0.5 */
-            if (ix < 0x3f000000) {
-                if (ix <= 0x32800000) /* |x| < 2**-26 */
-                    return __acos_data<fp>::pio2_hi + fp(0x1p-120f);
-                return __acos_data<fp>::pio2_hi - (x - (__acos_data<fp>::pio2_lo-x * __acos_data<fp>::R(x*x)));
-            }
-            /* x < -0.5 */
-            if (hx >> 31) {
-                z = (fp(1.f) + x) * fp(0.5f);
-                s = sqrt(z);
-                w = __acos_data<fp>::R(z) * s- __acos_data<fp>::pio2_lo;
-                return fp(2.f) * (__acos_data<fp>::pio2_hi - (s + w));
-            }
-            /* x > 0.5 */
-            z = (fp(1.f) - x) * fp(0.5f);
-            s = sqrt(z);
-            hx = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(s);
-            df = sixit::dmath::fp_traits<fp>::bit_cast_from_ieee_uint32(hx & 0xfffff000);
-            c = (z -df * df) / (s + df);
-            w = __acos_data<fp>::R(z) * s + c;
-            return fp(2.f) * (df + w);
-#ifndef SIXIT_DMATH_USE_SIXIT_FOR_NON_DETERMINISTIC            
+            return fp(0.f) / (x - x);
         }
-#endif // SIXIT_DMATH_USE_SIXIT_FOR_NON_DETERMINISTIC               
+        /* |x| < 0.5 */
+        if (ix < 0x3f000000) {
+            if (ix <= 0x32800000) /* |x| < 2**-26 */
+                return __acos_data<fp>::pio2_hi + fp(0x1p-120f);
+            return __acos_data<fp>::pio2_hi - (x - (__acos_data<fp>::pio2_lo-x * __acos_data<fp>::R(x*x)));
+        }
+        /* x < -0.5 */
+        if (hx >> 31) {
+            z = (fp(1.f) + x) * fp(0.5f);
+            s = sqrt(z);
+            w = __acos_data<fp>::R(z) * s- __acos_data<fp>::pio2_lo;
+            return fp(2.f) * (__acos_data<fp>::pio2_hi - (s + w));
+        }
+        /* x > 0.5 */
+        z = (fp(1.f) - x) * fp(0.5f);
+        s = sqrt(z);
+        hx = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(s);
+        df = sixit::dmath::fp_traits<fp>::bit_cast_from_ieee_uint32(hx & 0xfffff000);
+        c = (z -df * df) / (s + df);
+        w = __acos_data<fp>::R(z) * s + c;
+        return fp(2.f) * (df + w);
     }
 
     template <typename fp>
     auto acos(fp x)
     {
         return _acos(sixit::dmath::fp_traits<fp>::to_fallback(x));
-    }
-
-    template <typename fp, sixit::units::physical_dimension dim_>
-    inline sixit::units::dimensional_scalar<fp, dim_> acos(sixit::units::dimensional_scalar<fp, dim_> val)
-    {
-        static_assert(dim_ == dim_ * dim_);
-        return sixit::units::dimensional_scalar<fp, dim_>({ acos<fp>(val.value), sixit::units::internal_constructor_of_dimensional_scalar_from_fp() });
     }
 } //  sixit::dmath::mathf
 

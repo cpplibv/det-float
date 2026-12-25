@@ -13,53 +13,35 @@ namespace sixit::dmath::mathf
     template <typename fp> 
     inline fp _ceil(fp val) 
     {
-#ifndef SIXIT_DMATH_USE_SIXIT_FOR_NON_DETERMINISTIC        
-        if constexpr (std::is_same_v<float, fp>) {
-            return std::ceil(val);
-        } else {
-#endif // SIXIT_DMATH_USE_SIXIT_FOR_NON_DETERMINISTIC                   
-            int e = sixit::dmath::fp_traits<fp>::get_exp(val);
-            uint32_t vali = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(val);
-            uint32_t m;
+        int e = sixit::dmath::fp_traits<fp>::get_exp(val);
+        uint32_t vali = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(val);
+        uint32_t m;
 
-            if (e >= sixit::dmath::fp_traits<float>::significant_bit_count)
-                return val;
-            if (e >= 0) {
-                m = sixit::dmath::fp_traits<float>::significand_mask >> e;
-                if ((vali & m) == 0)
-                    return val;
-                if constexpr (std::is_same<fp, float>())
-                    force_eval_fp<fp>(val + fp(0x1p120f));
-                vali = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(val);
-                if (!sixit::dmath::fp_traits<fp>::get_sign(val))
-                    vali += m;
-                vali &= ~m;
-                val = sixit::dmath::fp_traits<fp>::bit_cast_from_ieee_uint32(vali);
-            } else {
-                if constexpr (std::is_same<fp, float>())
-                    force_eval_fp<fp>(val + fp(0x1p120f));
-                vali = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(val);
-                if (sixit::dmath::fp_traits<fp>::get_sign(val))
-                    val = fp(-0.0);
-                else if (!sixit::dmath::fp_traits<fp>::equal_to_zero(val))
-                    val = fp(1.f);
-            }
+        if (e >= sixit::dmath::fp_traits<fp>::significant_bit_count)
             return val;
-#ifndef SIXIT_DMATH_USE_SIXIT_FOR_NON_DETERMINISTIC            
+        if (e >= 0) {
+            m = sixit::dmath::fp_traits<fp>::significand_mask >> e;
+            if ((vali & m) == 0)
+                return val;
+            vali = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(val);
+            if (!sixit::dmath::fp_traits<fp>::get_sign(val))
+                vali += m;
+            vali &= ~m;
+            val = sixit::dmath::fp_traits<fp>::bit_cast_from_ieee_uint32(vali);
+        } else {
+            vali = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(val);
+            if (sixit::dmath::fp_traits<fp>::get_sign(val))
+                val = fp(-0.0);
+            else if (!sixit::dmath::fp_traits<fp>::equal_to_zero(val))
+                val = fp(1.f);
         }
-#endif // SIXIT_DMATH_USE_SIXIT_FOR_NON_DETERMINISTIC               
+        return val;
     }
 
     template <typename fp>
     inline auto ceil(fp val) 
     {
         return _ceil(sixit::dmath::fp_traits<fp>::to_fallback(val));
-    }
-
-    template <typename fp, sixit::units::physical_dimension dim_>
-    inline sixit::units::dimensional_scalar<fp, dim_> ceil(sixit::units::dimensional_scalar<fp, dim_> val)
-    {
-        return sixit::units::dimensional_scalar<fp, dim_>({ ceil<fp>(val.value), sixit::units::internal_constructor_of_dimensional_scalar_from_fp() });
     }
 } //  sixit::dmath::mathf
 

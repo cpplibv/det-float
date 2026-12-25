@@ -35,77 +35,58 @@ namespace sixit::dmath::mathf
     template <typename fp>
     fp _sin(fp x)
     {
-#ifndef SIXIT_DMATH_USE_SIXIT_FOR_NON_DETERMINISTIC
-        if constexpr (std::is_same_v<float, fp>)
-        {
-            return std::sin(x);
-        } else {
-#endif // SIXIT_DMATH_USE_SIXIT_FOR_NON_DETERMINISTIC                   
-            fp y; // must_be_double
-            uint32_t ix;
-            int n, sign;
+        fp y; // must_be_double
+        uint32_t ix;
+        int n, sign;
 
-            ix = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(x);
-            sign = ix >> 31;
-            ix &= 0x7fffffff;
+        ix = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(x);
+        sign = ix >> 31;
+        ix &= 0x7fffffff;
 
-            if (ix <= 0x3f490fda) {  /* |x| ~<= pi/4 */
-                if (ix < 0x39800000) {  /* |x| < 2**-12 */
-                    /* raise inexact if x!=0 and underflow if subnormal */
-                    if constexpr (std::is_same_v<fp, float>) 
-                        force_eval_fp(ix < 0x00800000 ? x/0x1p120f : x+0x1p120f);
-                    return x;
-                }
-                return __sindf(x);
+        if (ix <= 0x3f490fda) {  /* |x| ~<= pi/4 */
+            if (ix < 0x39800000) {  /* |x| < 2**-12 */
+                return x;
             }
-            if (ix <= 0x407b53d1) {  /* |x| ~<= 5*pi/4 */
-                if (ix <= 0x4016cbe3) {  /* |x| ~<= 3pi/4 */
-                    if (sign)
-                        return -__cosdf(x + __sin_data<fp>::s1pio2);
-                    else
-                        return __cosdf(x - __sin_data<fp>::s1pio2);
-                }
-                return __sindf(sign ? -(x + __sin_data<fp>::s2pio2) : -(x - __sin_data<fp>::s2pio2));
-            }
-            if (ix <= 0x40e231d5) {  /* |x| ~<= 9*pi/4 */
-                if (ix <= 0x40afeddf) {  /* |x| ~<= 7*pi/4 */
-                    if (sign)
-                        return __cosdf(x + __sin_data<fp>::s3pio2);
-                    else
-                        return -__cosdf(x - __sin_data<fp>::s3pio2);
-                }
-                return __sindf(sign ? x + __sin_data<fp>::s4pio2 : x - __sin_data<fp>::s4pio2);
-            }
-
-            /* sin(Inf or NaN) is NaN */
-            if (ix >= 0x7f800000)
-                return x - x;
-
-            /* general argument reduction needed */
-            n = __rem_pio2f(x, &y);
-            switch (n&3) {
-            case 0: return  __sindf(y);
-            case 1: return  __cosdf(y);
-            case 2: return  __sindf(-y);
-            default:
-                return -__cosdf(y);
-            }
-#ifndef SIXIT_DMATH_USE_SIXIT_FOR_NON_DETERMINISTIC            
+            return __sindf(x);
         }
-#endif // SIXIT_DMATH_USE_SIXIT_FOR_NON_DETERMINISTIC               
+        if (ix <= 0x407b53d1) {  /* |x| ~<= 5*pi/4 */
+            if (ix <= 0x4016cbe3) {  /* |x| ~<= 3pi/4 */
+                if (sign)
+                    return -__cosdf(x + __sin_data<fp>::s1pio2);
+                else
+                    return __cosdf(x - __sin_data<fp>::s1pio2);
+            }
+            return __sindf(sign ? -(x + __sin_data<fp>::s2pio2) : -(x - __sin_data<fp>::s2pio2));
+        }
+        if (ix <= 0x40e231d5) {  /* |x| ~<= 9*pi/4 */
+            if (ix <= 0x40afeddf) {  /* |x| ~<= 7*pi/4 */
+                if (sign)
+                    return __cosdf(x + __sin_data<fp>::s3pio2);
+                else
+                    return -__cosdf(x - __sin_data<fp>::s3pio2);
+            }
+            return __sindf(sign ? x + __sin_data<fp>::s4pio2 : x - __sin_data<fp>::s4pio2);
+        }
+
+        /* sin(Inf or NaN) is NaN */
+        if (ix >= 0x7f800000)
+            return x - x;
+
+        /* general argument reduction needed */
+        n = __rem_pio2f(x, &y);
+        switch (n&3) {
+        case 0: return  __sindf(y);
+        case 1: return  __cosdf(y);
+        case 2: return  __sindf(-y);
+        default:
+            return -__cosdf(y);
+        }
     }
 
     template <typename fp>
     auto sin(fp x)
     {
         return _sin(sixit::dmath::fp_traits<fp>::to_fallback(x));
-    }
-
-    template <typename fp, sixit::units::physical_dimension dim_>
-    inline sixit::units::dimensional_scalar<fp, dim_> sin(sixit::units::dimensional_scalar<fp, dim_> val)
-    {
-        static_assert(dim_ == dim_ * dim_);
-        return sixit::units::dimensional_scalar<fp, dim_>({ sin<fp>(val.value), sixit::units::internal_constructor_of_dimensional_scalar_from_fp() });
     }
 } //  sixit::dmath::mathf
 

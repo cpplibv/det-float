@@ -17,12 +17,6 @@ namespace sixit::dmath::mathf
     {
         return (val > fp(0.f)) - (val < fp(0.f));
     }
-
-    template <typename fp, sixit::units::physical_dimension dim_>
-    inline int sign(sixit::units::dimensional_scalar<fp, dim_> val)
-    {
-        return sign(val.value);
-    }
 }
 #endif // sixit_dmath_math_operations_sign_h_included
 /*

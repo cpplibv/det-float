@@ -49,80 +49,63 @@ namespace sixit::dmath::mathf
     template <typename fp>
     fp _atan(fp x)
     {
-#ifndef SIXIT_DMATH_USE_SIXIT_FOR_NON_DETERMINISTIC        
-        if constexpr (std::is_same_v<float, fp>) {
-            return std::atan(x);
-        } else {
-#endif // SIXIT_DMATH_USE_SIXIT_FOR_NON_DETERMINISTIC                   
-            fp w,s1,s2,z;
-            uint32_t ix,sign;
-            int id;
+        fp w,s1,s2,z;
+        uint32_t ix,sign;
+        int id;
 
-            ix = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(x);
-            sign = ix>>31;
-            ix &= 0x7fffffff;
-            if (ix >= 0x4c800000) {  /* if |x| >= 2**26 */
-                if (sixit::dmath::fp_traits<fp>::isnan(x))
-                    return x;
-                z = __atan_data<fp>::atanhi[3] + fp(0x1p-120f);
-                return sign ? -z : z;
-            }
-            if (ix < 0x3ee00000) {   /* |x| < 0.4375 */
-                if (ix < 0x39800000) {  /* |x| < 2**-12 */
-                    if (ix < 0x00800000) {
-                        /* raise underflow for subnormal x */
-                        if constexpr (std::is_same_v<fp, float>)
-                            force_eval_fp(x * x);
-                    }
-                    return x;
-                }
-                id = -1;
-            } else {
-                x = abs(x);
-                if (ix < 0x3f980000) {  /* |x| < 1.1875 */
-                    if (ix < 0x3f300000) {  /*  7/16 <= |x| < 11/16 */
-                        id = 0;
-                        x = (fp(2.f) * x - fp(1.f)) / (fp(2.f) + x);
-                    } else {                /* 11/16 <= |x| < 19/16 */
-                        id = 1;
-                        x = (x - fp(1.0f)) / (x + fp(1.0f));
-                    }
-                } else {
-                    if (ix < 0x401c0000) {  /* |x| < 2.4375 */
-                        id = 2;
-                        x = (x - fp(1.5f)) / (fp(1.0f) + fp(1.5f) * x);
-                    } else {                /* 2.4375 <= |x| < 2**26 */
-                        id = 3;
-                        x = fp(-1.0f) / x;
-                    }
-                }
-            }
-            /* end of argument reduction */
-            z = x*x;
-            w = z*z;
-            /* break sum from i=0 to 10 aT[i]z**(i+1) into odd and even poly */
-            s1 = z*(__atan_data<fp>::aT[0] + w * (__atan_data<fp>::aT[2] + w * __atan_data<fp>::aT[4]));
-            s2 = w*(__atan_data<fp>::aT[1] + w * __atan_data<fp>::aT[3]);
-            if (id < 0)
-                return x - x * (s1 + s2);
-            z = __atan_data<fp>::atanhi[id] - ((x * (s1 + s2) - __atan_data<fp>::atanlo[id]) - x);
+        ix = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(x);
+        sign = ix>>31;
+        ix &= 0x7fffffff;
+        if (ix >= 0x4c800000) {  /* if |x| >= 2**26 */
+            if (sixit::dmath::fp_traits<fp>::isnan(x))
+                return x;
+            z = __atan_data<fp>::atanhi[3] + fp(0x1p-120f);
             return sign ? -z : z;
-#ifndef SIXIT_DMATH_USE_SIXIT_FOR_NON_DETERMINISTIC            
         }
-#endif // SIXIT_DMATH_USE_SIXIT_FOR_NON_DETERMINISTIC               
+        if (ix < 0x3ee00000) {   /* |x| < 0.4375 */
+            if (ix < 0x39800000) {  /* |x| < 2**-12 */
+                if (ix < 0x00800000) {
+                    /* raise underflow for subnormal x */
+                }
+                return x;
+            }
+            id = -1;
+        } else {
+            x = abs(x);
+            if (ix < 0x3f980000) {  /* |x| < 1.1875 */
+                if (ix < 0x3f300000) {  /*  7/16 <= |x| < 11/16 */
+                    id = 0;
+                    x = (fp(2.f) * x - fp(1.f)) / (fp(2.f) + x);
+                } else {                /* 11/16 <= |x| < 19/16 */
+                    id = 1;
+                    x = (x - fp(1.0f)) / (x + fp(1.0f));
+                }
+            } else {
+                if (ix < 0x401c0000) {  /* |x| < 2.4375 */
+                    id = 2;
+                    x = (x - fp(1.5f)) / (fp(1.0f) + fp(1.5f) * x);
+                } else {                /* 2.4375 <= |x| < 2**26 */
+                    id = 3;
+                    x = fp(-1.0f) / x;
+                }
+            }
+        }
+        /* end of argument reduction */
+        z = x*x;
+        w = z*z;
+        /* break sum from i=0 to 10 aT[i]z**(i+1) into odd and even poly */
+        s1 = z*(__atan_data<fp>::aT[0] + w * (__atan_data<fp>::aT[2] + w * __atan_data<fp>::aT[4]));
+        s2 = w*(__atan_data<fp>::aT[1] + w * __atan_data<fp>::aT[3]);
+        if (id < 0)
+            return x - x * (s1 + s2);
+        z = __atan_data<fp>::atanhi[id] - ((x * (s1 + s2) - __atan_data<fp>::atanlo[id]) - x);
+        return sign ? -z : z;
     }
 
     template <typename fp>
     auto atan(fp x)
     {
         return _atan(sixit::dmath::fp_traits<fp>::to_fallback(x));
-    }
-
-    template <typename fp, sixit::units::physical_dimension dim_>
-    inline sixit::units::dimensional_scalar<fp, dim_> atan(sixit::units::dimensional_scalar<fp, dim_> val)
-    {
-        static_assert(dim_ == dim_ * dim_);
-        return sixit::units::dimensional_scalar<fp, dim_>({ atan<fp>(val.value), sixit::units::internal_constructor_of_dimensional_scalar_from_fp() });
     }
 } //  sixit::dmath::mathf
 

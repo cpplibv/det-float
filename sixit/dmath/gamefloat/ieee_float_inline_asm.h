@@ -22,13 +22,6 @@ template <typename T>
 struct member_type_alias;
 } // namespace sixit::rw
 
-namespace sixit::units
-{
-// forward declatation of helper for sixit::units library
-template <typename Fp>
-struct dimensional_scalar_rw_alias_helper;
-} // namespace sixit::units
-
 namespace sixit::dmath
 {
 
@@ -185,7 +178,6 @@ class ieee_float_inline_asm
         }
     };
 
-    friend struct sixit::units::dimensional_scalar_rw_alias_helper<sixit::dmath::ieee_float_inline_asm>;
     friend struct sixit::rw::member_type_alias<sixit::dmath::ieee_float_inline_asm>;
 };
 
@@ -201,6 +193,8 @@ struct fp_traits<ieee_float_inline_asm>
 
     using intermediate_type = float;
     using fixed_point_type = void*;
+    static constexpr int significant_bit_count = 23;
+    static constexpr uint32_t significand_mask = 0x007f'ffff;
 
     static bool isnan(ieee_float_inline_asm val)
     {
@@ -307,12 +301,6 @@ struct fp_traits<ieee_float_inline_asm>
 #endif
 
 } // namespace sixit::dmath
-
-template <>
-struct sixit::units::dimensional_scalar_rw_alias_helper<sixit::dmath::ieee_float_inline_asm>
-    : sixit::dmath::ieee_float_inline_asm::rw_alias
-{
-};
 
 template <>
 struct sixit::rw::member_type_alias<sixit::dmath::ieee_float_inline_asm> : sixit::dmath::ieee_float_inline_asm::rw_alias

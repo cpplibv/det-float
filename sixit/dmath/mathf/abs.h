@@ -13,20 +13,7 @@ namespace sixit::dmath::mathf
     template <typename fp>
     inline fp abs(fp val)
     {
-#ifndef SIXIT_DMATH_USE_SIXIT_FOR_NON_DETERMINISTIC        
-        if constexpr (std::is_same_v<float, fp>) {
-            return std::abs(val);
-        } else {
-#endif // SIXIT_DMATH_USE_SIXIT_FOR_NON_DETERMINISTIC                   
-            return sixit::dmath::fp_traits<fp>::get_sign(val) ? -val : val;
-#ifndef SIXIT_DMATH_USE_SIXIT_FOR_NON_DETERMINISTIC                    
-        }
-#endif // SIXIT_DMATH_USE_SIXIT_FOR_NON_DETERMINISTIC               
-    }
-
-    template <typename fp, sixit::units::physical_dimension dim_>
-    inline sixit::units::dimensional_scalar<fp, dim_> abs(sixit::units::dimensional_scalar<fp, dim_> val) {
-        return sixit::dmath::fp_traits<fp>::get_sign(val.value) ? -val : val;
+        return sixit::dmath::fp_traits<fp>::get_sign(val) ? -val : val;
     }
 } //  sixit::dmath::mathf
 

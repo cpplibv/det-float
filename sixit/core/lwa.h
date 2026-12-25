@@ -77,14 +77,6 @@ struct string_literal_helper
         return str;
     }
 };
-template <class T>
-class floating_const_helper {
-public:
-    using value_type      = T;    
-    constexpr floating_const_helper( T f ) { _Elem = f; }
-    constexpr T val() const { return _Elem; }
-    T _Elem;
-};
 
 #ifdef __has_cpp_attribute
 #  if __has_cpp_attribute(assume)

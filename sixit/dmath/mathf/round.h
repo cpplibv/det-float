@@ -13,47 +13,31 @@ namespace sixit::dmath::mathf
     template <typename fp>
     inline fp _round(fp val)
     {
-#ifndef SIXIT_DMATH_USE_SIXIT_FOR_NON_DETERMINISTIC        
-        if constexpr (std::is_same_v<float, fp>)
-        {
-            return std::round(val);
-        } else {
-#endif // SIXIT_DMATH_USE_SIXIT_FOR_NON_DETERMINISTIC                  
+        using traits = sixit::dmath::fp_traits<fp>;
 
-            using traits = sixit::dmath::fp_traits<fp>;
+        // From 2^23 on, floats have no fraction bits. NaN and infinity also return here
+        if (traits::get_exp(val) >= 23)
+            return val;
 
-            // From 2^23 on, floats have no fraction bits. NaN and infinity also return here
-            if (traits::get_exp(val) >= 23)
-                return val;
+        // The constants take the sign of val on purpose: a branch on the sign is slow when signs are random
+        const uint32_t sign = traits::bit_cast_to_ieee_uint32(val) & 0x8000'0000;
+        const auto with_sign = [sign](uint32_t bits) { return traits::bit_cast_from_ieee_uint32(bits | sign); };
 
-            // The constants take the sign of val on purpose: a branch on the sign is slow when signs are random
-            const uint32_t sign = traits::bit_cast_to_ieee_uint32(val) & 0x8000'0000;
-            const auto with_sign = [sign](uint32_t bits) { return traits::bit_cast_from_ieee_uint32(bits | sign); };
+        // Adding 2^23 pushes the fraction bits out, which rounds to the nearest integer, ties to even
+        const fp shift = with_sign(0x4b00'0000); // 2^23
+        fp y = val + shift - shift;
+        // A tie went toward zero: y - val is exactly 0.5 with the opposite sign
+        if (traits::bit_cast_to_ieee_uint32(y - val) == (0xbf00'0000 ^ sign))
+            y = y + with_sign(0x3f80'0000); // 1
 
-            // Adding 2^23 pushes the fraction bits out, which rounds to the nearest integer, ties to even
-            const fp shift = with_sign(0x4b00'0000); // 2^23
-            fp y = val + shift - shift;
-            // A tie went toward zero: y - val is exactly 0.5 with the opposite sign
-            if (traits::bit_cast_to_ieee_uint32(y - val) == (0xbf00'0000 ^ sign))
-                y = y + with_sign(0x3f80'0000); // 1
-
-            // Keeps -0 for inputs such as -0.3
-            return with_sign(traits::bit_cast_to_ieee_uint32(y));
-#ifndef SIXIT_DMATH_USE_SIXIT_FOR_NON_DETERMINISTIC            
-        }
-#endif // SIXIT_DMATH_USE_SIXIT_FOR_NON_DETERMINISTIC               
+        // Keeps -0 for inputs such as -0.3
+        return with_sign(traits::bit_cast_to_ieee_uint32(y));
     }
 
     template <typename fp>
     inline auto round(fp val)
     {
         return _round(sixit::dmath::fp_traits<fp>::to_fallback(val));
-    }
-
-    template <typename fp, sixit::units::physical_dimension dim_>
-    inline sixit::units::dimensional_scalar<fp, dim_> round(sixit::units::dimensional_scalar<fp, dim_> val)
-    {
-        return sixit::units::dimensional_scalar<fp, dim_>({ round<fp>(val.value), sixit::units::internal_constructor_of_dimensional_scalar_from_fp() });
     }
 } //  sixit::dmath::mathf
 
