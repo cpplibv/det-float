@@ -32,32 +32,9 @@ namespace sixit::dmath {
 class ieee_float_inline_asm {
 	sixit::cpual::asm_float_t data = {};
 
-	static constexpr int32_t f32bits_to_exponent(uint32_t bits) {
-		return ((bits >> 23) & 0xFF) - 127;
-	}
-
-	static constexpr int32_t f32bits_to_mantissa(uint32_t bits) {
-		int32_t rv = bits & 0x7f'ffff;
-		uint32_t implicit_bit = static_cast<uint32_t>(f32bits_to_exponent(bits) > -127) << 23;
-
-		rv |= implicit_bit;
-		bool is_negative = bits & INT32_C(0x8000'0000);
-		return is_negative ? -rv : rv;
-	}
-
-	static constexpr uint32_t f32bits_set_exponent(uint32_t bits, int32_t new_exp) {
-		auto biased_exp = new_exp + 127;
-		SIXIT_ASSUMERT(biased_exp >= 0 && biased_exp < 0x100);
-
-		bits &= UINT32_C(0x807f'ffff);
-		bits |= biased_exp << 23;
-		return bits;
-	}
-
-	template <typename T>
-	static constexpr bool is_simd_type = std::is_same_v<T, sixit::cpual::asm_float_t> && !std::is_same_v<T, float>;
-
-	template <typename SimdFloat, typename = std::enable_if_t<is_simd_type<SimdFloat>>>
+	/// The raw CPU type. When it is float, the public constructor covers it
+	template <typename SimdFloat>
+		requires(std::is_same_v<SimdFloat, sixit::cpual::asm_float_t> && !std::is_same_v<SimdFloat, float>)
 	constexpr ieee_float_inline_asm(SimdFloat xmm) : data(xmm) {
 	}
 
@@ -67,11 +44,8 @@ public:
 	}
 
 	constexpr ieee_float_inline_asm() noexcept = default;
-	ieee_float_inline_asm(const ieee_float_inline_asm& other) noexcept = default;
-	ieee_float_inline_asm(ieee_float_inline_asm&& other) noexcept = default;
-	ieee_float_inline_asm& operator=(const ieee_float_inline_asm& other) noexcept = default;
 
-	constexpr ieee_float_inline_asm(float f) : data(sixit::cpual::ieee_asm_from_float(f)) {};
+	constexpr ieee_float_inline_asm(float f) : data(sixit::cpual::ieee_asm_from_float(f)) {}
 
 	constexpr ieee_float_inline_asm operator+(ieee_float_inline_asm other) const {
 		return sixit::cpual::ieee_add_float(data, other.data);
@@ -125,18 +99,11 @@ public:
 		return other <= *this;
 	}
 
-	constexpr bool operator!=(ieee_float_inline_asm other) const {
-		return !(*this == other);
-	}
-
 	constexpr ieee_float_inline_asm operator-() const {
 		return ieee_float_inline_asm(sixit::cpual::ieee_neg_float(data));
 	}
 
 private:
-	template <typename fp>
-	friend struct sixit::dmath::fp_traits;
-
 	struct rw_alias {
 		using value_type = ieee_float_inline_asm;
 		using alias_type = float;
@@ -166,6 +133,7 @@ struct fp_traits<ieee_float_inline_asm> {
 	using intermediate_type = float;
 	using fixed_point_type = void*;
 	static constexpr int significant_bit_count = 23;
+	static constexpr int32_t exponent_bias = 127;
 	static constexpr uint32_t sign_mask = 0x8000'0000;
 	static constexpr uint32_t exponent_mask = 0x7f80'0000;
 	static constexpr uint32_t significand_mask = 0x007f'ffff;
@@ -186,28 +154,27 @@ struct fp_traits<ieee_float_inline_asm> {
 	}
 
 	static constexpr int32_t get_exp(ieee_float_inline_asm val) {
-		auto bits = bit_cast_to_ieee_uint32(val);
-		return ieee_float_inline_asm::f32bits_to_exponent(bits);
+		return int32_t((bit_cast_to_ieee_uint32(val) & exponent_mask) >> significant_bit_count) - exponent_bias;
 	}
 
 	static constexpr int32_t get_mantissa(ieee_float_inline_asm val) {
-		auto bits = bit_cast_to_ieee_uint32(val);
-		return ieee_float_inline_asm::f32bits_to_mantissa(bits);
+		const bool is_normal = get_exp(val) > -exponent_bias;
+		const int32_t magnitude = (bit_cast_to_ieee_uint32(val) & significand_mask) | uint32_t(is_normal) << significant_bit_count;
+		return get_sign(val) ? -magnitude : magnitude;
 	}
 
 	static constexpr bool set_exp(ieee_float_inline_asm& val, int exp) {
-		SIXIT_ASSUMERT(exp >= -127 && exp <= 127);
-		if (exp < -127 || exp > 127)
+		SIXIT_ASSUMERT(exp >= -exponent_bias && exp <= exponent_bias);
+		if (exp < -exponent_bias || exp > exponent_bias)
 			return false;
 
-		auto bits = bit_cast_to_ieee_uint32(val);
-		bits = ieee_float_inline_asm::f32bits_set_exponent(bits, exp);
-		val = bit_cast_from_ieee_uint32(bits);
+		const uint32_t exponent_bits = uint32_t(exp + exponent_bias) << significant_bit_count;
+		val = bit_cast_from_ieee_uint32((bit_cast_to_ieee_uint32(val) & ~exponent_mask) | exponent_bits);
 		return true;
 	}
 
 	static constexpr int64_t fp2int64(ieee_float_inline_asm val) {
-		return static_cast<int64_t>(val.to_float());
+		return int64_t(val.to_float());
 	}
 
 	static constexpr uint32_t bit_cast_to_ieee_uint32(ieee_float_inline_asm val) {
