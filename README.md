@@ -31,8 +31,12 @@ In our speak, "platform" = "CPU+Compiler+OS". Currently, we're supporting {x64|A
 
 ## Dependencies, Install and Building
 Dependencies and Install:
-- [sixit/core](https://github.com/sixitbb/sixit-core/tree/main)
-Just put all sixit libs under the same sixit folder.
+- None. This fork contains the parts of [sixit/core](https://github.com/sixitbb/sixit-core/tree/8cdeee51be6258aadf776189af0a487572fcbb10) that sixit/dmath uses, under `sixit/core`.
+- Do not add a separate sixit/core to the include path. Two versions of the same headers would compete.
+
+Differences from sixit/core `8cdeee5`:
+- `lwa.h` does not include `<format>`, `<print>` or the bundled {fmt}. sixit/dmath does not use them.
+- `lwa.h` and `guidelines.h` include every standard header that they use.
 
 Building:
 sixit/dmath is a HEADER-ONLY LIB, no build is really necessary. 
