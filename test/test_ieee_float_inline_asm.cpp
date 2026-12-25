@@ -140,39 +140,6 @@ TEST_CASE("Arithmetic keeps subnormals") {
 			});
 }
 
-TEST_CASE("The compiler does not merge or reorder operations") {
-	const fp one = to_fp(1.f);
-
-	SUBCASE("A product and a sum round separately") {
-		// The exact square is 0x1.002001p0: only a fused operation keeps its last bit
-		const fp a = to_fp(0x1.001p0f);
-		const fp rounded_square = to_fp(0x1.002p0f);
-		CHECK(bits_of(a * a - rounded_square) == float_bits(0.f));
-		CHECK(bits_of(rounded_square - a * a) == float_bits(0.f));
-		CHECK(bits_of(a * a + -rounded_square) == float_bits(0.f));
-
-		fp sum = -rounded_square;
-		sum += a * a;
-		CHECK(bits_of(sum) == float_bits(0.f));
-	}
-	SUBCASE("A sum keeps its order") {
-		const fp big = to_fp(0x1p24f);
-		CHECK(bits_of(big + one - big) == float_bits(0.f));
-		CHECK(bits_of((one + big) + -big) == float_bits(0.f));
-	}
-	SUBCASE("A division is not a multiplication by the reciprocal") {
-		const fp five = to_fp(5.f);
-		CHECK(bits_of(five / fp(3.f)) == 0x3fd5'5555_bits);
-		CHECK(bits_of(five * (one / fp(3.f))) == 0x3fd5'5556_bits);
-	}
-	SUBCASE("Identities with special values are not simplified") {
-		const fp infinite = to_fp(infinity);
-		CHECK(traits::isnan(infinite - infinite));
-		CHECK(traits::isnan(to_fp(quiet_nan) * fp(0.f)));
-		CHECK(bits_of(to_fp(-0.f) + fp(0.f)) == float_bits(0.f));
-	}
-}
-
 TEST_CASE("A compound assignment gives the result of its operator") {
 	const auto check = [](float_bits a_bits, float_bits b_bits) {
 		const fp a = to_fp(a_bits);

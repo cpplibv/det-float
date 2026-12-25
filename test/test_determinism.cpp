@@ -6,7 +6,7 @@
 #include <numeric>
 #include <string>
 
-// Every build of this file must give the same pinned checksums, whatever the compiler, the flags and the CPU are.
+// Every build of this file must give the same pinned results, whatever the compiler, the flags and the CPU are.
 // SIXIT_DMATH_BRUTE_FORCE selects the inputs: 0 for a small sample, 1 for every float or for 2^28 pairs
 
 using namespace sixit::dmath::test;
@@ -139,6 +139,40 @@ int64_t to_int64(fp x) {
 	return (bits_of(x).value & 0x7fff'ffff) < int64_limit ? traits::fp2int64(x) : 0;
 }
 } // namespace
+
+// The checksums of single operations cannot show this, and only the variants with FMA or fast math tempt the compiler
+TEST_CASE("The compiler does not merge or reorder operations") {
+	const fp one = to_fp(1.f);
+
+	SUBCASE("A product and a sum round separately") {
+		// The exact square is 0x1.002001p0: only a fused operation keeps its last bit
+		const fp a = to_fp(0x1.001p0f);
+		const fp rounded_square = to_fp(0x1.002p0f);
+		CHECK(bits_of(a * a - rounded_square) == float_bits(0.f));
+		CHECK(bits_of(rounded_square - a * a) == float_bits(0.f));
+		CHECK(bits_of(a * a + -rounded_square) == float_bits(0.f));
+
+		fp sum = -rounded_square;
+		sum += a * a;
+		CHECK(bits_of(sum) == float_bits(0.f));
+	}
+	SUBCASE("A sum keeps its order") {
+		const fp big = to_fp(0x1p24f);
+		CHECK(bits_of(big + one - big) == float_bits(0.f));
+		CHECK(bits_of((one + big) + -big) == float_bits(0.f));
+	}
+	SUBCASE("A division is not a multiplication by the reciprocal") {
+		const fp five = to_fp(5.f);
+		CHECK(bits_of(five / fp(3.f)) == 0x3fd5'5555_bits);
+		CHECK(bits_of(five * (one / fp(3.f))) == 0x3fd5'5556_bits);
+	}
+	SUBCASE("Identities with special values are not simplified") {
+		const fp infinite = to_fp(infinity);
+		CHECK(traits::isnan(infinite - infinite));
+		CHECK(traits::isnan(to_fp(quiet_nan) * fp(0.f)));
+		CHECK(bits_of(to_fp(-0.f) + fp(0.f)) == float_bits(0.f));
+	}
+}
 
 TEST_CASE("addition") {
 	check_binary<[](fp a, fp b) { return a + b; }>(0x3e4a'351a,
