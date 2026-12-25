@@ -19,6 +19,7 @@ Contributors: Sherry Ignatchenko, Serhii Iliukhin, Bobula Dalma
 
 #include "__utils.h"
 #include "abs.h"
+#include "sqrt.h"
 
 namespace sixit::dmath::mathf
 {

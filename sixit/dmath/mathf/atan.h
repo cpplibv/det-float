@@ -18,6 +18,7 @@ Contributors: Sherry Ignatchenko, Serhii Iliukhin, Bobula Dalma
 #define sixit_dmath_mathf_atan_h_included
 
 #include "__utils.h"
+#include "abs.h"
 
 namespace sixit::dmath::mathf
 {
