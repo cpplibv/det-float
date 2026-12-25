@@ -1,0 +1,4 @@
+# git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# style: Format the headers
+fe742985d2044ec9bf08958809994cdc738c583f
