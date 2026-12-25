@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.23...4.5)
+cmake_minimum_required(VERSION 3.25...4.5)
 
 project(sixit-dmath
     VERSION 0.0.1
@@ -14,7 +14,7 @@ option(SIXIT_DMATH_BRUTE_FORCE_TESTS "Add the brute force determinism tests of s
 add_library(sixit_dmath INTERFACE)
 add_library(sixit::dmath ALIAS sixit_dmath)
 
-target_compile_features(sixit_dmath INTERFACE cxx_std_20)
+target_compile_features(sixit_dmath INTERFACE cxx_std_26)
 
 target_sources(sixit_dmath INTERFACE
     FILE_SET HEADERS

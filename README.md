@@ -38,7 +38,9 @@ Differences from sixit/core `8cdeee5`:
 - `lwa.h` and `guidelines.h` include every standard header that they use.
 
 Building:
-sixit/dmath is a HEADER-ONLY LIB, no build is really necessary. It needs C++20. The CMake support needs CMake 3.23 or later, and every method below gives the same target, `sixit::dmath`.
+sixit/dmath is a HEADER-ONLY LIB, no build is really necessary. It needs C++26. The CMake support needs CMake 3.25 or later, and every method below gives the same target, `sixit::dmath`.
+
+CMake must also know the C++26 mode of your compiler. When the configure step does not know `cxx_std_26` for a new compiler, use a newer CMake.
 
 ### CPM
 Add [CPM](https://github.com/cpm-cmake/CPM.cmake) to your project, then add the library. There are no release tags yet, so replace `<commit>` with the full hash of a commit:
