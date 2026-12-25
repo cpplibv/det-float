@@ -1,0 +1,281 @@
+#include "scan.h"
+
+#include "sixit/dmath/mathf/mathf.h"
+
+#include <array>
+#include <numeric>
+#include <string>
+
+// Every build of this file must give the same pinned checksums, whatever the compiler, the flags and the CPU are.
+// SIXIT_DMATH_BRUTE_FORCE selects the inputs: 0 for a small sample, 1 for every float or for 2^28 pairs
+
+using namespace sixit::dmath::test;
+namespace mathf = sixit::dmath::mathf;
+
+namespace {
+constexpr bool is_brute_force = SIXIT_DMATH_BRUTE_FORCE;
+constexpr uint64_t sample_count = 1 << 16;
+constexpr uint64_t brute_force_pair_count = 1 << 28;
+
+#if defined(__GNUC__) && !defined(__clang__)
+constexpr bool is_gcc = true;
+#else
+constexpr bool is_gcc = false;
+#endif
+
+/// GCC and Clang only. MSVC does not tell its optimization level, and nobody has checked its results yet
+#if defined(__OPTIMIZE__)
+constexpr bool is_optimized = true;
+#else
+constexpr bool is_optimized = false;
+#endif
+
+/// GCC fuses a product and a sum of two statements into one operation. Clang does this only inside of a statement
+#if defined(__FP_FAST_FMA)
+constexpr bool has_fused_operations = is_gcc;
+#else
+constexpr bool has_fused_operations = false;
+#endif
+
+// Known bugs of the library. The marked tests must fail, so the fix of a bug also has to remove its mark
+
+/// exp computes in double. Fast math removes its rounding steps. Fused operations change 3 results, and the sample
+/// does not contain them: 0xc181'bcc8, 0xc243'3621 and 0xc28c'ede9
+constexpr bool is_exp_wrong = is_optimized && (is_fast_math || (has_fused_operations && is_brute_force));
+/// log of 0 and -0 returns the infinity of std::numeric_limits, which is undefined in Clang with fast math
+constexpr bool is_log_wrong = is_optimized && is_fast_math && !is_gcc;
+/// atan2 of a negative number and infinity returns the literal -0.0f, and GCC drops its sign with fast math
+constexpr bool is_atan2_wrong = is_optimized && is_fast_math && is_gcc;
+
+/// The highest bits of the first input select a block: the sign and the high bits of the exponent
+constexpr int block_bit_count = 3;
+constexpr int block_shift = 32 - block_bit_count;
+using checksums = std::array<uint32_t, 1 << block_bit_count>;
+
+/// The sign and the payload of a NaN result depend on the CPU, so every NaN counts as the same output
+uint64_t output_bits(fp value) {
+	return traits::isnan(value) ? quiet_nan.value : bits_of(value).value;
+}
+
+uint64_t output_bits(std::integral auto value) {
+	return uint64_t(value);
+}
+
+struct checksum_result {
+	checksums blocks = {};
+
+	/// The sum does not depend on the order of the inputs
+	void add(const input_pair& input, uint64_t output) {
+		const uint64_t input_bits = uint64_t(input.a.value) << 32 | input.b.value;
+		blocks[input.a.value >> block_shift] += uint32_t(mix(mix(input_bits) ^ output));
+	}
+
+	void merge(const checksum_result& other) {
+		for (std::size_t block = 0; block < blocks.size(); ++block)
+			blocks[block] += other.blocks[block];
+	}
+};
+
+std::string to_hex(uint32_t value) {
+	char text[16];
+	std::snprintf(text, sizeof(text), "0x%04x'%04x", unsigned(value >> 16), unsigned(value & 0xffff));
+	return text;
+}
+
+/// The function is a template parameter, so the compiler can inline it like in the code of a user
+template <std::invocable<fp, fp> auto function, std::invocable<uint64_t> auto pair_at>
+void check(uint64_t count, uint32_t sample_checksum, const checksums& block_checksums) {
+	const auto result = scan<checksum_result>(count, [](uint64_t first, uint64_t last, checksum_result& part) {
+		for (uint64_t index = first; index < last; ++index) {
+			const input_pair pair = pair_at(index);
+			part.add(pair, output_bits(function(to_fp(pair.a), to_fp(pair.b))));
+		}
+	});
+
+	if constexpr (is_brute_force) {
+		std::string actual;
+		std::string differences;
+		for (std::size_t block = 0; block < block_checksums.size(); ++block) {
+			actual += (block == 0 ? "" : ", ") + to_hex(result.blocks[block]);
+			if (result.blocks[block] != block_checksums[block]) {
+				const uint32_t first_input = uint32_t(block) << block_shift;
+				const uint32_t last_input = first_input + ((1u << block_shift) - 1);
+				differences += "\n  " + to_hex(first_input) + " to " + to_hex(last_input);
+			}
+		}
+		CHECK_MESSAGE(differences.empty(), "The checksums are {", actual, "}\nOutputs differ where the bits of the first input are:", differences);
+	} else {
+		const uint32_t actual = std::accumulate(result.blocks.begin(), result.blocks.end(), 0u);
+		CHECK_MESSAGE((actual == sample_checksum), "The checksum of the sample is ", to_hex(actual));
+	}
+}
+
+template <std::invocable<fp> auto function>
+void check_unary(uint32_t sample_checksum, const checksums& block_checksums) {
+	constexpr auto pair_at = [](uint64_t index) {
+		return input_pair{is_brute_force ? float_bits(uint32_t(index)) : sample_input(index), 0_bits};
+	};
+	check<[](fp x, fp) { return function(x); }, pair_at>(is_brute_force ? float_count : sample_count, sample_checksum, block_checksums);
+}
+
+/// There are too many pairs to check all of them, so the brute force is a big sample
+template <std::invocable<fp, fp> auto function>
+void check_binary(uint32_t sample_checksum, const checksums& block_checksums) {
+	check<function, sample_pair>(is_brute_force ? brute_force_pair_count : sample_count, sample_checksum, block_checksums);
+}
+
+/// From 2^28 * pi / 2 on, the argument reduction writes outside an array for some inputs, such as 0x4f78'a62b.
+/// The result of these arguments is undefined, so this skips all of them. Infinity and NaN do not need the reduction
+template <std::invocable<fp> auto function>
+fp below_reduction_limit(fp x) {
+	constexpr uint32_t reduction_limit = 0x4dc9'0fdb;
+	const uint32_t magnitude = bits_of(x).value & 0x7fff'ffff;
+	return magnitude >= reduction_limit && magnitude < infinity.value ? fp() : function(x);
+}
+
+/// The conversion of NaN and of numbers that do not fit is undefined
+int64_t to_int64(fp x) {
+	constexpr uint32_t int64_limit = float_bits(0x1p63f).value;
+	return (bits_of(x).value & 0x7fff'ffff) < int64_limit ? traits::fp2int64(x) : 0;
+}
+} // namespace
+
+TEST_CASE("addition") {
+	check_binary<[](fp a, fp b) { return a + b; }>(0x3e4a'351a,
+			{0x67ae'2d95, 0x726a'9ce8, 0x8e65'f961, 0x8146'b60f, 0x3c9f'4cdf, 0x222a'763b, 0x324b'b677, 0x249a'8cd7});
+}
+
+TEST_CASE("subtraction") {
+	check_binary<[](fp a, fp b) { return a - b; }>(0xaaa2'2c10,
+			{0x5fa5'a123, 0x6636'e80b, 0xeb20'c5ff, 0x9080'3b97, 0x93a1'23ca, 0xa9f6'7aee, 0xdbb8'148c, 0x0a0d'8f5d});
+}
+
+TEST_CASE("multiplication") {
+	check_binary<[](fp a, fp b) { return a * b; }>(0x58d7'3817,
+			{0xdb4e'1b9a, 0xb4b4'be29, 0xe7af'02c0, 0x3581'1694, 0x03d9'f21a, 0x798b'b34e, 0x849e'4a68, 0x7c60'ac99});
+}
+
+TEST_CASE("division") {
+	check_binary<[](fp a, fp b) { return a / b; }>(0x26c2'2022,
+			{0xc0c2'8b93, 0x8b81'ee7f, 0x5910'4cf8, 0x7aef'ac3d, 0x331a'44ab, 0x9692'a058, 0xfec2'b19a, 0x4cc4'4563});
+}
+
+TEST_CASE("comparisons") {
+	check_binary<[](fp a, fp b) { return (a < b) | (a <= b) << 1 | (a == b) << 2 | (a != b) << 3 | (a >= b) << 4 | (a > b) << 5; }>(0x791d'5f9f,
+			{0x0df3'b6d7, 0x2c12'67b4, 0x0d97'6ed5, 0x686e'2e52, 0xec74'555d, 0xdcac'b31b, 0xef08'cfe5, 0x4a3b'ae1f});
+}
+
+TEST_CASE("negation") {
+	check_unary<[](fp x) { return -x; }>(0x4316'f726,
+			{0x9361'7e0b, 0xe68c'5393, 0x461a'6109, 0xf99b'04fe, 0x6032'64ab, 0x7d64'fc1a, 0xd4af'be83, 0x1e6a'617e});
+}
+
+TEST_CASE("conversion to int64_t") {
+	check_unary<to_int64>(0xc84b'6729,
+			{0xce81'aa35, 0x7a23'8fb9, 0xc3d8'4e4e, 0xf1f8'6010, 0x2721'ab39, 0xc323'8526, 0x5a8e'852c, 0x09fb'b182});
+}
+
+TEST_CASE("abs") {
+	check_unary<mathf::abs<fp>>(0x33f4'a507,
+			{0x10c2'db5b, 0xe107'4e3f, 0x3cce'fab1, 0x6620'6c8e, 0x6032'64ab, 0x7d64'fc1a, 0xd4af'be83, 0x1e6a'617e});
+}
+
+TEST_CASE("sign") {
+	check_unary<mathf::sign<fp>>(0xefdb'c0b0,
+			{0x0b54'1ef5, 0x5713'8863, 0x0ccb'7310, 0x21e6'6c61, 0x04e9'1cb7, 0xbe18'84a3, 0x9f5e'0eeb, 0xe609'71a7});
+}
+
+TEST_CASE("isfinite") {
+	check_unary<mathf::isfinite<fp>>(0x8cef'59e7,
+			{0x1b5f'24da, 0x5713'8863, 0x0ccb'7310, 0xbc29'5dbb, 0xa7d1'794f, 0x2e5f'4b2c, 0x0047'edd3, 0xcbfe'08e9});
+}
+
+TEST_CASE("sqrt") {
+	check_unary<mathf::sqrt<fp>>(0x7e3d'57cd,
+			{0x798f'ea3a, 0x6f57'ae57, 0xd9f9'371e, 0x3b7d'2d59, 0x16fa'a4dd, 0xaa24'07d0, 0x1810'f170, 0xd5d2'cbf4});
+}
+
+TEST_CASE("floor") {
+	check_unary<mathf::floor<fp>>(0x0442'1069,
+			{0xce81'aa35, 0xcb14'3c1b, 0x0972'11f5, 0x6620'6c8e, 0x95d9'8452, 0x2fcd'0aaa, 0xbb11'35dd, 0xdc64'73be});
+}
+
+TEST_CASE("ceil") {
+	check_unary<mathf::ceil<fp>>(0xae39'1a23,
+			{0x7f31'6212, 0x7488'c27b, 0xd9cd'6c45, 0x6620'6c8e, 0x06b1'd6e5, 0xc185'3477, 0x9c26'ab3b, 0xdc64'73be});
+}
+
+TEST_CASE("trunc") {
+	check_unary<mathf::trunc<fp>>(0x22ed'99c7,
+			{0xce81'aa35, 0xcb14'3c1b, 0x0972'11f5, 0x6620'6c8e, 0x06b1'd6e5, 0xc185'3477, 0x9c26'ab3b, 0xdc64'73be});
+}
+
+TEST_CASE("round") {
+	check_unary<mathf::round<fp>>(0xb5ea'9227,
+			{0xce81'aa35, 0xeb36'0201, 0x0492'5344, 0x6620'6c8e, 0x06b1'd6e5, 0x5c69'842a, 0x1fc1'656d, 0xdc64'73be});
+}
+
+TEST_CASE("exp" * doctest::should_fail(is_exp_wrong)) {
+	check_unary<mathf::exp<fp>>(0x4160'60fa,
+			{0x9260'0856, 0x5b48'02b5, 0x5bfe'f80e, 0x2aab'a1d7, 0xd872'8bf1, 0xf94d'75d3, 0x6ca6'86e3, 0x2b44'6de6});
+}
+
+TEST_CASE("log" * doctest::should_fail(is_log_wrong)) {
+	check_unary<mathf::log<fp>>(0x15d7'4390,
+			{0x61d1'9afc, 0x2c27'1c17, 0x0ca2'd91b, 0x56f7'2208, 0x2ac9'0b46, 0xaa24'07d0, 0x1810'f170, 0xd5d2'cbf4});
+}
+
+TEST_CASE("log10") {
+	check_unary<mathf::log10<fp>>(0x1b2c'da42,
+			{0xbff4'8508, 0xb82c'd3f8, 0x6d37'5350, 0x2472'b932, 0x2ac9'0b46, 0xaa24'07d0, 0x1810'f170, 0xd5d2'cbf4});
+}
+
+TEST_CASE("asin") {
+	check_unary<mathf::asin<fp>>(0x6f2b'0375,
+			{0x10c2'db5b, 0xa56f'5833, 0xb5d0'ac4c, 0xea25'fa08, 0xb1fd'542c, 0x28b5'f6ba, 0x1810'f170, 0xd5d2'cbf4});
+}
+
+TEST_CASE("acos") {
+	check_unary<mathf::acos<fp>>(0x7951'59ec,
+			{0x7e03'ca25, 0xdc4a'baab, 0xb5d0'ac4c, 0xea25'fa08, 0x615d'0501, 0x52c6'f9db, 0x1810'f170, 0xd5d2'cbf4});
+}
+
+TEST_CASE("atan") {
+	check_unary<mathf::atan<fp>>(0x5dcd'545f,
+			{0x10c2'db5b, 0xd5d4'3987, 0x4aa1'c7aa, 0x847a'3505, 0xb1fd'542c, 0xe802'89d6, 0x8c3d'5db9, 0x2005'830e});
+}
+
+TEST_CASE("sin") {
+	check_unary<below_reduction_limit<mathf::sin<fp>>>(0xae88'07d1,
+			{0x10c2'db5b, 0xe6f4'db00, 0xf0d7'0650, 0x4dcb'226f, 0xb1fd'542c, 0xdbe7'a8d3, 0xa4df'b6c9, 0x1b11'7348});
+}
+
+TEST_CASE("cos") {
+	check_unary<below_reduction_limit<mathf::cos<fp>>>(0xef97'63bb,
+			{0x9260'0856, 0xf26b'c9ab, 0x4446'a0f3, 0x4dcb'226f, 0xd872'8bf1, 0x6005'6437, 0x48dd'2fb7, 0x1b11'7348});
+}
+
+TEST_CASE("tan") {
+	check_unary<below_reduction_limit<mathf::tan<fp>>>(0xb889'f058,
+			{0x10c2'db5b, 0x56ed'9b8d, 0x6483'edf3, 0x4dcb'226f, 0xb1fd'542c, 0xda1d'd0d1, 0x3d56'b712, 0x1b11'7348});
+}
+
+TEST_CASE("min") {
+	check_binary<mathf::min<fp>>(0x34d2'2b30,
+			{0x7432'4beb, 0x2cc5'6537, 0xe276'ee0a, 0x2c46'5c98, 0x5ff3'1484, 0xc177'2c3d, 0xee6f'8c5c, 0xcf45'b947});
+}
+
+TEST_CASE("max") {
+	check_binary<mathf::max<fp>>(0x9615'a48e,
+			{0x326b'6e92, 0x5fcc'9159, 0xbf60'3b18, 0xc9c6'1973, 0x10a1'b272, 0x1a6e'f43f, 0xb68a'842c, 0x13b1'715b});
+}
+
+TEST_CASE("fmod") {
+	check_binary<mathf::fmod<fp>>(0xe546'b9d3,
+			{0x146e'4de5, 0x5709'1398, 0x4247'a202, 0x75cb'7a7d, 0x83df'fd03, 0xaf33'682d, 0x1208'58e9, 0xb4c7'5f97});
+}
+
+TEST_CASE("atan2" * doctest::should_fail(is_atan2_wrong)) {
+	check_binary<mathf::atan2<fp>>(0x6015'1946,
+			{0x7485'807f, 0x827f'0021, 0x2c24'6bb2, 0x2392'6fbe, 0x4c5f'163e, 0x6e62'6e93, 0x05b6'6c3b, 0xa732'7134});
+}

@@ -9,6 +9,7 @@ project(sixit-dmath
 
 option(SIXIT_DMATH_INSTALL "Add the install rules of sixit-dmath" ${PROJECT_IS_TOP_LEVEL})
 option(SIXIT_DMATH_BUILD_TESTS "Build the tests of sixit-dmath, which downloads Doctest" ${PROJECT_IS_TOP_LEVEL})
+option(SIXIT_DMATH_BRUTE_FORCE_TESTS "Add the brute force determinism tests of sixit-dmath" OFF)
 
 add_library(sixit_dmath INTERFACE)
 add_library(sixit::dmath ALIAS sixit_dmath)

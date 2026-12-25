@@ -73,6 +73,7 @@ The version must match exactly, because the API is not stable yet. The install i
 |:---|:---|:---|
 | `SIXIT_DMATH_INSTALL` | `ON` only when sixit-dmath is the top level project | Adds the install rules |
 | `SIXIT_DMATH_BUILD_TESTS` | `ON` only when sixit-dmath is the top level project | Builds the tests |
+| `SIXIT_DMATH_BRUTE_FORCE_TESTS` | `OFF` | Adds the brute force determinism tests |
 
 Set `SIXIT_DMATH_INSTALL` to `ON` when your project installs and exports a target that links to `sixit::dmath`.
 
@@ -84,6 +85,18 @@ cmake --build build --config Release
 ctest --test-dir build -C Release --output-on-failure
 ```
 Set `CPM_SOURCE_CACHE` to a directory to keep the downloads for the next build directory.
+
+The determinism test compiles in 4 variants: without optimization, with `-O2`, with `-O3 -march=native`, and with `-O3 -march=native -ffast-math`. Every variant must give the same pinned checksums. The normal test run uses a small sample of inputs.
+
+The brute force tests use all 2^32 inputs of each unary function, and 2^28 pairs for each binary function. They run in the 3 optimized variants, and take about 1 minute on 32 CPU threads. Add them with an option, then select them with their label:
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DSIXIT_DMATH_BRUTE_FORCE_TESTS=ON
+cmake --build build --config Release
+ctest --test-dir build -C Release -L brute_force --output-on-failure
+```
+Use `-LE brute_force` to run only the other tests.
+
+When a checksum differs, the test prints the new checksums. The brute force tests also print the range of the inputs with a different output. Update a pinned checksum in `test/test_determinism.cpp` only for an intended change of the output bits. A few functions have known bugs in some variants. The `should_fail` marks in the same file list them.
 
 ## Testing Data of Upstream
 ### Correctness

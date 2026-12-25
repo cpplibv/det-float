@@ -7,16 +7,22 @@ include(${doctest_SOURCE_DIR}/scripts/cmake/doctest.cmake)
 find_package(Threads REQUIRED)
 
 # Adds a Doctest executable with the main function of main.cpp. CTest lists each test case as <target>.<test case>
+#   SOURCES          The files with the test cases
+#   OPTIONS          Compile options, which win over the options of the build type
+#   TEST_PROPERTIES  Properties of every test case in CTest
 function(add_dmath_test target)
-    add_executable(${target} main.cpp ${ARGN})
+    cmake_parse_arguments(PARSE_ARGV 1 arg "" "" "SOURCES;OPTIONS;TEST_PROPERTIES")
+
+    add_executable(${target} main.cpp ${arg_SOURCES})
     target_link_libraries(${target} PRIVATE sixit::dmath doctest::doctest Threads::Threads)
     target_compile_options(${target} PRIVATE
         $<IF:$<CXX_COMPILER_FRONTEND_VARIANT:MSVC>,/W4,-Wall;-Wextra;-Wpedantic>
+        ${arg_OPTIONS}
     )
-    doctest_discover_tests(${target} TEST_PREFIX ${target}.)
+    doctest_discover_tests(${target} TEST_PREFIX ${target}. PROPERTIES ${arg_TEST_PROPERTIES})
 endfunction()
 
-add_dmath_test(sixit_dmath_unit_test
+add_dmath_test(sixit_dmath_unit_test SOURCES
     test_accuracy.cpp
     test_fp_traits.cpp
     test_ieee_float_inline_asm.cpp
@@ -26,3 +32,43 @@ add_dmath_test(sixit_dmath_unit_test
     test_mathf_trigonometric.cpp
     test_numbers.cpp
 )
+
+# The determinism test compiles with several flag sets, and every variant must give the same pinned checksums
+if(MSVC)
+    # MSVC cannot select the CPU of the build machine. AVX2 is the closest: it also allows FMA
+    set(unoptimized_options /Od)
+    set(optimized_options /O2)
+    set(native_options /O2 /arch:AVX2)
+    set(fast_math_options ${native_options} /fp:fast)
+else()
+    set(unoptimized_options -O0)
+    set(optimized_options -O2)
+    set(native_options -O3 -march=native)
+    set(fast_math_options ${native_options} -ffast-math)
+endif()
+
+function(add_determinism_test target variant is_brute_force)
+    add_dmath_test(${target} SOURCES test_determinism.cpp OPTIONS ${${variant}_options} ${ARGN})
+    target_compile_definitions(${target} PRIVATE SIXIT_DMATH_BRUTE_FORCE=${is_brute_force})
+    # The run-time checks of the MSVC debug build do not work with /O2
+    set_target_properties(${target} PROPERTIES MSVC_RUNTIME_CHECKS "")
+    if(NOT MSVC)
+        # -ffast-math also changes the start code of the program, which the linker selects
+        target_link_options(${target} PRIVATE ${${variant}_options})
+    endif()
+endfunction()
+
+foreach(variant IN ITEMS unoptimized optimized native fast_math)
+    add_determinism_test(sixit_dmath_determinism_test_${variant} ${variant} 0)
+endforeach()
+
+if(SIXIT_DMATH_BRUTE_FORCE_TESTS)
+    # Without the unoptimized variant: it needs several times as long as the others together,
+    # and the compiler does not rewrite any float operation there
+    foreach(variant IN ITEMS optimized native fast_math)
+        # Each test uses all CPU threads
+        add_determinism_test(sixit_dmath_brute_force_test_${variant} ${variant} 1
+            TEST_PROPERTIES LABELS brute_force RUN_SERIAL ON
+        )
+    endforeach()
+endif()
