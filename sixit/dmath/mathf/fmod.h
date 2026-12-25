@@ -10,7 +10,7 @@ Contributors: Sherry Ignatchenko, Serhii Iliukhin, Bobula Dalma
 
 namespace sixit::dmath::mathf {
 template <typename fp>
-inline fp _fmod(fp val, fp max) {
+constexpr fp _fmod(fp val, fp max) {
 	int eval = sixit::dmath::fp_traits<fp>::get_exp(val) + 0x7f;
 	int emax = sixit::dmath::fp_traits<fp>::get_exp(max) + 0x7f;
 	uint32_t sval = sixit::dmath::fp_traits<fp>::get_sign(val);
@@ -77,7 +77,7 @@ inline fp _fmod(fp val, fp max) {
 }
 
 template <typename fp>
-inline auto fmod(fp val, fp max) {
+constexpr auto fmod(fp val, fp max) {
 	return _fmod(sixit::dmath::fp_traits<fp>::to_fallback(val), sixit::dmath::fp_traits<fp>::to_fallback(max));
 }
 } // namespace sixit::dmath::mathf

@@ -28,7 +28,7 @@ struct __atan2_data {
 };
 
 template <typename fp>
-fp _atan2(fp y, fp x) {
+constexpr fp _atan2(fp y, fp x) {
 	fp z;
 	uint32_t m, ix, iy;
 
@@ -92,7 +92,7 @@ fp _atan2(fp y, fp x) {
 }
 
 template <typename fp>
-auto atan2(fp y, fp x) {
+constexpr auto atan2(fp y, fp x) {
 	return _atan2(sixit::dmath::fp_traits<fp>::to_fallback(y), sixit::dmath::fp_traits<fp>::to_fallback(x));
 }
 } // namespace sixit::dmath::mathf

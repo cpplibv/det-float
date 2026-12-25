@@ -30,7 +30,7 @@ struct __acos_data {
 	static constexpr fp pS2 = fp(float(-8.6563630030e-03));
 	static constexpr fp qS1 = fp(float(-7.0662963390e-01));
 
-	static fp R(fp z) {
+	static constexpr fp R(fp z) {
 		fp p = z * (__acos_data<fp>::pS0 + z * (__acos_data<fp>::pS1 + z * __acos_data<fp>::pS2));
 		fp q = fp(1.0f) + z * __acos_data<fp>::qS1;
 		return p / q;
@@ -38,7 +38,7 @@ struct __acos_data {
 };
 
 template <typename fp>
-fp _acos(fp x) {
+constexpr fp _acos(fp x) {
 	fp z, w, s, c, df;
 	uint32_t hx = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(x);
 	uint32_t ix;
@@ -77,7 +77,7 @@ fp _acos(fp x) {
 }
 
 template <typename fp>
-auto acos(fp x) {
+constexpr auto acos(fp x) {
 	return _acos(sixit::dmath::fp_traits<fp>::to_fallback(x));
 }
 } // namespace sixit::dmath::mathf

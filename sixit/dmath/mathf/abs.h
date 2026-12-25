@@ -10,7 +10,7 @@ Contributors: Sherry Ignatchenko, Serhii Iliukhin, Bobula Dalma
 
 namespace sixit::dmath::mathf {
 template <typename fp>
-inline fp abs(fp val) {
+constexpr fp abs(fp val) {
 	return sixit::dmath::fp_traits<fp>::get_sign(val) ? -val : val;
 }
 } // namespace sixit::dmath::mathf

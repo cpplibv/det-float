@@ -37,7 +37,7 @@ struct __log10_data {
 };
 
 template <typename fp>
-fp _log10(fp x) {
+constexpr fp _log10(fp x) {
 	fp uf = x;
 	fp hfsq, f, s, z, R, w, t1, t2, dk, hi, lo;
 	uint32_t ix;
@@ -87,7 +87,7 @@ fp _log10(fp x) {
 }
 
 template <typename fp>
-auto log10(fp x) {
+constexpr auto log10(fp x) {
 	return _log10(sixit::dmath::fp_traits<fp>::to_fallback(x));
 }
 } // namespace sixit::dmath::mathf

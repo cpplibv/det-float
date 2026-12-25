@@ -11,7 +11,7 @@ Contributors: Sherry Ignatchenko, Serhii Iliukhin, Bobula Dalma
 
 namespace sixit::dmath::mathf {
 template <typename fp>
-inline fp _floor(fp val) {
+constexpr fp _floor(fp val) {
 	int e = sixit::dmath::fp_traits<fp>::get_exp(val);
 	uint32_t vali = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(val);
 	uint32_t m;
@@ -38,7 +38,7 @@ inline fp _floor(fp val) {
 }
 
 template <typename fp>
-inline auto floor(fp val) {
+constexpr auto floor(fp val) {
 	return _floor(sixit::dmath::fp_traits<fp>::to_fallback(val));
 }
 } // namespace sixit::dmath::mathf

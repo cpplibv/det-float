@@ -289,6 +289,7 @@ struct __rem_pio2_large_data {
 	};
 };
 
+// Not constexpr, because scalbn is not. Only arguments from 2^28*(pi/2) on reach this function
 template <typename fp>
 int __rem_pio2_large(fp* x /*must_be_double*/, fp* y /*must_be_double*/, int e0, int nx, int prec) {
 	int32_t jz, jx, jv, jp, jk, carry, n, iq[20], i, j, k, m, q0, ih;

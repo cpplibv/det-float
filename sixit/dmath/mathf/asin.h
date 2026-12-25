@@ -31,7 +31,7 @@ struct __asin_data {
 	static constexpr fp pS2 = fp(float(-8.6563630030e-03));
 	static constexpr fp qS1 = fp(float(-7.0662963390e-01));
 
-	static fp R(fp z) {
+	static constexpr fp R(fp z) {
 		fp p = z * (__asin_data<fp>::pS0 + z * (__asin_data<fp>::pS1 + z * __asin_data<fp>::pS2));
 		fp q = fp(1.0f) + z * __asin_data<fp>::qS1;
 		return p / q;
@@ -39,7 +39,7 @@ struct __asin_data {
 };
 
 template <typename fp>
-fp _asin(fp x) {
+constexpr fp _asin(fp x) {
 	fp s; // must_be_double
 
 	uint32_t hx = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(x);
@@ -67,7 +67,7 @@ fp _asin(fp x) {
 }
 
 template <typename fp>
-auto asin(fp x) {
+constexpr auto asin(fp x) {
 	return _asin(sixit::dmath::fp_traits<fp>::to_fallback(x));
 }
 } // namespace sixit::dmath::mathf

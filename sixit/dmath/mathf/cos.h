@@ -31,7 +31,7 @@ struct __cos_data {
 };
 
 template <typename fp>
-fp _cos(fp x) {
+constexpr fp _cos(fp x) {
 	fp y; // must_be_double
 	uint32_t ix;
 	unsigned n, sign;
@@ -78,7 +78,7 @@ fp _cos(fp x) {
 }
 
 template <typename fp>
-auto cos(fp x) {
+constexpr auto cos(fp x) {
 	return _cos(sixit::dmath::fp_traits<fp>::to_fallback(x));
 }
 } // namespace sixit::dmath::mathf

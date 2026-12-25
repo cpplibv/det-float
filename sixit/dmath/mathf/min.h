@@ -11,7 +11,7 @@ Contributors: Sherry Ignatchenko, Serhii Iliukhin, Bobula Dalma
 
 namespace sixit::dmath::mathf {
 template <typename fp>
-fp min(fp a, fp b) {
+constexpr fp min(fp a, fp b) {
 	if (sixit::dmath::fp_traits<fp>::isnan(a))
 		return b;
 	if (sixit::dmath::fp_traits<fp>::isnan(b))

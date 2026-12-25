@@ -58,7 +58,7 @@ struct exp_data {
 };
 
 template <typename fp>
-fp _exp(fp x) {
+constexpr fp _exp(fp x) {
 	uint32_t abstop;
 	uint64_t ki, t;
 	fp r, r2, y, s; // must_be_double
@@ -104,7 +104,7 @@ fp _exp(fp x) {
 }
 
 template <typename fp>
-auto exp(fp x) {
+constexpr auto exp(fp x) {
 	return _exp(sixit::dmath::fp_traits<fp>::to_fallback(x));
 }
 } // namespace sixit::dmath::mathf

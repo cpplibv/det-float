@@ -1,31 +1,54 @@
 #include "test_helpers.h"
 
+#include "sixit/dmath/mathf/mathf.h"
+
 #include <array>
 #include <concepts>
 #include <utility>
 
 // Constant evaluation uses the operators of float, and run-time code uses inline asm. Both must give the same bits.
-// An infinite or NaN result of an operation is not a constant expression, so the inputs avoid them
+// A NaN result is not a constant expression, and neither is an overflow in GCC, so the inputs avoid both
 
+namespace mathf = sixit::dmath::mathf;
 using namespace sixit::dmath::test;
 
 namespace {
 constexpr float_bits operands[] = {
 		0.f, 0x1p-140f, 0x1p-126f, 0x1.111112p-20f, 0x1.fffffep-1f, 1.f, 0x1.000002p0f, 1.1f, 0x1.8p1f, 0x1.921fb6p1f, 0x1.fffffep23f, 0x1.345678p40f};
-constexpr std::size_t operand_count = std::size(operands);
+constexpr std::size_t signed_operand_count = 2 * std::size(operands);
 
 /// The quotient of every operand and a divisor with a smaller exponent can overflow
 constexpr int min_divisor_exponent = -80;
 
-/// Every pair of operands, with both signs
-constexpr auto operand_pairs = []<std::size_t... index>(std::index_sequence<index...>) {
-	constexpr auto signed_operand = [](std::size_t signed_index) {
-		const float_bits operand = operands[signed_index / 2];
-		return signed_index % 2 == 0 ? operand : -operand;
-	};
-	constexpr std::size_t signed_count = 2 * operand_count;
-	return std::array{input_pair{signed_operand(index / signed_count), signed_operand(index % signed_count)}...};
-}(std::make_index_sequence<4 * operand_count * operand_count>());
+/// The odd indexes give the negated values
+constexpr float_bits signed_value(const float_bits* values, std::size_t index) {
+	const float_bits value = values[index / 2];
+	return index % 2 == 0 ? value : -value;
+}
+
+template <std::size_t count>
+consteval auto make_inputs(auto input_at) {
+	return [&]<std::size_t... index>(std::index_sequence<index...>) {
+		return std::array{input_at(index)...};
+	}(std::make_index_sequence<count>());
+}
+
+/// Inputs for functions with one argument
+template <std::size_t count>
+consteval auto make_signed_inputs(const float_bits (&values)[count]) {
+	return make_inputs<2 * count>([&](std::size_t index) { return input_pair{signed_value(values, index), 0.f}; });
+}
+
+constexpr auto operand_pairs = make_inputs<signed_operand_count * signed_operand_count>([](std::size_t index) {
+	return input_pair{signed_value(operands, index / signed_operand_count), signed_value(operands, index % signed_operand_count)};
+});
+constexpr auto signed_operands = make_signed_inputs(operands);
+constexpr auto fractions = make_signed_inputs({0.f, 0x1p-140f, 0x1p-30f, 0.25f, 0.3f, 0.499f, 0.5f, 0.7f, 0.999f, 1.f});
+constexpr auto roundings = make_signed_inputs({0.f, 0x1p-140f, 0.3f, 0.5f, 0.7f, 1.f, 1.5f, 2.5f, 1000.75f, 0x1.fffffep22f, 0x1p30f});
+/// One angle for each branch of the argument reduction. The last one is close to the largest angle before __rem_pio2_large
+constexpr auto angles = make_signed_inputs({0.f, 0x1p-13f, 0.5f, 1.f, 2.f, 3.f, 4.f, 5.f, 6.f, 7.f, 100.f, 12345.678f, 0x1.8p28f});
+constexpr auto exponents = make_signed_inputs({0.f, 0x1p-140f, 0.1f, 1.f, 5.5f, 20.f, 87.f});
+constexpr input_pair positives[] = {{0x1p-140f, 0.f}, {0x1p-126f, 0.f}, {0.1f, 0.f}, {0.9f, 0.f}, {1.f, 0.f}, {1.1f, 0.f}, {2.f, 0.f}, {10.f, 0.f}, {0x1.fffffep127f, 0.f}};
 
 constexpr fp from_bits(float_bits bits) {
 	return traits::bit_cast_from_ieee_uint32(bits.value);
@@ -41,7 +64,8 @@ constexpr uint32_t output_bits(std::integral auto value) {
 
 /// Compares the results that the compiler computes with the results of the running program
 template <const auto& pairs, auto function>
-void check_constant_results() {
+void check_constant_results(const char* name) {
+	CAPTURE(name);
 	static constexpr auto constants = [] {
 		std::array<uint32_t, std::size(pairs)> results = {};
 		for (std::size_t index = 0; index < results.size(); ++index)
@@ -98,10 +122,59 @@ TEST_CASE("The traits work in constant expressions") {
 }
 
 TEST_CASE("Constant evaluation of an operation gives the bits of the run time") {
-	check_constant_results<operand_pairs, [](fp a, fp b) { return a + b; }>();
-	check_constant_results<operand_pairs, [](fp a, fp b) { return a - b; }>();
-	check_constant_results<operand_pairs, [](fp a, fp b) { return a * b; }>();
-	check_constant_results<operand_pairs, [](fp a, fp b) { return traits::get_exp(b) < min_divisor_exponent ? a : a / b; }>();
-	check_constant_results<operand_pairs, [](fp a, fp) { return -a; }>();
-	check_constant_results<operand_pairs, [](fp a, fp b) { return (a < b) | (a <= b) << 1 | (a == b) << 2 | (a != b) << 3 | (a >= b) << 4 | (a > b) << 5; }>();
+	check_constant_results<operand_pairs, [](fp a, fp b) { return a + b; }>("+");
+	check_constant_results<operand_pairs, [](fp a, fp b) { return a - b; }>("-");
+	check_constant_results<operand_pairs, [](fp a, fp b) { return a * b; }>("*");
+	check_constant_results<operand_pairs, [](fp a, fp b) { return traits::get_exp(b) < min_divisor_exponent ? a : a / b; }>("/");
+	check_constant_results<operand_pairs, [](fp a, fp) { return -a; }>("negation");
+	check_constant_results<operand_pairs, [](fp a, fp b) { return (a < b) | (a <= b) << 1 | (a == b) << 2 | (a != b) << 3 | (a >= b) << 4 | (a > b) << 5; }>("comparisons");
+}
+
+TEST_CASE("The mathf functions work in constant expressions") {
+	// The run-time bits of the library, which can be a few ulp away from the correctly rounded result
+	static_assert(bits_of(mathf::abs(fp(-1.5f))) == 1.5f);
+	static_assert(bits_of(mathf::max(fp(1.f), fp(2.f))) == 2.f && bits_of(mathf::min(fp(1.f), fp(2.f))) == 1.f);
+	static_assert(mathf::sign(fp(-3.f)) == -1 && mathf::isfinite(fp(1.f)));
+	static_assert(bits_of(mathf::floor(fp(-1.5f))) == -2.f && bits_of(mathf::ceil(fp(-1.5f))) == -1.f);
+	static_assert(bits_of(mathf::trunc(fp(-1.5f))) == -1.f && bits_of(mathf::round(fp(-1.5f))) == -2.f);
+	static_assert(bits_of(mathf::fmod(fp(7.5f), fp(2.f))) == 1.5f);
+	static_assert(bits_of(mathf::sqrt(fp(2.f))) == 0x3fb5'04f3_bits);
+	static_assert(bits_of(mathf::exp(fp(1.f))) == 0x402d'f854_bits);
+	static_assert(bits_of(mathf::log(fp(10.f))) == 0x4013'5d8d_bits);
+	static_assert(bits_of(mathf::log10(fp(1000.f))) == 3.f);
+	static_assert(bits_of(mathf::sin(fp(1.f))) == 0x1.aed548p-1f);
+	static_assert(bits_of(mathf::cos(fp(1.f))) == 0x3f0a'5141_bits);
+	static_assert(bits_of(mathf::tan(fp(1.f))) == 0x3fc7'5921_bits);
+	static_assert(bits_of(mathf::asin(fp(1.f))) == 0x3fc9'0fdb_bits);
+	static_assert(bits_of(mathf::acos(fp(-1.f))) == 0x4049'0fda_bits);
+	static_assert(bits_of(mathf::atan(fp(1.f))) == 0x3f49'0fdb_bits);
+	static_assert(bits_of(mathf::atan2(fp(1.f), fp(-1.f))) == 0x4016'cbe4_bits);
+}
+
+TEST_CASE("Constant evaluation of a mathf function gives the bits of the run time") {
+	check_constant_results<signed_operands, [](fp x, fp) { return mathf::abs(x); }>("abs");
+	check_constant_results<signed_operands, [](fp x, fp) { return mathf::sign(x); }>("sign");
+	check_constant_results<signed_operands, [](fp x, fp) { return mathf::isfinite(x); }>("isfinite");
+	check_constant_results<operand_pairs, [](fp a, fp b) { return mathf::max(a, b); }>("max");
+	check_constant_results<operand_pairs, [](fp a, fp b) { return mathf::min(a, b); }>("min");
+	check_constant_results<operand_pairs, [](fp a, fp b) { return traits::equal_to_zero(b) ? a : mathf::fmod(a, b); }>("fmod");
+	check_constant_results<roundings, [](fp x, fp) { return mathf::floor(x); }>("floor");
+	check_constant_results<roundings, [](fp x, fp) { return mathf::trunc(x); }>("trunc");
+	check_constant_results<roundings, [](fp x, fp) { return mathf::round(x); }>("round");
+	check_constant_results<positives, [](fp x, fp) { return mathf::sqrt(x); }>("sqrt");
+	check_constant_results<positives, [](fp x, fp) { return mathf::log(x); }>("log");
+	check_constant_results<positives, [](fp x, fp) { return mathf::log10(x); }>("log10");
+	check_constant_results<angles, [](fp x, fp) { return mathf::sin(x); }>("sin");
+	check_constant_results<angles, [](fp x, fp) { return mathf::cos(x); }>("cos");
+	check_constant_results<angles, [](fp x, fp) { return mathf::tan(x); }>("tan");
+	check_constant_results<fractions, [](fp x, fp) { return mathf::asin(x); }>("asin");
+	check_constant_results<fractions, [](fp x, fp) { return mathf::acos(x); }>("acos");
+	check_constant_results<signed_operands, [](fp x, fp) { return mathf::atan(x); }>("atan");
+	check_constant_results<operand_pairs, [](fp y, fp x) { return traits::get_exp(x) < min_divisor_exponent ? y : mathf::atan2(y, x); }>("atan2");
+}
+
+// Known bugs of the library: at run time, fast math removes the rounding steps of exp and the sign of the zeros of ceil
+TEST_CASE("Constant evaluation of exp and ceil gives the bits of the run time" * doctest::skip(is_fast_math)) {
+	check_constant_results<exponents, [](fp x, fp) { return mathf::exp(x); }>("exp");
+	check_constant_results<roundings, [](fp x, fp) { return mathf::ceil(x); }>("ceil");
 }

@@ -31,7 +31,7 @@ struct __sin_data {
 };
 
 template <typename fp>
-fp _sin(fp x) {
+constexpr fp _sin(fp x) {
 	fp y; // must_be_double
 	uint32_t ix;
 	int n, sign;
@@ -80,7 +80,7 @@ fp _sin(fp x) {
 }
 
 template <typename fp>
-auto sin(fp x) {
+constexpr auto sin(fp x) {
 	return _sin(sixit::dmath::fp_traits<fp>::to_fallback(x));
 }
 } // namespace sixit::dmath::mathf

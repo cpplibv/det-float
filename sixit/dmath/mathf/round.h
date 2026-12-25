@@ -10,7 +10,7 @@ Contributors: Sherry Ignatchenko, Serhii Iliukhin, Bobula Dalma
 
 namespace sixit::dmath::mathf {
 template <typename fp>
-inline fp _round(fp val) {
+constexpr fp _round(fp val) {
 	using traits = sixit::dmath::fp_traits<fp>;
 
 	// From 2^23 on, floats have no fraction bits. NaN and infinity also return here
@@ -33,7 +33,7 @@ inline fp _round(fp val) {
 }
 
 template <typename fp>
-inline auto round(fp val) {
+constexpr auto round(fp val) {
 	return _round(sixit::dmath::fp_traits<fp>::to_fallback(val));
 }
 } // namespace sixit::dmath::mathf

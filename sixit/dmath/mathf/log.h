@@ -48,7 +48,7 @@ constexpr int LOGF_TABLE_BITS = 4;
 constexpr int LOGF_POLY_ORDER = 4;
 
 template <typename fp>
-fp _log(fp x) {
+constexpr fp _log(fp x) {
 	fp z, r, r2, y, y0, invc, logc; // must_be_double
 	uint32_t ix, iz, tmp;
 	int k, i;
@@ -94,7 +94,7 @@ fp _log(fp x) {
 }
 
 template <typename fp>
-auto log(fp x) {
+constexpr auto log(fp x) {
 	return _log(sixit::dmath::fp_traits<fp>::to_fallback(x));
 }
 } // namespace sixit::dmath::mathf

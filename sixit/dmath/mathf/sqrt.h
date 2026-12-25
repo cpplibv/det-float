@@ -12,7 +12,7 @@ Contributors: Sherry Ignatchenko, Serhii Iliukhin, Bobula Dalma
 
 namespace sixit::dmath::mathf {
 // clang-format off
-const uint16_t __rsqrt_tab[128] = {
+inline constexpr uint16_t __rsqrt_tab[128] = {
 		0xb451, 0xb2f0, 0xb196, 0xb044, 0xaef9, 0xadb6, 0xac79, 0xab43,
 		0xaa14, 0xa8eb, 0xa7c8, 0xa6aa, 0xa592, 0xa480, 0xa373, 0xa26b,
 		0xa168, 0xa06a, 0x9f70, 0x9e7b, 0x9d8a, 0x9c9d, 0x9bb5, 0x9ad1,
@@ -33,7 +33,7 @@ const uint16_t __rsqrt_tab[128] = {
 // clang-format on
 
 template <typename fp>
-inline fp _sqrt(fp x) {
+constexpr fp _sqrt(fp x) {
 	uint32_t ix, m, m1, m0, even, ey;
 
 	auto mul32 = [](uint32_t a, uint32_t b) {
@@ -66,7 +66,7 @@ inline fp _sqrt(fp x) {
 	ey &= 0x7f800000;
 
 	/* compute r ~ 1/sqrt(m), s ~ sqrt(m) with 2 goldschmidt iterations.  */
-	static const uint32_t three = 0xc0000000;
+	constexpr uint32_t three = 0xc0000000;
 	uint32_t r, s, d, u, i;
 	i = (ix >> 17) % 128;
 	r = (uint32_t)__rsqrt_tab[i] << 16;
@@ -106,7 +106,7 @@ inline fp _sqrt(fp x) {
 }
 
 template <typename fp>
-inline auto sqrt(fp x) {
+constexpr auto sqrt(fp x) {
 	return _sqrt(sixit::dmath::fp_traits<fp>::to_fallback(x));
 }
 } // namespace sixit::dmath::mathf

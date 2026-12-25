@@ -23,23 +23,23 @@ namespace sixit::dmath::mathf {
 constexpr double PI2 = 1.5707963267948966;
 
 template <typename fp>
-inline fp eval_as_fp(fp x) {
+constexpr fp eval_as_fp(fp x) {
 	fp y = x;
 	return y;
 }
 
 template <typename fp>
-inline uint32_t top12(fp x) {
+constexpr uint32_t top12(fp x) {
 	return sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(x) >> 20;
 }
 
-inline float fp_barrierf(float x) {
+constexpr float fp_barrierf(float x) {
 	// __asm__ __volatile__ ("" : "+w"(x));
 	return x;
 }
 
 template <typename fp>
-inline fp __math_xflowf(uint32_t sign, float y) {
+constexpr fp __math_xflowf(uint32_t sign, float y) {
 	fp rv = fp(fp_barrierf(sign ? -y : y));
 	// fp fp_y = fp(y);
 	// TODO rv = rv * fp_y;
@@ -47,31 +47,31 @@ inline fp __math_xflowf(uint32_t sign, float y) {
 }
 
 template <typename fp>
-inline fp __math_oflowf(uint32_t sign) {
+constexpr fp __math_oflowf(uint32_t sign) {
 	return __math_xflowf<fp>(sign, 0x1p97f);
 }
 
 template <typename fp>
-inline fp __math_uflowf(uint32_t sign) {
+constexpr fp __math_uflowf(uint32_t sign) {
 	return __math_xflowf<fp>(sign, 0x1p-95f);
 }
 
 template <typename fp>
-inline double asdouble(uint64_t val) {
+constexpr double asdouble(uint64_t val) {
 	return sixit::lwa::bit_cast<double>(val);
 }
 
-inline uint64_t asuint64(double val) {
+constexpr uint64_t asuint64(double val) {
 	return sixit::lwa::bit_cast<uint64_t>(val);
 }
 
-inline double eval_as_double(double x) {
+constexpr double eval_as_double(double x) {
 	double y = x;
 	return y;
 }
 
 template <typename fp>
-inline fp __math_divzerof(uint32_t sign) {
+constexpr fp __math_divzerof(uint32_t sign) {
 	return fp(sign ? -std::numeric_limits<float>::infinity() : std::numeric_limits<float>::infinity());
 	// return fp(fp_barrierf(sign ? -1.0f : 1.0f) / 0.0f);
 }

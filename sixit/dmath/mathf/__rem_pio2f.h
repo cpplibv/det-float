@@ -11,7 +11,7 @@
 /*
 Copyright (C) 2023-2024 Six Impossible Things Before Breakfast Limited.
 This file is licensed under The 3-Clause BSD License, with full text available at the end of the file.
-Contributors: Sherry Ignatchenko, Serhii Iliukhin
+Contributors: Sherry Ignatchenko, Serhii Iliukhin, Bobula Dalma
 */
 
 /* __rem_pio2f(x,y)
@@ -43,7 +43,7 @@ struct __rem_pio2f_data {
 };
 
 template <typename fp>
-int __rem_pio2f(fp x, fp* y /*must_be_double*/) {
+constexpr int __rem_pio2f(fp x, fp* y /*must_be_double*/) {
 	uint32_t ui = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(x);
 	fp tx[1], ty[1]; // must_be_double
 	fp fn;           // must_be_double
@@ -103,7 +103,7 @@ The 3-Clause BSD License
 
 Copyright (C) 2023-2024 Six Impossible Things Before Breakfast Limited.
 
-Contributors: Sherry Ignatchenko, Serhii Iliukhin
+Contributors: Sherry Ignatchenko, Serhii Iliukhin, Bobula Dalma
 
 Redistribution and use in source and binary forms, with or without modification,
 are permitted provided that the following conditions are met:

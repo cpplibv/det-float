@@ -13,6 +13,10 @@ This fork contains one float class and the math functions for it. The math funct
 `sixit::dmath::ieee_float_inline_asm` DOES NOT rely on compiler flags (as far as we know). Average Performance is roughly 0.75-0.90 of that of float.
    - As MSVC doesn't support inline asm, we're using intrinsics there instead; however, intrinsic-based implementation looks a bit more shaky (we had to resort to some trickery to prevent compiler from optimizing intrinsics and breaking determinism). 
 
+The float class and the math functions also work in constant expressions. The compiler computes the output bits of a build without fast math and FMA. These expressions do not compile:
+   - A division by zero, or an operation with a NaN result. GCC also rejects an overflow to infinity.
+   - `sin`, `cos` and `tan` of an argument from about 4.2e8 (`0x4dc90fdb`) on.
+
 The other float classes, the soft float, the fixed point type, the units and the `strtod` code of [upstream](https://github.com/sixitbb/sixit-dmath) are not part of this fork.
 
 <sup>(1)</sup> - except maybe when dealing with NaNs

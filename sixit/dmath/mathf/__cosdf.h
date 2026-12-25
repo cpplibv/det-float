@@ -11,7 +11,7 @@
 /*
 Copyright (C) 2023-2024 Six Impossible Things Before Breakfast Limited.
 This file is licensed under The 3-Clause BSD License, with full text available at the end of the file.
-Contributors: Sherry Ignatchenko, Serhii Iliukhin
+Contributors: Sherry Ignatchenko, Serhii Iliukhin, Bobula Dalma
 */
 #ifndef sixit_dmath_math_operations___cosdf_h_included
 #define sixit_dmath_math_operations___cosdf_h_included
@@ -20,7 +20,7 @@ Contributors: Sherry Ignatchenko, Serhii Iliukhin
 
 namespace sixit::dmath::mathf {
 template <typename fp>
-fp __cosdf(fp x /*must_be_double*/) {
+constexpr fp __cosdf(fp x /*must_be_double*/) {
 	fp C0 = fp(float(-0x1ffffffd0c5e81.0p-54)); /* -0.499999997251031003120 */    // must_be_double
 	fp C1 = fp(float(0x155553e1053a42.0p-57)); /*  0.0416666233237390631894 */    // must_be_double
 	fp C2 = fp(float(-0x16c087e80f1e27.0p-62)); /* -0.00138867637746099294692 */  // must_be_double
@@ -43,7 +43,7 @@ The 3-Clause BSD License
 
 Copyright (C) 2023-2024 Six Impossible Things Before Breakfast Limited.
 
-Contributors: Sherry Ignatchenko, Serhii Iliukhin
+Contributors: Sherry Ignatchenko, Serhii Iliukhin, Bobula Dalma
 
 Redistribution and use in source and binary forms, with or without modification,
 are permitted provided that the following conditions are met:

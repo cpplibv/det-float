@@ -11,7 +11,7 @@ Contributors: Sherry Ignatchenko, Serhii Iliukhin, Bobula Dalma
 namespace sixit::dmath::mathf {
 
 template <typename fp>
-int sign(fp val) {
+constexpr int sign(fp val) {
 	return (val > fp(0.f)) - (val < fp(0.f));
 }
 } // namespace sixit::dmath::mathf

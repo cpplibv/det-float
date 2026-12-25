@@ -31,7 +31,7 @@ struct __tan_data {
 };
 
 template <typename fp>
-fp _tan(fp x) {
+constexpr fp _tan(fp x) {
 	fp y; // must_be_double
 	uint32_t ix;
 	unsigned n, sign;
@@ -68,7 +68,7 @@ fp _tan(fp x) {
 }
 
 template <typename fp>
-auto tan(fp x) {
+constexpr auto tan(fp x) {
 	return _tan(sixit::dmath::fp_traits<fp>::to_fallback(x));
 }
 } // namespace sixit::dmath::mathf

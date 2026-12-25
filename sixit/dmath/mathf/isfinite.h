@@ -10,7 +10,7 @@ Contributors: Sherry Ignatchenko, Serhii Iliukhin, Bobula Dalma, Császár Máty
 
 namespace sixit::dmath::mathf {
 template <typename fp>
-bool isfinite(fp val) {
+constexpr bool isfinite(fp val) {
 	return sixit::dmath::fp_traits<fp>::isfinite(val);
 }
 } // namespace sixit::dmath::mathf

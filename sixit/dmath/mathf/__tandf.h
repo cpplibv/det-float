@@ -10,7 +10,7 @@
 /*
 Copyright (C) 2023-2024 Six Impossible Things Before Breakfast Limited.
 This file is licensed under The 3-Clause BSD License, with full text available at the end of the file.
-Contributors: Sherry Ignatchenko, Serhii Iliukhin
+Contributors: Sherry Ignatchenko, Serhii Iliukhin, Bobula Dalma
 */
 
 /* |tan(x)/x - t(x)| < 2**-25.5 (~[-2e-08, 2e-08]). */
@@ -19,8 +19,8 @@ Contributors: Sherry Ignatchenko, Serhii Iliukhin
 
 namespace sixit::dmath::mathf {
 template <typename fp>
-fp __tandf(fp /*double must_be_double*/ x, int odd) {
-	const fp T[] = {
+constexpr fp __tandf(fp /*double must_be_double*/ x, int odd) {
+	constexpr fp T[] = {
 			// must_be_double
 			fp(float(0x15554d3418c99f.0p-54)), /* 0.333331395030791399758 */
 			fp(float(0x1112fd38999f72.0p-55)), /* 0.133392002712976742718 */
@@ -64,7 +64,7 @@ The 3-Clause BSD License
 
 Copyright (C) 2023-2024 Six Impossible Things Before Breakfast Limited.
 
-Contributors: Sherry Ignatchenko, Serhii Iliukhin
+Contributors: Sherry Ignatchenko, Serhii Iliukhin, Bobula Dalma
 
 Redistribution and use in source and binary forms, with or without modification,
 are permitted provided that the following conditions are met:
