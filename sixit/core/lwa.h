@@ -6,9 +6,9 @@ Contributors: Sherry Ignatchenko, Dmytro Ivanchykhin, Victor Istomin, Bobula Dal
 
 /** \file lwa.h
 \brief **sixit/lwa.h**: LWA stands for 'Legacy WorkArounds', the aim is to provide temporary replacements for those language/library features, which are not provided by not-so-recent compilers.
- 
+
  One IMPORTANT requirement is that these replacements are indeed _temporary_: as soon as we see that the feature is officially supported (using respective feature macro) - we fall back to it.
- 
+
  In addition, we ensure that there is an obvious 1:1 correspondence between 'legacy' (LWA) syntax and standard C++ constructs.
  */
 
@@ -21,82 +21,78 @@ Contributors: Sherry Ignatchenko, Dmytro Ivanchykhin, Victor Istomin, Bobula Dal
 #include <cstdint>
 #include <cstring>
 #include <type_traits>
-static_assert( sizeof(uint32_t) == 4 ); // for avoidance of any doubt
+static_assert(sizeof(uint32_t) == 4); // for avoidance of any doubt
 
-#if defined(__has_include) && __has_include(<version>) 
-#   include <version>   // for feature-test macros
+#if defined(__has_include) && __has_include(<version>)
+#	include <version> // for feature-test macros
 #endif
 
 #ifdef __cpp_lib_bit_cast
-#  include <bit>
+#	include <bit>
 #endif // __cpp_lib_bit_cast
 
 namespace sixit::lwa {
 
 // bit cast
-template<class To, class From>
-constexpr To bit_cast(const From& from)
-{
+template <class To, class From>
+constexpr To bit_cast(const From& from) {
 #ifdef __cpp_lib_bit_cast
-    return std::bit_cast<To, From>( from );
+	return std::bit_cast<To, From>(from);
 #else
-    static_assert(sizeof(To) == sizeof(From));
-    static_assert(std::is_trivially_copyable<To>::value);
-    static_assert(std::is_trivially_copyable<From>::value);
-    
-    if constexpr( alignof(From) >= alignof(To) )
-    {
-        To to;
-        memcpy(&to, &from, sizeof(To));
-        return to;
-    }
-    else
-    {
-        union U
-        {
-            From ff;
-            To tt;
-        } u;
-        u.ff = from;
-        return u.tt;
-    }
+	static_assert(sizeof(To) == sizeof(From));
+	static_assert(std::is_trivially_copyable<To>::value);
+	static_assert(std::is_trivially_copyable<From>::value);
+
+	if constexpr (alignof(From) >= alignof(To)) {
+		To to;
+		memcpy(&to, &from, sizeof(To));
+		return to;
+	} else {
+		union U {
+			From ff;
+			To tt;
+		} u;
+		u.ff = from;
+		return u.tt;
+	}
 #endif // __cpp_lib_bit_cast
 }
 
 // literal helpers
-template<uint32_t charCnt, typename Char = char>
-struct string_literal_helper
-{
-    Char str[charCnt]{};
-    constexpr string_literal_helper(const Char (&s)[charCnt])
-    {
-        std::copy_n(s, charCnt, str);
-    }
-    constexpr operator const Char*() const
-    {
-        return str;
-    }
+template <uint32_t charCnt, typename Char = char>
+struct string_literal_helper {
+	Char str[charCnt]{};
+	constexpr string_literal_helper(const Char (&s)[charCnt]) {
+		std::copy_n(s, charCnt, str);
+	}
+	constexpr operator const Char*() const {
+		return str;
+	}
 };
 
 #ifdef __has_cpp_attribute
-#  if __has_cpp_attribute(assume)
-#    define SIXIT_LWA_ASSUME(expr) [[assume(expr)]]
-#  endif
+#	if __has_cpp_attribute(assume)
+#		define SIXIT_LWA_ASSUME(expr) [[assume(expr)]]
+#	endif
 #endif
 
 #ifndef SIXIT_LWA_ASSUME
-#  if defined(SIXIT_COMPILER_ANY_CLANG)
-#    define SIXIT_LWA_ASSUME(expr) __builtin_assume(expr)
-#  elif defined(SIXIT_COMPILER_GCC)
-#    define SIXIT_LWA_ASSUME(expr) if (expr) {} else { __builtin_unreachable(); }
-#  elif defined(SIXIT_COMPILER_MSVC)
-#    define SIXIT_LWA_ASSUME(expr) __assume(expr)
-#  endif
+#	if defined(SIXIT_COMPILER_ANY_CLANG)
+#		define SIXIT_LWA_ASSUME(expr) __builtin_assume(expr)
+#	elif defined(SIXIT_COMPILER_GCC)
+#		define SIXIT_LWA_ASSUME(expr)   \
+			if (expr) {                  \
+			} else {                     \
+				__builtin_unreachable(); \
+			}
+#	elif defined(SIXIT_COMPILER_MSVC)
+#		define SIXIT_LWA_ASSUME(expr) __assume(expr)
+#	endif
 #endif
 
-} // sixit::lwa
+} // namespace sixit::lwa
 
-#endif //sixit_core_lwa_h_included
+#endif // sixit_core_lwa_h_included
 
 /*
 The 3-Clause BSD License

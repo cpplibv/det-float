@@ -14,16 +14,16 @@ Contributors: Sherry Ignatchenko, Guy Davidson, Dmytro Ivanchykhin, Victor Istom
 /**
  ASSUMERT conveys an idea that in Debug, we check the condition - but at Release, we allow compiler to rely on
  _exactly_ the same condition, which allows it to generate **potentially faster code** for Release.
- 
+
  in general, we should replace assert()'s with ASSUMERT()'s throughout the whole codebase.
  */
 #ifdef NDEBUG
-#  define SIXIT_ASSUMERT(expr) SIXIT_LWA_ASSUME(expr)
+#	define SIXIT_ASSUMERT(expr) SIXIT_LWA_ASSUME(expr)
 #else
-#  define SIXIT_ASSUMERT(expr) assert(expr)
+#	define SIXIT_ASSUMERT(expr) assert(expr)
 #endif
 
-#endif //sixit_core_guidelines_h_included
+#endif // sixit_core_guidelines_h_included
 
 /*
 The 3-Clause BSD License

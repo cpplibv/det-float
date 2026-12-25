@@ -11,115 +11,101 @@ Contributors: Sherry Ignatchenko, Dmytro Ivanchykhin, Marcos Bracco, Bobula Dalm
 
 namespace sixit::dmath::numbers {
 
-    template<class T>
-    struct fp_checker
-    {
-        static_assert(fp_traits<T>::is_valid_fp, "T is not a deterministic floating point type");
-    };
+template <class T>
+struct fp_checker {
+	static_assert(fp_traits<T>::is_valid_fp, "T is not a deterministic floating point type");
+};
 
-    template<class T>
-    struct e_t : public fp_checker<T>
-    {
-        static constexpr T value = 2.71828182845904523536028747135267L;
-    };
-    template <typename FPT>
-    inline constexpr FPT e_v = e_t<FPT>::value;
+template <class T>
+struct e_t : public fp_checker<T> {
+	static constexpr T value = 2.71828182845904523536028747135267L;
+};
+template <typename FPT>
+inline constexpr FPT e_v = e_t<FPT>::value;
 
-    template<class T>
-    struct log2e_t : public fp_checker<T>
-    {
-        static constexpr T value = 1.44269504088896340735992468100189L;
-    };
-    template <typename FPT>
-    inline constexpr FPT log2e_v = log2e_t<FPT>::value;
+template <class T>
+struct log2e_t : public fp_checker<T> {
+	static constexpr T value = 1.44269504088896340735992468100189L;
+};
+template <typename FPT>
+inline constexpr FPT log2e_v = log2e_t<FPT>::value;
 
-    template<class T>
-    struct log10e_t : public fp_checker<T>
-    {
-        static constexpr T value = 0.43429448190325182765112891891661L;
-    };
-    template <typename FPT>
-    inline constexpr FPT log10e_v = log10e_t<FPT>::value;
+template <class T>
+struct log10e_t : public fp_checker<T> {
+	static constexpr T value = 0.43429448190325182765112891891661L;
+};
+template <typename FPT>
+inline constexpr FPT log10e_v = log10e_t<FPT>::value;
 
-    template<class T>
-    struct pi_t : public fp_checker<T>
-    {
-        static constexpr T value = 3.14159265358979323846264338327950f;
-    };
-    template <typename FPT>
-    inline constexpr FPT pi_v = pi_t<FPT>::value;
+template <class T>
+struct pi_t : public fp_checker<T> {
+	static constexpr T value = 3.14159265358979323846264338327950f;
+};
+template <typename FPT>
+inline constexpr FPT pi_v = pi_t<FPT>::value;
 
-    template<class T>
-    struct inv_pi_t : public fp_checker<T>
-    {
-        static constexpr T value = 0.31830988618379067153776752674503L;
-    };
-    template <typename FPT>
-    inline constexpr FPT inv_pi_v = inv_pi_t<FPT>::value;
+template <class T>
+struct inv_pi_t : public fp_checker<T> {
+	static constexpr T value = 0.31830988618379067153776752674503L;
+};
+template <typename FPT>
+inline constexpr FPT inv_pi_v = inv_pi_t<FPT>::value;
 
-    template<class T>
-    struct inv_sqrtpi_t : public fp_checker<T>
-    {
-        static constexpr T value = 0.56418958354775628694807945156077L;
-    };
-    template <typename FPT>
-    inline constexpr FPT inv_sqrtpi_v = inv_sqrtpi_t<FPT>::value;
+template <class T>
+struct inv_sqrtpi_t : public fp_checker<T> {
+	static constexpr T value = 0.56418958354775628694807945156077L;
+};
+template <typename FPT>
+inline constexpr FPT inv_sqrtpi_v = inv_sqrtpi_t<FPT>::value;
 
-    template<class T>
-    struct ln2_t : public fp_checker<T>
-    {
-        static constexpr T value = 0.69314718055994530941723212145818L;
-    };
-    template <typename FPT>
-    inline constexpr FPT ln2_v = ln2_t<FPT>::value;
+template <class T>
+struct ln2_t : public fp_checker<T> {
+	static constexpr T value = 0.69314718055994530941723212145818L;
+};
+template <typename FPT>
+inline constexpr FPT ln2_v = ln2_t<FPT>::value;
 
-    template<class T>
-    struct ln10_t : public fp_checker<T>
-    {
-        static constexpr T value = 2.30258509299404568401799145468436L;
-    };
-    template <typename FPT>
-    inline constexpr FPT ln10_v = ln10_t<FPT>::value;
+template <class T>
+struct ln10_t : public fp_checker<T> {
+	static constexpr T value = 2.30258509299404568401799145468436L;
+};
+template <typename FPT>
+inline constexpr FPT ln10_v = ln10_t<FPT>::value;
 
-    template<class T>
-    struct sqrt2_t : public fp_checker<T>
-    {
-        static constexpr T value = 1.41421356237309504880168872420970L;
-    };
-    template <typename FPT>
-    inline constexpr FPT sqrt2_v = sqrt2_t<FPT>::value;
+template <class T>
+struct sqrt2_t : public fp_checker<T> {
+	static constexpr T value = 1.41421356237309504880168872420970L;
+};
+template <typename FPT>
+inline constexpr FPT sqrt2_v = sqrt2_t<FPT>::value;
 
-    template<class T>
-    struct sqrt3_t : public fp_checker<T>
-    {
-        static constexpr T value = 1.73205080756887729352744634150587L;
-    };
-    template <typename FPT>
-    inline constexpr FPT sqrt3_v = sqrt3_t<FPT>::value;
+template <class T>
+struct sqrt3_t : public fp_checker<T> {
+	static constexpr T value = 1.73205080756887729352744634150587L;
+};
+template <typename FPT>
+inline constexpr FPT sqrt3_v = sqrt3_t<FPT>::value;
 
-    template<class T>
-    struct inv_sqrt3_t : public fp_checker<T>
-    {
-        static constexpr T value = 0.57735026918962576450914878050196L;
-    };
-    template <typename FPT>
-    inline constexpr FPT inv_sqrt3_v = inv_sqrt3_t<FPT>::value;
+template <class T>
+struct inv_sqrt3_t : public fp_checker<T> {
+	static constexpr T value = 0.57735026918962576450914878050196L;
+};
+template <typename FPT>
+inline constexpr FPT inv_sqrt3_v = inv_sqrt3_t<FPT>::value;
 
-    template<class T>
-    struct egamma_t : public fp_checker<T>
-    {
-        static constexpr T value = 0.57721566490153286060651209008240L;
-    };
-    template <typename FPT>
-    inline constexpr FPT egamma_v = egamma_t<FPT>::value;
+template <class T>
+struct egamma_t : public fp_checker<T> {
+	static constexpr T value = 0.57721566490153286060651209008240L;
+};
+template <typename FPT>
+inline constexpr FPT egamma_v = egamma_t<FPT>::value;
 
-    template<class T>
-    struct phi_t : public fp_checker<T>
-    {
-        static constexpr T value = 1.61803398874989484820458683436564L;
-    };
-    template <typename FPT>
-    inline constexpr FPT phi_v = phi_t<FPT>::value;
+template <class T>
+struct phi_t : public fp_checker<T> {
+	static constexpr T value = 1.61803398874989484820458683436564L;
+};
+template <typename FPT>
+inline constexpr FPT phi_v = phi_t<FPT>::value;
 
 } // namespace sixit::dmath::numbers
 
@@ -156,12 +142,7 @@ inline constexpr FPT phi_v = std::numbers::phi_v<FPT>;
 } // sixit::dmath::numbers
 */
 
-
-
-
-
-
-#endif //sixit_dmath_numbers_h_included
+#endif // sixit_dmath_numbers_h_included
 
 /*
 The 3-Clause BSD License

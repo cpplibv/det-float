@@ -7,10 +7,9 @@ Contributors: Sherry Ignatchenko, Serhii Iliukhin, Dmytro Ivanchykhin, Bobula Da
 #ifndef sixit_dmath_traits_h_included
 #define sixit_dmath_traits_h_included
 
-namespace sixit::dmath 
-{
-    template <typename fp>
-    struct fp_traits;
+namespace sixit::dmath {
+template <typename fp>
+struct fp_traits;
 }
 
 #endif // sixit_dmath_traits_h_included

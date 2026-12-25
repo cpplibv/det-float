@@ -8,17 +8,15 @@ Contributors: Sherry Ignatchenko, Serhii Iliukhin, Bobula Dalma
 
 #include "__utils.h"
 
-namespace sixit::dmath::mathf
-{
+namespace sixit::dmath::mathf {
 
-
-    template <typename fp>
-    int sign(fp val)
-    {
-        return (val > fp(0.f)) - (val < fp(0.f));
-    }
+template <typename fp>
+int sign(fp val) {
+	return (val > fp(0.f)) - (val < fp(0.f));
 }
+} // namespace sixit::dmath::mathf
 #endif // sixit_dmath_math_operations_sign_h_included
+
 /*
 The 3-Clause BSD License
 

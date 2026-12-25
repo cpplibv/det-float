@@ -8,81 +8,82 @@ Contributors: Sherry Ignatchenko, Serhii Iliukhin, Bobula Dalma
 
 #include "__utils.h"
 
-namespace sixit::dmath::mathf
-{
-    template <typename fp> 
-    inline fp _fmod(fp val, fp max) 
-    {
-        int eval = sixit::dmath::fp_traits<fp>::get_exp(val) + 0x7f;
-        int emax = sixit::dmath::fp_traits<fp>::get_exp(max) + 0x7f;
-        uint32_t sval = sixit::dmath::fp_traits<fp>::get_sign(val);
-        uint32_t i;
-        uint32_t vali = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(val);
-        uint32_t maxi = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(max);
+namespace sixit::dmath::mathf {
+template <typename fp>
+inline fp _fmod(fp val, fp max) {
+	int eval = sixit::dmath::fp_traits<fp>::get_exp(val) + 0x7f;
+	int emax = sixit::dmath::fp_traits<fp>::get_exp(max) + 0x7f;
+	uint32_t sval = sixit::dmath::fp_traits<fp>::get_sign(val);
+	uint32_t i;
+	uint32_t vali = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(val);
+	uint32_t maxi = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(max);
 
-        if (sixit::dmath::fp_traits<fp>::equal_to_zero(max) || 
-            sixit::dmath::fp_traits<fp>::isnan(max) || 
-            sixit::dmath::fp_traits<fp>::isinf(val))
-            return (val * max) / (val * max);
-        if (vali << 1 <= maxi << 1) {
-            if (vali << 1 == maxi << 1)
-                return fp(0.f) * val;
-            return val;
-        }
+	if (sixit::dmath::fp_traits<fp>::equal_to_zero(max) ||
+			sixit::dmath::fp_traits<fp>::isnan(max) ||
+			sixit::dmath::fp_traits<fp>::isinf(val))
+		return (val * max) / (val * max);
+	if (vali << 1 <= maxi << 1) {
+		if (vali << 1 == maxi << 1)
+			return fp(0.f) * val;
+		return val;
+	}
 
-        /* normalize x and y */
-        if (!eval) {
-            for (i = vali << 9 ; i >> 31 == 0; eval--, i <<= 1);
-            vali <<= -eval + 1;
-        } else {
-            vali &= 0xffffffff >> 9;
-            vali |= 1U << 23;
-        }
-        if (!emax) {
-            for (i = maxi << 9; i >> 31 == 0; emax--, i <<= 1);
-            maxi <<= -emax + 1;
-        } else {
-            maxi &= 0xffffffff >> 9;
-            maxi |= 1U << 23;
-        }
+	/* normalize x and y */
+	if (!eval) {
+		for (i = vali << 9; i >> 31 == 0; eval--, i <<= 1)
+			;
+		vali <<= -eval + 1;
+	} else {
+		vali &= 0xffffffff >> 9;
+		vali |= 1U << 23;
+	}
+	if (!emax) {
+		for (i = maxi << 9; i >> 31 == 0; emax--, i <<= 1)
+			;
+		maxi <<= -emax + 1;
+	} else {
+		maxi &= 0xffffffff >> 9;
+		maxi |= 1U << 23;
+	}
 
-        /* x mod y */
-        for (; eval > emax; eval--) {
-            i = vali - maxi;
-            if (i >> 31 == 0) {
-                if (i == 0)
-                    return fp(0.f) * val;
-                vali = i;
-            }
-            vali <<= 1;
-        }
-        i = vali - maxi;
-        if (i >> 31 == 0) {
-            if (i == 0)
-                return fp(0.f) * val;
-            vali = i;
-        }
-        for (; vali >> 23 == 0; vali <<= 1, eval--);
+	/* x mod y */
+	for (; eval > emax; eval--) {
+		i = vali - maxi;
+		if (i >> 31 == 0) {
+			if (i == 0)
+				return fp(0.f) * val;
+			vali = i;
+		}
+		vali <<= 1;
+	}
+	i = vali - maxi;
+	if (i >> 31 == 0) {
+		if (i == 0)
+			return fp(0.f) * val;
+		vali = i;
+	}
+	for (; vali >> 23 == 0; vali <<= 1, eval--)
+		;
 
-        /* scale result up */
-        if (eval > 0) {
-            vali -= 1U << 23;
-            vali |= (uint32_t) eval << 23;
-        } else {
-            vali >>= -eval + 1;
-        }
-        val = sixit::dmath::fp_traits<fp>::bit_cast_from_ieee_uint32(vali);
-        return sval ? -val : val;
-    }
+	/* scale result up */
+	if (eval > 0) {
+		vali -= 1U << 23;
+		vali |= (uint32_t)eval << 23;
+	} else {
+		vali >>= -eval + 1;
+	}
+	val = sixit::dmath::fp_traits<fp>::bit_cast_from_ieee_uint32(vali);
+	return sval ? -val : val;
+}
 
-    template <typename fp>
-    inline auto fmod(fp val, fp max)
-    {
-        return _fmod(sixit::dmath::fp_traits<fp>::to_fallback(val), sixit::dmath::fp_traits<fp>::to_fallback(max));
-    }
-} //  sixit::dmath::mathf
+template <typename fp>
+inline auto fmod(fp val, fp max) {
+	return _fmod(sixit::dmath::fp_traits<fp>::to_fallback(val), sixit::dmath::fp_traits<fp>::to_fallback(max));
+}
+} // namespace sixit::dmath::mathf
 
 #endif // sixit_dmath_math_operations_fmod_h_included
+
 /*
 The 3-Clause BSD License
 

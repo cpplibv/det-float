@@ -1,14 +1,13 @@
-
 /*
-* ====================================================
-* Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
-*
-* Developed at SunPro, a Sun Microsystems, Inc. business.
-* Permission to use, copy, modify, and distribute this
-* software is freely granted, provided that this notice
-* is preserved.
-* ====================================================
-*/
+ * ====================================================
+ * Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+ *
+ * Developed at SunPro, a Sun Microsystems, Inc. business.
+ * Permission to use, copy, modify, and distribute this
+ * software is freely granted, provided that this notice
+ * is preserved.
+ * ====================================================
+ */
 /*
 Copyright (C) 2023-2024 Six Impossible Things Before Breakfast Limited.
 This file is licensed under The 3-Clause BSD License, with full text available at the end of the file.
@@ -22,77 +21,70 @@ Contributors: Sherry Ignatchenko, Serhii Iliukhin, Bobula Dalma
 #include "__cosdf.h"
 #include "__rem_pio2f.h"
 
-namespace sixit::dmath::mathf
-{
-    template <typename fp>
-    struct __cos_data {
-        static constexpr fp c1pio2 = fp(float(1*PI2)); /* 0x3FF921FB, 0x54442D18 */ // must_be_double
-        static constexpr fp c2pio2 = fp(float(2*PI2)); /* 0x400921FB, 0x54442D18 */ // must_be_double
-        static constexpr fp c3pio2 = fp(float(3*PI2)); /* 0x4012D97C, 0x7F3321D2 */ // must_be_double
-        static constexpr fp c4pio2 = fp(float(4*PI2)); /* 0x401921FB, 0x54442D18 */ // must_be_double
-    };
+namespace sixit::dmath::mathf {
+template <typename fp>
+struct __cos_data {
+	static constexpr fp c1pio2 = fp(float(1 * PI2)); /* 0x3FF921FB, 0x54442D18 */ // must_be_double
+	static constexpr fp c2pio2 = fp(float(2 * PI2)); /* 0x400921FB, 0x54442D18 */ // must_be_double
+	static constexpr fp c3pio2 = fp(float(3 * PI2)); /* 0x4012D97C, 0x7F3321D2 */ // must_be_double
+	static constexpr fp c4pio2 = fp(float(4 * PI2)); /* 0x401921FB, 0x54442D18 */ // must_be_double
+};
 
-    template <typename fp>
-    fp _cos(fp x)
-    {
-        fp y; // must_be_double
-        uint32_t ix;
-        unsigned n, sign;
+template <typename fp>
+fp _cos(fp x) {
+	fp y; // must_be_double
+	uint32_t ix;
+	unsigned n, sign;
 
-        ix = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(x);
-        sign = ix >> 31;
-        ix &= 0x7fffffff;
+	ix = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(x);
+	sign = ix >> 31;
+	ix &= 0x7fffffff;
 
-        if (ix <= 0x3f490fda) {  /* |x| ~<= pi/4 */
-            if (ix < 0x39800000) {  /* |x| < 2**-12 */
-                return fp(1.0f);
-            }
-            return __cosdf(x);
-        }
-        if (ix <= 0x407b53d1) {  /* |x| ~<= 5*pi/4 */
-            if (ix > 0x4016cbe3)  /* |x|  ~> 3*pi/4 */
-                return -__cosdf(sign ? x + __cos_data<fp>::c2pio2 : x - __cos_data<fp>::c2pio2);
-            else {
-                if (sign)
-                    return __sindf(x + __cos_data<fp>::c1pio2);
-                else
-                    return __sindf(__cos_data<fp>::c1pio2 - x);
-            }
-        }
-        if (ix <= 0x40e231d5) {  /* |x| ~<= 9*pi/4 */
-            if (ix > 0x40afeddf)  /* |x| ~> 7*pi/4 */
-                return __cosdf(sign ? x + __cos_data<fp>::c4pio2 : x - __cos_data<fp>::c4pio2);
-            else {
-                if (sign)
-                    return __sindf(-x - __cos_data<fp>::c3pio2);
-                else
-                    return __sindf(x - __cos_data<fp>::c3pio2);
-            }
-        }
+	if (ix <= 0x3f490fda) {  /* |x| ~<= pi/4 */
+		if (ix < 0x39800000) /* |x| < 2**-12 */
+			return fp(1.0f);
+		return __cosdf(x);
+	}
+	if (ix <= 0x407b53d1) {  /* |x| ~<= 5*pi/4 */
+		if (ix > 0x4016cbe3) /* |x|  ~> 3*pi/4 */
+			return -__cosdf(sign ? x + __cos_data<fp>::c2pio2 : x - __cos_data<fp>::c2pio2);
+		else if (sign)
+			return __sindf(x + __cos_data<fp>::c1pio2);
+		else
+			return __sindf(__cos_data<fp>::c1pio2 - x);
+	}
+	if (ix <= 0x40e231d5) {  /* |x| ~<= 9*pi/4 */
+		if (ix > 0x40afeddf) /* |x| ~> 7*pi/4 */
+			return __cosdf(sign ? x + __cos_data<fp>::c4pio2 : x - __cos_data<fp>::c4pio2);
+		else if (sign)
+			return __sindf(-x - __cos_data<fp>::c3pio2);
+		else
+			return __sindf(x - __cos_data<fp>::c3pio2);
+	}
 
-        /* cos(Inf or NaN) is NaN */
-        if (ix >= 0x7f800000)
-            return x-x;
+	/* cos(Inf or NaN) is NaN */
+	if (ix >= 0x7f800000)
+		return x - x;
 
-        /* general argument reduction needed */
-        n = __rem_pio2f(x,&y);
-        switch (n&3) {
-        case 0: return  __cosdf(y);
-        case 1: return  __sindf(-y);
-        case 2: return -__cosdf(y);
-        default:
-            return  __sindf(y);
-        }
-    }
+	/* general argument reduction needed */
+	n = __rem_pio2f(x, &y);
+	switch (n & 3) {
+	case 0: return __cosdf(y);
+	case 1: return __sindf(-y);
+	case 2: return -__cosdf(y);
+	default:
+		return __sindf(y);
+	}
+}
 
-    template <typename fp>
-    auto cos(fp x)
-    {
-        return _cos(sixit::dmath::fp_traits<fp>::to_fallback(x));
-    }
-} //  sixit::dmath::mathf
+template <typename fp>
+auto cos(fp x) {
+	return _cos(sixit::dmath::fp_traits<fp>::to_fallback(x));
+}
+} // namespace sixit::dmath::mathf
 
 #endif // sixit_dmath_math_operations_cos_h_included
+
 /*
 The 3-Clause BSD License
 

@@ -8,44 +8,42 @@ Contributors: Sherry Ignatchenko, Serhii Iliukhin, Bobula Dalma
 
 #include "__utils.h"
 
-namespace sixit::dmath::mathf
-{
-    template <typename fp> 
-    inline fp _ceil(fp val) 
-    {
-        int e = sixit::dmath::fp_traits<fp>::get_exp(val);
-        uint32_t vali = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(val);
-        uint32_t m;
+namespace sixit::dmath::mathf {
+template <typename fp>
+inline fp _ceil(fp val) {
+	int e = sixit::dmath::fp_traits<fp>::get_exp(val);
+	uint32_t vali = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(val);
+	uint32_t m;
 
-        if (e >= sixit::dmath::fp_traits<fp>::significant_bit_count)
-            return val;
-        if (e >= 0) {
-            m = sixit::dmath::fp_traits<fp>::significand_mask >> e;
-            if ((vali & m) == 0)
-                return val;
-            vali = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(val);
-            if (!sixit::dmath::fp_traits<fp>::get_sign(val))
-                vali += m;
-            vali &= ~m;
-            val = sixit::dmath::fp_traits<fp>::bit_cast_from_ieee_uint32(vali);
-        } else {
-            vali = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(val);
-            if (sixit::dmath::fp_traits<fp>::get_sign(val))
-                val = fp(-0.0);
-            else if (!sixit::dmath::fp_traits<fp>::equal_to_zero(val))
-                val = fp(1.f);
-        }
-        return val;
-    }
+	if (e >= sixit::dmath::fp_traits<fp>::significant_bit_count)
+		return val;
+	if (e >= 0) {
+		m = sixit::dmath::fp_traits<fp>::significand_mask >> e;
+		if ((vali & m) == 0)
+			return val;
+		vali = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(val);
+		if (!sixit::dmath::fp_traits<fp>::get_sign(val))
+			vali += m;
+		vali &= ~m;
+		val = sixit::dmath::fp_traits<fp>::bit_cast_from_ieee_uint32(vali);
+	} else {
+		vali = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(val);
+		if (sixit::dmath::fp_traits<fp>::get_sign(val))
+			val = fp(-0.0);
+		else if (!sixit::dmath::fp_traits<fp>::equal_to_zero(val))
+			val = fp(1.f);
+	}
+	return val;
+}
 
-    template <typename fp>
-    inline auto ceil(fp val) 
-    {
-        return _ceil(sixit::dmath::fp_traits<fp>::to_fallback(val));
-    }
-} //  sixit::dmath::mathf
+template <typename fp>
+inline auto ceil(fp val) {
+	return _ceil(sixit::dmath::fp_traits<fp>::to_fallback(val));
+}
+} // namespace sixit::dmath::mathf
 
 #endif // sixit_dmath_math_operations_ceil_h_included
+
 /*
 The 3-Clause BSD License
 

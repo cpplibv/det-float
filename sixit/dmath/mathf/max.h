@@ -9,22 +9,20 @@ Contributors: Sherry Ignatchenko, Serhii Iliukhin, Bobula Dalma
 
 #include "__utils.h"
 
-namespace sixit::dmath::mathf
-{
-    template <typename fp>
-    fp max(fp a, fp b)
-    {
-        if (sixit::dmath::fp_traits<fp>::isnan(a))
-            return b;
-        if (sixit::dmath::fp_traits<fp>::isnan(b))
-            return a;
-        if (sixit::dmath::fp_traits<fp>::get_sign(a) != sixit::dmath::fp_traits<fp>::get_sign(b))
-            return sixit::dmath::fp_traits<fp>::get_sign(a) ? b : a;
-        return a < b ? b : a;
-    }
-} //  sixit::dmath::mathf
+namespace sixit::dmath::mathf {
+template <typename fp>
+fp max(fp a, fp b) {
+	if (sixit::dmath::fp_traits<fp>::isnan(a))
+		return b;
+	if (sixit::dmath::fp_traits<fp>::isnan(b))
+		return a;
+	if (sixit::dmath::fp_traits<fp>::get_sign(a) != sixit::dmath::fp_traits<fp>::get_sign(b))
+		return sixit::dmath::fp_traits<fp>::get_sign(a) ? b : a;
+	return a < b ? b : a;
+}
+} // namespace sixit::dmath::mathf
 
-#endif //sixit_dmath_mathf_max_h_included
+#endif // sixit_dmath_mathf_max_h_included
 
 /*
 The 3-Clause BSD License

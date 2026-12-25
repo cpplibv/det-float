@@ -8,16 +8,15 @@ Contributors: Sherry Ignatchenko, Serhii Iliukhin, Bobula Dalma
 
 #include "__utils.h"
 
-namespace sixit::dmath::mathf
-{
-    template <typename fp>
-    inline fp abs(fp val)
-    {
-        return sixit::dmath::fp_traits<fp>::get_sign(val) ? -val : val;
-    }
-} //  sixit::dmath::mathf
+namespace sixit::dmath::mathf {
+template <typename fp>
+inline fp abs(fp val) {
+	return sixit::dmath::fp_traits<fp>::get_sign(val) ? -val : val;
+}
+} // namespace sixit::dmath::mathf
 
 #endif // sixit_dmath_math_operations_abs_h_included
+
 /*
 The 3-Clause BSD License
 

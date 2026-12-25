@@ -35,7 +35,7 @@ Contributors: Sherry Ignatchenko, Serhii Iliukhin
 
 #include "abs.h"
 
-#endif //sixit_dmath_mathf_mathf_h_included
+#endif // sixit_dmath_mathf_mathf_h_included
 
 /*
 The 3-Clause BSD License

@@ -8,16 +8,15 @@ Contributors: Sherry Ignatchenko, Serhii Iliukhin, Bobula Dalma, Császár Máty
 
 #include <sixit/dmath/traits.h>
 
-namespace sixit::dmath::mathf
-{
-    template <typename fp>
-    bool isfinite(fp val)
-    {
-        return sixit::dmath::fp_traits<fp>::isfinite(val);
-    }
-} //  sixit::dmath::mathf
+namespace sixit::dmath::mathf {
+template <typename fp>
+bool isfinite(fp val) {
+	return sixit::dmath::fp_traits<fp>::isfinite(val);
+}
+} // namespace sixit::dmath::mathf
 
 #endif // sixit_dmath_math_operations_isfinite_h_included
+
 /*
 The 3-Clause BSD License
 

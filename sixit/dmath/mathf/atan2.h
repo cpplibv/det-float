@@ -20,88 +20,84 @@ Contributors: Sherry Ignatchenko, Serhii Iliukhin, Bobula Dalma
 #include "__utils.h"
 #include "atan.h"
 
-namespace sixit::dmath::mathf
-{
-    template <typename fp>
-    struct __atan2_data {
-        static constexpr fp pi     = fp(float(3.1415927410e+00)); /* 0x40490fdb */
-        static constexpr fp pi_lo  = fp(float(-8.7422776573e-08)); /* 0xb3bbbd2e */
-    };
-    
-    template <typename fp>
-    fp _atan2(fp y, fp x)
-    {
-        fp z;
-        uint32_t m,ix,iy;
+namespace sixit::dmath::mathf {
+template <typename fp>
+struct __atan2_data {
+	static constexpr fp pi = fp(float(3.1415927410e+00));     /* 0x40490fdb */
+	static constexpr fp pi_lo = fp(float(-8.7422776573e-08)); /* 0xb3bbbd2e */
+};
 
-        if (sixit::dmath::fp_traits<fp>::isnan(x) || 
-            sixit::dmath::fp_traits<fp>::isnan(y))
-            return x + y;
-        ix = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(x);
-        iy = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(y);
-        if (ix == 0x3f800000)  /* x=1.0 */
-            return atan(y);
-        
-        m = ((iy>>31)&1) | ((ix>>30)&2);  /* 2*sign(x)+sign(y) */
-        ix &= 0x7fffffff;
-        iy &= 0x7fffffff;
+template <typename fp>
+fp _atan2(fp y, fp x) {
+	fp z;
+	uint32_t m, ix, iy;
 
-        /* when y = 0 */
-        if (iy == 0) {
-            switch (m) {
-            case 0:
-            case 1: return y;   /* atan(+-0,+anything)=+-0 */
-            case 2: return  __atan2_data<fp>::pi; /* atan(+0,-anything) = pi */
-            case 3: return -__atan2_data<fp>::pi; /* atan(-0,-anything) =-pi */
-            }
-        }
-        /* when x = 0 */
-        if (ix == 0)
-            return m&1 ? - __atan2_data<fp>::pi / fp(2.f) : __atan2_data<fp>::pi / fp(2.f);
-        /* when x is INF */
-        if (ix == 0x7f800000) {
-            if (iy == 0x7f800000) {
-                switch (m) {
-                case 0: return  __atan2_data<fp>::pi / fp(4.f); /* atan(+INF,+INF) */
-                case 1: return -__atan2_data<fp>::pi / fp(4.f); /* atan(-INF,+INF) */
-                case 2: return fp(3.f) * __atan2_data<fp>::pi / fp(4.f);  /*atan(+INF,-INF)*/
-                case 3: return fp(-3.f) * __atan2_data<fp>::pi / fp(4.f); /*atan(-INF,-INF)*/
-                }
-            } else {
-                switch (m) {
-                case 0: return fp(0.0f);    /* atan(+...,+INF) */
-                case 1: return fp(-0.0f);    /* atan(-...,+INF) */
-                case 2: return  __atan2_data<fp>::pi; /* atan(+...,-INF) */
-                case 3: return -__atan2_data<fp>::pi; /* atan(-...,-INF) */
-                }
-            }
-        }
-        /* |y/x| > 0x1p26 */
-        if (ix+(26<<23) < iy || iy == 0x7f800000)
-            return m&1 ? -__atan2_data<fp>::pi / fp(2.f) : __atan2_data<fp>::pi / fp(2.f);
+	if (sixit::dmath::fp_traits<fp>::isnan(x) ||
+			sixit::dmath::fp_traits<fp>::isnan(y))
+		return x + y;
+	ix = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(x);
+	iy = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(y);
+	if (ix == 0x3f800000) /* x=1.0 */
+		return atan(y);
 
-        /* z = atan(|y/x|) with correct underflow */
-        if ((m&2) && iy+(26<<23) < ix)  /*|y/x| < 0x1p-26, x < 0 */
-            z = 0.0;
-        else
-            z = atan(abs(y / x));
-        switch (m) {
-        case 0: return z;              /* atan(+,+) */
-        case 1: return -z;             /* atan(-,+) */
-        case 2: return __atan2_data<fp>::pi - (z - __atan2_data<fp>::pi_lo); /* atan(+,-) */
-        default: /* case 3 */
-            return (z - __atan2_data<fp>::pi_lo) - __atan2_data<fp>::pi; /* atan(-,-) */
-        }
-    }
+	m = ((iy >> 31) & 1) | ((ix >> 30) & 2); /* 2*sign(x)+sign(y) */
+	ix &= 0x7fffffff;
+	iy &= 0x7fffffff;
 
-    template <typename fp>
-    auto atan2(fp y, fp x)
-    {
-        return _atan2(sixit::dmath::fp_traits<fp>::to_fallback(y), sixit::dmath::fp_traits<fp>::to_fallback(x));
-    }
-} //  sixit::dmath::mathf
+	/* when y = 0 */
+	if (iy == 0) {
+		switch (m) {
+		case 0:
+		case 1: return y;                     /* atan(+-0,+anything)=+-0 */
+		case 2: return __atan2_data<fp>::pi;  /* atan(+0,-anything) = pi */
+		case 3: return -__atan2_data<fp>::pi; /* atan(-0,-anything) =-pi */
+		}
+	}
+	/* when x = 0 */
+	if (ix == 0)
+		return m & 1 ? -__atan2_data<fp>::pi / fp(2.f) : __atan2_data<fp>::pi / fp(2.f);
+	/* when x is INF */
+	if (ix == 0x7f800000) {
+		if (iy == 0x7f800000) {
+			switch (m) {
+			case 0: return __atan2_data<fp>::pi / fp(4.f);            /* atan(+INF,+INF) */
+			case 1: return -__atan2_data<fp>::pi / fp(4.f);           /* atan(-INF,+INF) */
+			case 2: return fp(3.f) * __atan2_data<fp>::pi / fp(4.f);  /*atan(+INF,-INF)*/
+			case 3: return fp(-3.f) * __atan2_data<fp>::pi / fp(4.f); /*atan(-INF,-INF)*/
+			}
+		} else {
+			switch (m) {
+			case 0: return fp(0.0f);              /* atan(+...,+INF) */
+			case 1: return fp(-0.0f);             /* atan(-...,+INF) */
+			case 2: return __atan2_data<fp>::pi;  /* atan(+...,-INF) */
+			case 3: return -__atan2_data<fp>::pi; /* atan(-...,-INF) */
+			}
+		}
+	}
+	/* |y/x| > 0x1p26 */
+	if (ix + (26 << 23) < iy || iy == 0x7f800000)
+		return m & 1 ? -__atan2_data<fp>::pi / fp(2.f) : __atan2_data<fp>::pi / fp(2.f);
 
-#endif //sixit_dmath_mathf_atan2_h_included
+	/* z = atan(|y/x|) with correct underflow */
+	if ((m & 2) && iy + (26 << 23) < ix) /*|y/x| < 0x1p-26, x < 0 */
+		z = 0.0;
+	else
+		z = atan(abs(y / x));
+	switch (m) {
+	case 0: return z;                                                     /* atan(+,+) */
+	case 1: return -z;                                                    /* atan(-,+) */
+	case 2: return __atan2_data<fp>::pi - (z - __atan2_data<fp>::pi_lo);  /* atan(+,-) */
+	default: return (z - __atan2_data<fp>::pi_lo) - __atan2_data<fp>::pi; /* case 3: atan(-,-) */
+	}
+}
+
+template <typename fp>
+auto atan2(fp y, fp x) {
+	return _atan2(sixit::dmath::fp_traits<fp>::to_fallback(y), sixit::dmath::fp_traits<fp>::to_fallback(x));
+}
+} // namespace sixit::dmath::mathf
+
+#endif // sixit_dmath_mathf_atan2_h_included
 
 /*
 The 3-Clause BSD License

@@ -9,35 +9,32 @@ Contributors: Sherry Ignatchenko, Serhii Iliukhin, Bobula Dalma
 
 #include "__utils.h"
 
-namespace sixit::dmath::mathf
-{
-    template <typename fp>
-    inline fp _trunc(fp val)
-    {
-        int e = sixit::dmath::fp_traits<fp>::get_exp(val) + 9;
-        uint32_t vali = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(val);
-        uint32_t m;
+namespace sixit::dmath::mathf {
+template <typename fp>
+inline fp _trunc(fp val) {
+	int e = sixit::dmath::fp_traits<fp>::get_exp(val) + 9;
+	uint32_t vali = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(val);
+	uint32_t m;
 
-        if (e >= 23 + 9)
-            return val;
-        if (e < 9)
-            e = 1;
-        m = 0xffffffff >> e;
-        if ((vali & m) == 0)
-            return val;
-        vali = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(val);
-        vali &= ~m;
-        return sixit::dmath::fp_traits<fp>::bit_cast_from_ieee_uint32(vali);
-    }
+	if (e >= 23 + 9)
+		return val;
+	if (e < 9)
+		e = 1;
+	m = 0xffffffff >> e;
+	if ((vali & m) == 0)
+		return val;
+	vali = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(val);
+	vali &= ~m;
+	return sixit::dmath::fp_traits<fp>::bit_cast_from_ieee_uint32(vali);
+}
 
-    template <typename fp>
-    inline auto trunc(fp val)
-    {
-        return _trunc(sixit::dmath::fp_traits<fp>::to_fallback(val));
-    }
-} //  sixit::dmath::mathf
+template <typename fp>
+inline auto trunc(fp val) {
+	return _trunc(sixit::dmath::fp_traits<fp>::to_fallback(val));
+}
+} // namespace sixit::dmath::mathf
 
-#endif //sixit_dmath_mathf_trunc_h_included
+#endif // sixit_dmath_mathf_trunc_h_included
 
 /*
 The 3-Clause BSD License

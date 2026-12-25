@@ -22,81 +22,78 @@ Contributors: Sherry Ignatchenko, Serhii Iliukhin, Bobula Dalma, Császár Máty
 #include <cstdint>
 #include <sixit/dmath/traits.h>
 
+namespace sixit::dmath::mathf {
+template <typename fp>
+struct __log10_data {
+	static constexpr fp ivln10hi = fp(float(4.3432617188e-01));  /* 0x3ede6000 */
+	static constexpr fp ivln10lo = fp(float(-3.1689971365e-05)); /* 0xb804ead9 */
+	static constexpr fp log10_2hi = fp(float(3.0102920532e-01)); /* 0x3e9a2080 */
+	static constexpr fp log10_2lo = fp(float(7.9034151668e-07)); /* 0x355427db */
+	/* |(log(1+s)-log(1-s))/s - Lg(s)| < 2**-34.24 (~[-4.95e-11, 4.97e-11]). */
+	static constexpr fp Lg1 = fp(float(0xaaaaaa.0p-24)); /* 0.66666662693 */
+	static constexpr fp Lg2 = fp(float(0xccce13.0p-25)); /* 0.40000972152 */
+	static constexpr fp Lg3 = fp(float(0x91e9ee.0p-25)); /* 0.28498786688 */
+	static constexpr fp Lg4 = fp(float(0xf89e26.0p-26)); /* 0.24279078841 */
+};
 
-namespace sixit::dmath::mathf
-{
-    template <typename fp>
-    struct __log10_data {
-        static constexpr fp ivln10hi  =  fp(float(4.3432617188e-01)); /* 0x3ede6000 */
-        static constexpr fp ivln10lo  =  fp(float(-3.1689971365e-05)); /* 0xb804ead9 */
-        static constexpr fp log10_2hi =  fp(float(3.0102920532e-01)); /* 0x3e9a2080 */
-        static constexpr fp log10_2lo =  fp(float(7.9034151668e-07)); /* 0x355427db */
-        /* |(log(1+s)-log(1-s))/s - Lg(s)| < 2**-34.24 (~[-4.95e-11, 4.97e-11]). */
-        static constexpr fp Lg1 = fp(float(0xaaaaaa.0p-24)); /* 0.66666662693 */
-        static constexpr fp Lg2 = fp(float(0xccce13.0p-25)); /* 0.40000972152 */
-        static constexpr fp Lg3 = fp(float(0x91e9ee.0p-25)); /* 0.28498786688 */
-        static constexpr fp Lg4 = fp(float(0xf89e26.0p-26)); /* 0.24279078841 */
-    };
+template <typename fp>
+fp _log10(fp x) {
+	fp uf = x;
+	fp hfsq, f, s, z, R, w, t1, t2, dk, hi, lo;
+	uint32_t ix;
+	int k;
 
-    template <typename fp>
-    fp _log10(fp x)
-    {
-        fp uf = x;
-        fp hfsq,f,s,z,R,w,t1,t2,dk,hi,lo;
-        uint32_t ix;
-        int k;
+	ix = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(uf);
+	k = 0;
+	if (ix < 0x00800000 || ix >> 31) { /* x < 2**-126  */
+		if (ix << 1 == 0)
+			return fp(-1.f) / (x * x); /* log(+-0)=-inf */
+		if (ix >> 31)
+			return sixit::dmath::fp_traits<fp>::bit_cast_from_ieee_uint32(0x7fc0'0000); // (x - x) / fp(0.0f); /* log(-#) = NaN */
+		/* subnormal number, scale up x */
+		k -= 25;
+		x *= 0x1p25f;
+		uf = x;
+		ix = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(uf);
+	} else if (ix >= 0x7f800000) {
+		return x;
+	} else if (ix == 0x3f800000)
+		return 0;
 
-        ix = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(uf);
-        k = 0;
-        if (ix < 0x00800000 || ix>>31) {  /* x < 2**-126  */
-            if (ix<<1 == 0)
-                return fp(-1.f) / (x * x);  /* log(+-0)=-inf */
-            if (ix >> 31)
-                return sixit::dmath::fp_traits<fp>::bit_cast_from_ieee_uint32(0x7fc0'0000);// (x - x) / fp(0.0f); /* log(-#) = NaN */
-            /* subnormal number, scale up x */
-            k -= 25;
-            x *= 0x1p25f;
-            uf = x;
-            ix = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(uf);
-        } else if (ix >= 0x7f800000) {
-            return x;
-        } else if (ix == 0x3f800000)
-            return 0;
+	/* reduce x into [sqrt(2)/2, sqrt(2)] */
+	ix += 0x3f800000 - 0x3f3504f3;
+	k += (int)(ix >> 23) - 0x7f;
+	ix = (ix & 0x007fffff) + 0x3f3504f3;
+	uf = sixit::dmath::fp_traits<fp>::bit_cast_from_ieee_uint32(ix);
+	x = uf;
 
-        /* reduce x into [sqrt(2)/2, sqrt(2)] */
-        ix += 0x3f800000 - 0x3f3504f3;
-        k += (int)(ix>>23) - 0x7f;
-        ix = (ix&0x007fffff) + 0x3f3504f3;
-        uf = sixit::dmath::fp_traits<fp>::bit_cast_from_ieee_uint32(ix);
-        x = uf;
+	f = x - fp(1.0f);
+	s = f / (fp(2.0f) + f);
+	z = s * s;
+	w = z * z;
+	t1 = w * (__log10_data<fp>::Lg2 + w * __log10_data<fp>::Lg4);
+	t2 = z * (__log10_data<fp>::Lg1 + w * __log10_data<fp>::Lg3);
+	R = t2 + t1;
+	hfsq = fp(0.5f) * f * f;
 
-        f = x - fp(1.0f);
-        s = f / (fp(2.0f) + f);
-        z = s*s;
-        w = z*z;
-        t1= w * (__log10_data<fp>::Lg2 + w * __log10_data<fp>::Lg4);
-        t2= z * (__log10_data<fp>::Lg1 + w * __log10_data<fp>::Lg3);
-        R = t2 + t1;
-        hfsq = fp(0.5f) * f * f;
+	hi = f - hfsq;
+	ix = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(hi);
+	ix &= 0xfffff000;
+	hi = sixit::dmath::fp_traits<fp>::bit_cast_from_ieee_uint32(ix);
+	lo = f - hi - hfsq + s * (hfsq + R);
+	dk = fp(float(k));
+	return dk * __log10_data<fp>::log10_2lo + (lo + hi) * __log10_data<fp>::ivln10lo +
+			lo * __log10_data<fp>::ivln10hi + hi * __log10_data<fp>::ivln10hi + dk * __log10_data<fp>::log10_2hi;
+}
 
-        hi = f - hfsq;
-        ix = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(hi);
-        ix &= 0xfffff000;
-        hi = sixit::dmath::fp_traits<fp>::bit_cast_from_ieee_uint32(ix);
-        lo = f - hi - hfsq + s*(hfsq+R);
-        dk = fp(float(k));
-        return dk * __log10_data<fp>::log10_2lo + (lo + hi) * __log10_data<fp>::ivln10lo + 
-            lo * __log10_data<fp>::ivln10hi + hi * __log10_data<fp>::ivln10hi + dk * __log10_data<fp>::log10_2hi;
-    }
-
-    template <typename fp>
-    auto log10(fp x)
-    {
-        return _log10(sixit::dmath::fp_traits<fp>::to_fallback(x));
-    }
-} //  sixit::dmath::mathf
+template <typename fp>
+auto log10(fp x) {
+	return _log10(sixit::dmath::fp_traits<fp>::to_fallback(x));
+}
+} // namespace sixit::dmath::mathf
 
 #endif // sixit_dmath_math_operations_log10_h_included
+
 /*
 The 3-Clause BSD License
 
