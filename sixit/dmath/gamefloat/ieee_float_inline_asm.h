@@ -31,6 +31,8 @@ namespace sixit::dmath {
  * @brief SIMD-based deterministic float implementation
  */
 class ieee_float_inline_asm {
+	sixit::cpual::asm_float_t data = {};
+
 	static int32_t f32bits_to_exponent(uint32_t bits) {
 		return ((bits >> 23) & 0xFF) - 127;
 	}
@@ -133,8 +135,6 @@ public:
 	}
 
 private:
-	sixit::cpual::asm_float_t data = {};
-
 	template <typename fp>
 	friend struct sixit::dmath::fp_traits;
 
