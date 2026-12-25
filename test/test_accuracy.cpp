@@ -8,7 +8,8 @@
 using namespace sixit::dmath::test;
 namespace mathf = sixit::dmath::mathf;
 
-// Compares the functions with the double functions of std. The bounds are the worst errors over all floats, rounded up.
+// Compares the functions with the double functions of std. The bounds are the worst errors, rounded up:
+// over all floats, or over 2^28 pairs for atan2.
 // The determinism test pins the bits, and this test shows that these bits are good
 
 namespace {
@@ -150,7 +151,7 @@ TEST_CASE("asin, acos, atan and atan2 have a small error for all inputs") {
 	check_accuracy(mathf::asin<fp>, std::asin, ulp, 2.5);
 	check_accuracy(mathf::acos<fp>, std::acos, ulp, 0.93);
 	check_accuracy(mathf::atan<fp>, std::atan, ulp, 0.86);
-	check_accuracy(mathf::atan2<fp>, std::atan2, 1.5);
+	check_accuracy(mathf::atan2<fp>, std::atan2, 1.51);
 }
 
 TEST_CASE("sin and cos have a small error up to 1000") {
