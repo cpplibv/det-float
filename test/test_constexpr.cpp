@@ -102,6 +102,10 @@ TEST_CASE("The float class works in constant expressions") {
 	}();
 	static_assert(bits_of(compound) == 4.5f);
 
+	static_assert(static_cast<int32_t>(fp(-1.75f)) == -1);
+	static_assert(static_cast<int32_t>(fp(0x1p31f)) == INT32_MAX && static_cast<int32_t>(fp(-0x1p32f)) == INT32_MIN);
+	static_assert(static_cast<uint8_t>(fp(-1.f)) == 0 && static_cast<int32_t>(from_bits(quiet_nan)) == 0);
+
 	using alias = sixit::rw::member_type_alias<fp>;
 	static_assert(alias::value2alias(alias::alias2value(1.5f)) == 1.5f);
 }
@@ -127,6 +131,8 @@ TEST_CASE("Constant evaluation of an operation gives the bits of the run time") 
 	check_constant_results<operand_pairs, [](fp a, fp b) { return a * b; }>("*");
 	check_constant_results<operand_pairs, [](fp a, fp b) { return traits::get_exp(b) < min_divisor_exponent ? a : a / b; }>("/");
 	check_constant_results<operand_pairs, [](fp a, fp) { return -a; }>("negation");
+	check_constant_results<operand_pairs, [](fp a, fp) { return static_cast<int32_t>(a); }>("conversion to int32_t");
+	check_constant_results<operand_pairs, [](fp a, fp) { return static_cast<uint32_t>(a); }>("conversion to uint32_t");
 	check_constant_results<operand_pairs, [](fp a, fp b) { return (a < b) | (a <= b) << 1 | (a == b) << 2 | (a != b) << 3 | (a >= b) << 4 | (a > b) << 5; }>("comparisons");
 }
 

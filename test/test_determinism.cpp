@@ -204,9 +204,24 @@ TEST_CASE("negation") {
 			{0x9361'7e0b, 0xe68c'5393, 0x461a'6109, 0xf99b'04fe, 0x6032'64ab, 0x7d64'fc1a, 0xd4af'be83, 0x1e6a'617e});
 }
 
-TEST_CASE("conversion to int64_t") {
+TEST_CASE("fp2int64") {
 	check_unary<to_int64>(0xc84b'6729,
 			{0xce81'aa35, 0x7a23'8fb9, 0xc3d8'4e4e, 0xf1f8'6010, 0x2721'ab39, 0xc323'8526, 0x5a8e'852c, 0x09fb'b182});
+}
+
+TEST_CASE("conversion to int32_t") {
+	check_unary<[](fp x) { return static_cast<int32_t>(x); }>(0x62f9'98ed,
+			{0xce81'aa35, 0x7a23'8fb9, 0x8b40'05d1, 0x6434'75d5, 0x2721'ab39, 0xc323'8526, 0x1899'3048, 0x8421'dc0a});
+}
+
+TEST_CASE("conversion to uint32_t") {
+	check_unary<[](fp x) { return static_cast<uint32_t>(x); }>(0x57d7'a7f1,
+			{0xce81'aa35, 0x7a23'8fb9, 0xcef5'7783, 0xf00c'95a7, 0x2721'ab39, 0xa9e4'7baf, 0x6ba6'2b3b, 0x09fb'b182});
+}
+
+TEST_CASE("conversion to int64_t") {
+	check_unary<[](fp x) { return static_cast<int64_t>(x); }>(0x64a2'f355,
+			{0xce81'aa35, 0x7a23'8fb9, 0x9e6b'fe77, 0x84ad'0aa8, 0x2721'ab39, 0xc323'8526, 0xff6d'416c, 0x40ea'3922});
 }
 
 TEST_CASE("abs") {

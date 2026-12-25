@@ -11,7 +11,9 @@ Contributors: Sherry Ignatchenko, Victor Istomin, Bobula Dalma, Császár Máty�
 #include "sixit/core/guidelines.h"
 #include "sixit/dmath/traits.h"
 #include <bit>
+#include <concepts>
 #include <cstdint>
+#include <limits>
 #include <type_traits>
 
 namespace sixit::rw {
@@ -46,6 +48,11 @@ public:
 	constexpr ieee_float_inline_asm() noexcept = default;
 
 	constexpr ieee_float_inline_asm(float f) : data(cpual::ieee_asm_from_float(f)) {}
+
+	/// Truncates toward zero. A value that does not fit gives the nearest limit of T, and NaN gives 0
+	template <std::integral T>
+		requires(!std::same_as<T, bool> && sizeof(T) <= sizeof(int64_t))
+	constexpr explicit operator T() const;
 
 	constexpr ieee_float_inline_asm operator+(ieee_float_inline_asm other) const {
 		return cpual::ieee_add_float(data, other.data);
@@ -173,6 +180,7 @@ struct fp_traits<ieee_float_inline_asm> {
 		return true;
 	}
 
+	/// Undefined when the value does not fit. The conversion operator of the class handles every value
 	static constexpr int64_t fp2int64(ieee_float_inline_asm val) {
 		return int64_t(val.to_float());
 	}
@@ -197,6 +205,25 @@ struct fp_traits<ieee_float_inline_asm> {
 		return val;
 	}
 };
+
+template <std::integral T>
+	requires(!std::same_as<T, bool> && sizeof(T) <= sizeof(int64_t))
+constexpr ieee_float_inline_asm::operator T() const {
+	using limits = std::numeric_limits<T>;
+	using traits = fp_traits<ieee_float_inline_asm>;
+	// One past max(): a float cannot represent max() itself for the wide types
+	constexpr uint32_t upper_limit_bits = std::bit_cast<uint32_t>(float(limits::max() / 2 + 1) * 2.f);
+
+	const uint32_t bits = traits::bit_cast_to_ieee_uint32(*this);
+
+	// The bits of floats without a sign have the order of their values, with infinity and NaN at the end. One integer
+	// compare therefore finds every value that does not fit. For an unsigned T, the sign bit rejects negative values
+	if ((std::signed_integral<T> ? bits & ~traits::sign_mask : bits) < upper_limit_bits) [[likely]]
+		return T(to_float());
+	if (traits::isnan(*this))
+		return 0;
+	return traits::get_sign(*this) ? limits::min() : limits::max();
+}
 
 #else // unsupported platform
 

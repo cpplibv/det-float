@@ -1,6 +1,10 @@
 #include "test_helpers.h"
 
 #include <compare>
+#include <concepts>
+#include <cstdint>
+#include <initializer_list>
+#include <limits>
 #include <type_traits>
 
 using namespace sixit::dmath::test;
@@ -10,6 +14,20 @@ fp add(fp a, fp b) { return a + b; }
 fp subtract(fp a, fp b) { return a - b; }
 fp multiply(fp a, fp b) { return a * b; }
 fp divide(fp a, fp b) { return a / b; }
+
+template <std::integral T>
+struct integer_case {
+	float_bits input;
+	T expected;
+};
+
+template <std::integral T>
+void check_integer(std::initializer_list<integer_case<T>> cases) {
+	for (const auto& [input, expected] : cases) {
+		CAPTURE(input);
+		CHECK(static_cast<T>(to_fp(input)) == expected);
+	}
+}
 } // namespace
 
 TEST_CASE("The float class converts from and to float without a change of bits") {
@@ -24,6 +42,56 @@ TEST_CASE("The float class converts from and to float without a change of bits")
 
 	for (const float_bits bits : {0x0000'0001_bits, 0x807f'ffff_bits, 0x0080'0000_bits, 0xc049'0fdb_bits, 0x7f7f'ffff_bits, 0xff80'0000_bits, 0x7fc1'2345_bits})
 		CHECK(bits_of(to_fp(bits)) == bits);
+}
+
+TEST_CASE("The float class converts to integers only explicitly") {
+	static_assert(std::is_constructible_v<int32_t, fp> && !std::is_convertible_v<fp, int32_t>);
+	static_assert(!std::is_constructible_v<bool, fp>);
+	static_assert(!std::is_constructible_v<float, fp>);
+}
+
+TEST_CASE_TEMPLATE("The conversion to an integer truncates and saturates", T, int8_t, uint8_t, int16_t, uint16_t, int32_t, uint32_t, int64_t, uint64_t) {
+	using limits = std::numeric_limits<T>;
+	check_integer<T>({
+			{0.f, 0},
+			{-0.f, 0},
+			{min_subnormal, 0},
+			{-min_subnormal, 0},
+			{0x1.fffffep-1f, 0},
+			{-0x1.fffffep-1f, 0},
+			{1.f, 1},
+			{2.75f, 2},
+			{100.5f, 100},
+			{0x1p64f, limits::max()},
+			{max_finite, limits::max()},
+			{-max_finite, limits::min()},
+			{infinity, limits::max()},
+			{-infinity, limits::min()},
+			{quiet_nan, 0},
+			{-quiet_nan, 0},
+			{0x7f80'0001_bits, 0},
+	});
+}
+
+TEST_CASE("The conversion to an integer is exact up to the limits of the type") {
+	check_integer<int8_t>({{127.9f, 127}, {128.f, 127}, {-2.75f, -2}, {-128.f, -128}, {-128.9f, -128}, {-129.f, -128}});
+	check_integer<uint8_t>({{255.9f, 255}, {256.f, 255}, {-1.f, 0}});
+	check_integer<int32_t>({
+			{0x1.fffffep30f, 2'147'483'520},
+			{0x1p31f, INT32_MAX},
+			{-0x1.fffffep30f, -2'147'483'520},
+			{-0x1p31f, INT32_MIN},
+			{-0x1.000002p31f, INT32_MIN},
+	});
+	check_integer<uint32_t>({{0x1p31f, 2'147'483'648}, {0x1.fffffep31f, 4'294'967'040}, {0x1p32f, UINT32_MAX}, {-1.f, 0}});
+	check_integer<int64_t>({
+			{0x1.fffffep62f, INT64_C(0x7fff'ff80'0000'0000)},
+			{0x1p63f, INT64_MAX},
+			{-0x1.fffffep62f, -INT64_C(0x7fff'ff80'0000'0000)},
+			{-0x1p63f, INT64_MIN},
+			{-0x1.000002p63f, INT64_MIN},
+	});
+	check_integer<uint64_t>({{0x1p63f, UINT64_C(0x8000'0000'0000'0000)}, {0x1.fffffep63f, UINT64_C(0xffff'ff00'0000'0000)}, {-1.f, 0}});
 }
 
 TEST_CASE("The rw alias converts between the float class and float") {
