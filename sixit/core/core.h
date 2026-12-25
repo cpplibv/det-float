@@ -112,14 +112,6 @@ static_assert(sizeof(void*) == 8);
 #  pragma message SIXIT_WARNING("we do not test our code for wasm64 which is barely supported at present")
 #endif
 
-#if defined(SIXIT_COMPILER_MSVC)
-#  define SIXIT_FORCEINLINE    __forceinline
-#elif defined (SIXIT_COMPILER_ANY_CLANG_OR_GCC)
-#  define SIXIT_FORCEINLINE inline __attribute__((always_inline))
-#else
-#  define SIXIT_FORCEINLINE inline
-#endif
-
 #endif //sixit_core_core_h_included
 
 /*

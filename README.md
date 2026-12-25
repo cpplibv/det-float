@@ -8,12 +8,12 @@ sixit/dmath is a cross-platform deterministic math lib (as ~~seen on TV~~ presen
 ## The Big Idea
 The idea is to provide a library which (to the best of our knowledge) allows for fully<sup>(1)</sup> deterministic floating-point calculations across all our supported platforms (currently: 4 CPU architectures, 3 compilers, and 6 OS's). TBD: add link to CppCon presentation as soon as it is out. 
 
-This fork contains one float class, the math functions for it, and unfinished code that parses decimal numbers to `double` (`strtod`, `bsd`, `bigint`). The math functions are a templatized version of the well-known [MUSL library](https://www.musl-libc.org). They do not accept `float`.
+This fork contains one float class and the math functions for it. The math functions are a templatized version of the well-known [MUSL library](https://www.musl-libc.org). They do not accept `float`.
 
 `sixit::dmath::ieee_float_inline_asm` DOES NOT rely on compiler flags (as far as we know). Average Performance is roughly 0.75-0.90 of that of float.
    - As MSVC doesn't support inline asm, we're using intrinsics there instead; however, intrinsic-based implementation looks a bit more shaky (we had to resort to some trickery to prevent compiler from optimizing intrinsics and breaking determinism). 
 
-The other float classes, the soft float, the fixed point type and the units of [upstream](https://github.com/sixitbb/sixit-dmath) are not part of this fork.
+The other float classes, the soft float, the fixed point type, the units and the `strtod` code of [upstream](https://github.com/sixitbb/sixit-dmath) are not part of this fork.
 
 <sup>(1)</sup> - except maybe when dealing with NaNs
 
