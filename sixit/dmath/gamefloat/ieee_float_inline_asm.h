@@ -9,10 +9,9 @@ Contributors: Sherry Ignatchenko, Victor Istomin, Bobula Dalma, Császár Máty�
 
 #include "sixit/core/cpual/ieeefloat_inline_asm.h"
 #include "sixit/core/guidelines.h"
-#include "sixit/core/lwa.h"
 #include "sixit/dmath/traits.h"
+#include <bit>
 #include <cstdint>
-#include <limits>
 #include <type_traits>
 
 namespace sixit::rw {
@@ -162,7 +161,7 @@ struct fp_traits<ieee_float_inline_asm> {
 	static constexpr bool is_fixed_point = false;
 	static constexpr bool is_supported = true;
 
-	static constexpr auto display_name = sixit::lwa::string_literal_helper("ieee_float_inline_asm");
+	static constexpr const char* display_name = "ieee_float_inline_asm";
 
 	using intermediate_type = float;
 	using fixed_point_type = void*;
@@ -212,7 +211,7 @@ struct fp_traits<ieee_float_inline_asm> {
 	}
 
 	static constexpr uint32_t bit_cast_to_ieee_uint32(ieee_float_inline_asm val) {
-		return sixit::lwa::bit_cast<uint32_t>(val.to_float());
+		return std::bit_cast<uint32_t>(val.to_float());
 	}
 
 	static constexpr bool get_sign(ieee_float_inline_asm val) {
@@ -224,7 +223,7 @@ struct fp_traits<ieee_float_inline_asm> {
 	}
 
 	static constexpr ieee_float_inline_asm bit_cast_from_ieee_uint32(uint32_t val) {
-		return sixit::lwa::bit_cast<float>(val);
+		return std::bit_cast<float>(val);
 	}
 
 	static constexpr auto to_fallback(ieee_float_inline_asm val) {

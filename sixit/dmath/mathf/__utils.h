@@ -6,8 +6,8 @@ Contributors: Sherry Ignatchenko, Serhii Iliukhin, Bobula Dalma
 #ifndef sixit_dmath_math_operations___utils_h_included
 #define sixit_dmath_math_operations___utils_h_included
 
-#include "sixit/core/lwa.h"
 #include "sixit/dmath/traits.h"
+#include <bit>
 #include <cstdint>
 #include <limits>
 
@@ -58,11 +58,11 @@ constexpr fp __math_uflowf(uint32_t sign) {
 
 template <typename fp>
 constexpr double asdouble(uint64_t val) {
-	return sixit::lwa::bit_cast<double>(val);
+	return std::bit_cast<double>(val);
 }
 
 constexpr uint64_t asuint64(double val) {
-	return sixit::lwa::bit_cast<uint64_t>(val);
+	return std::bit_cast<uint64_t>(val);
 }
 
 constexpr double eval_as_double(double x) {

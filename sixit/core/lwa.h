@@ -15,82 +15,11 @@ Contributors: Sherry Ignatchenko, Dmytro Ivanchykhin, Victor Istomin, Bobula Dal
 #ifndef sixit_core_lwa_h_included
 #define sixit_core_lwa_h_included
 
-#include "sixit/core/core.h"
-
-#include <algorithm>
-#include <cstdint>
-#include <cstring>
-#include <type_traits>
-static_assert(sizeof(uint32_t) == 4); // for avoidance of any doubt
-
-#if defined(__has_include) && __has_include(<version>)
-#	include <version> // for feature-test macros
+#if __has_cpp_attribute(assume)
+#	define SIXIT_LWA_ASSUME(expr) [[assume(expr)]]
+#else // MSVC
+#	define SIXIT_LWA_ASSUME(expr) __assume(expr)
 #endif
-
-#ifdef __cpp_lib_bit_cast
-#	include <bit>
-#endif // __cpp_lib_bit_cast
-
-namespace sixit::lwa {
-
-// bit cast
-template <class To, class From>
-constexpr To bit_cast(const From& from) {
-#ifdef __cpp_lib_bit_cast
-	return std::bit_cast<To, From>(from);
-#else
-	static_assert(sizeof(To) == sizeof(From));
-	static_assert(std::is_trivially_copyable<To>::value);
-	static_assert(std::is_trivially_copyable<From>::value);
-
-	if constexpr (alignof(From) >= alignof(To)) {
-		To to;
-		memcpy(&to, &from, sizeof(To));
-		return to;
-	} else {
-		union U {
-			From ff;
-			To tt;
-		} u;
-		u.ff = from;
-		return u.tt;
-	}
-#endif // __cpp_lib_bit_cast
-}
-
-// literal helpers
-template <uint32_t charCnt, typename Char = char>
-struct string_literal_helper {
-	Char str[charCnt]{};
-	constexpr string_literal_helper(const Char (&s)[charCnt]) {
-		std::copy_n(s, charCnt, str);
-	}
-	constexpr operator const Char*() const {
-		return str;
-	}
-};
-
-#ifdef __has_cpp_attribute
-#	if __has_cpp_attribute(assume)
-#		define SIXIT_LWA_ASSUME(expr) [[assume(expr)]]
-#	endif
-#endif
-
-#ifndef SIXIT_LWA_ASSUME
-#	if defined(SIXIT_COMPILER_ANY_CLANG)
-#		define SIXIT_LWA_ASSUME(expr) __builtin_assume(expr)
-#	elif defined(SIXIT_COMPILER_GCC)
-#		define SIXIT_LWA_ASSUME(expr)   \
-			if (expr) {                  \
-			} else {                     \
-				__builtin_unreachable(); \
-			}
-#	elif defined(SIXIT_COMPILER_MSVC)
-#		define SIXIT_LWA_ASSUME(expr) __assume(expr)
-#	endif
-#endif
-
-} // namespace sixit::lwa
 
 #endif // sixit_core_lwa_h_included
 

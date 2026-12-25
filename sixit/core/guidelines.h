@@ -7,9 +7,9 @@ Contributors: Sherry Ignatchenko, Guy Davidson, Dmytro Ivanchykhin, Victor Istom
 #ifndef sixit_core_guidelines_h_included
 #define sixit_core_guidelines_h_included
 
-#include <assert.h>
-
 #include "sixit/core/lwa.h"
+
+#include <cassert>
 
 /**
  ASSUMERT conveys an idea that in Debug, we check the condition - but at Release, we allow compiler to rely on

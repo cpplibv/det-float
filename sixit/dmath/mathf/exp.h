@@ -63,7 +63,7 @@ constexpr fp _exp(fp x) {
 	uint64_t ki, t;
 	fp r, r2, y, s; // must_be_double
 
-	double xd = sixit::lwa::bit_cast<float>(sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(x));
+	double xd = std::bit_cast<float>(sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(x));
 	double z, kd;
 
 	abstop = top12(x) & 0x7ff;
