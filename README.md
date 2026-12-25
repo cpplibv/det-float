@@ -57,7 +57,7 @@ target_link_libraries(my_app PRIVATE sixit::dmath)
 ### find_package
 Install the library:
 ```sh
-cmake -S . -B build
+cmake -S . -B build -DSIXIT_DMATH_BUILD_TESTS=OFF
 cmake --install build --prefix <prefix>
 ```
 Then add `<prefix>` to `CMAKE_PREFIX_PATH` and use the package:
@@ -72,8 +72,18 @@ The version must match exactly, because the API is not stable yet. The install i
 | Option | Default | Effect |
 |:---|:---|:---|
 | `SIXIT_DMATH_INSTALL` | `ON` only when sixit-dmath is the top level project | Adds the install rules |
+| `SIXIT_DMATH_BUILD_TESTS` | `ON` only when sixit-dmath is the top level project | Builds the tests |
 
 Set `SIXIT_DMATH_INSTALL` to `ON` when your project installs and exports a target that links to `sixit::dmath`.
+
+### Tests
+The tests use [Doctest](https://github.com/doctest/doctest). The configure step downloads CPM and Doctest from GitHub. The library itself does not need them. Build and run the tests:
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --config Release
+ctest --test-dir build -C Release --output-on-failure
+```
+Set `CPM_SOURCE_CACHE` to a directory to keep the downloads for the next build directory.
 
 ## Testing Data of Upstream
 ### Correctness
