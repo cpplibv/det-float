@@ -1,7 +1,7 @@
 /*
 Copyright (C) 2023-2024 Six Impossible Things Before Breakfast Limited.
 This file is licensed under The 3-Clause BSD License, with full text available at the end of the file.
-Contributors: Sherry Ignatchenko, Dmytro Ivanchykhin, Victor Istomin, Vladyslav Merais
+Contributors: Sherry Ignatchenko, Dmytro Ivanchykhin, Victor Istomin, Vladyslav Merais, Bobula Dalma
 */
 
 #ifndef sixit_core_cpual_ieeefloat_inline_asm_h_included
@@ -9,8 +9,9 @@ Contributors: Sherry Ignatchenko, Dmytro Ivanchykhin, Victor Istomin, Vladyslav 
 
 #include "sixit/core/core.h"
 
-#include <cstring>
-#include <type_traits>
+#if defined(SIXIT_COMPILER_MSVC)
+#	include <xmmintrin.h>
+#endif
 
 namespace sixit::cpual {
 
@@ -18,19 +19,42 @@ namespace sixit::cpual {
 #if defined(SIXIT_CPU_X64) || defined(SIXIT_CPU_X86)
 
 #	if defined(SIXIT_COMPILER_MSVC)
-#		include <xmmintrin.h>
-
 using asm_float_t = ::__m128;
 
-inline asm_float_t ieee_add_float(asm_float_t a, asm_float_t b) {
+constexpr float ieee_asm_to_float(asm_float_t intermediate) {
+	if consteval {
+		return intermediate.m128_f32[0];
+	}
+	return _mm_cvtss_f32(intermediate);
+}
+
+constexpr asm_float_t ieee_asm_from_float(float f) {
+	if consteval {
+		asm_float_t value = {};
+		value.m128_f32[0] = f;
+		return value;
+	}
+	return _mm_load_ss(&f);
+}
+
+constexpr asm_float_t ieee_add_float(asm_float_t a, asm_float_t b) {
+	if consteval {
+		return ieee_asm_from_float(ieee_asm_to_float(a) + ieee_asm_to_float(b));
+	}
 	return _mm_add_ss(a, b);
 }
 
-inline asm_float_t ieee_subtract_float(asm_float_t a, asm_float_t b) {
+constexpr asm_float_t ieee_subtract_float(asm_float_t a, asm_float_t b) {
+	if consteval {
+		return ieee_asm_from_float(ieee_asm_to_float(a) - ieee_asm_to_float(b));
+	}
 	return _mm_sub_ss(a, b);
 }
 
-inline asm_float_t ieee_multiply_float(asm_float_t a, asm_float_t b) {
+constexpr asm_float_t ieee_multiply_float(asm_float_t a, asm_float_t b) {
+	if consteval {
+		return ieee_asm_from_float(ieee_asm_to_float(a) * ieee_asm_to_float(b));
+	}
 	// A hack related to '/fp:fast' or '/fp:contract' options below:
 	// The compliler may fuse `x += a * b` into a single fmadd instruction, affecting determinism.
 	// Workaround: make multiplication result made observable by broadcasting it into unused part of XMM register
@@ -38,7 +62,10 @@ inline asm_float_t ieee_multiply_float(asm_float_t a, asm_float_t b) {
 	return _mm_movelh_ps(result, result);
 }
 
-inline asm_float_t ieee_divide_float(asm_float_t a, asm_float_t b) {
+constexpr asm_float_t ieee_divide_float(asm_float_t a, asm_float_t b) {
+	if consteval {
+		return ieee_asm_from_float(ieee_asm_to_float(a) / ieee_asm_to_float(b));
+	}
 	// A hack related to '/fp:fast' or '/fp:contract' options below:
 	// The compliler may fuse `x += a * b` into a single fmadd instruction, affecting determinism.
 	// Workaround: make multiplication result made observable by broadcasting it into unused part of XMM register
@@ -49,59 +76,69 @@ inline asm_float_t ieee_divide_float(asm_float_t a, asm_float_t b) {
 /**
  * @brief `a` less-than `b`
  */
-inline bool ieee_cmp_lt_float(asm_float_t a, asm_float_t b) {
+constexpr bool ieee_cmp_lt_float(asm_float_t a, asm_float_t b) {
+	if consteval {
+		return ieee_asm_to_float(a) < ieee_asm_to_float(b);
+	}
 	return _mm_ucomilt_ss(a, b) != 0;
 }
 
 /**
  * @brief `a` is less or equal to `b`
  */
-inline bool ieee_cmp_le_float(asm_float_t a, asm_float_t b) {
+constexpr bool ieee_cmp_le_float(asm_float_t a, asm_float_t b) {
+	if consteval {
+		return ieee_asm_to_float(a) <= ieee_asm_to_float(b);
+	}
 	return _mm_ucomile_ss(a, b) != 0;
 }
 
 /**
  * @brief `a` is equal to `b`
  */
-inline bool ieee_cmp_eq_float(asm_float_t a, asm_float_t b) {
+constexpr bool ieee_cmp_eq_float(asm_float_t a, asm_float_t b) {
+	if consteval {
+		return ieee_asm_to_float(a) == ieee_asm_to_float(b);
+	}
 	return _mm_ucomieq_ss(a, b) != 0;
 }
 
 /**
  * @brief return -a;
  */
-inline asm_float_t ieee_neg_float(asm_float_t a) {
-	static const __m128 sign_bit = _mm_set_ss(-0.f);
-	return _mm_xor_ps(a, sign_bit);
-}
-
-inline float ieee_asm_to_float(asm_float_t intermediate) {
-	return _mm_cvtss_f32(intermediate);
-}
-constexpr inline asm_float_t ieee_asm_from_float(float f) {
-	if (std::is_constant_evaluated()) {
-		__m128 value = {};
-		value.m128_f32[0] = f;
-		return value;
-	} else {
-		return _mm_load_ss(&f);
+constexpr asm_float_t ieee_neg_float(asm_float_t a) {
+	if consteval {
+		return ieee_asm_from_float(-ieee_asm_to_float(a));
 	}
+	return _mm_xor_ps(a, _mm_set_ss(-0.f));
 }
 #	elif defined(SIXIT_COMPILER_ANY_CLANG_OR_GCC)
 using asm_float_t = float;
-inline asm_float_t ieee_add_float(asm_float_t a, asm_float_t b) {
+constexpr asm_float_t ieee_add_float(asm_float_t a, asm_float_t b) {
+	if consteval {
+		return a + b;
+	}
 	asm("addss %[rhs], %[a]" : [a] "+x"(a) : [rhs] "xm"(b));
 	return a;
 }
-inline asm_float_t ieee_subtract_float(asm_float_t a, asm_float_t b) {
+constexpr asm_float_t ieee_subtract_float(asm_float_t a, asm_float_t b) {
+	if consteval {
+		return a - b;
+	}
 	asm("subss %[rhs], %[a]" : [a] "+x"(a) : [rhs] "xm"(b));
 	return a;
 }
-inline asm_float_t ieee_multiply_float(asm_float_t a, asm_float_t b) {
+constexpr asm_float_t ieee_multiply_float(asm_float_t a, asm_float_t b) {
+	if consteval {
+		return a * b;
+	}
 	asm("mulss %[rhs], %[a]" : [a] "+x"(a) : [rhs] "xm"(b));
 	return a;
 }
-inline asm_float_t ieee_divide_float(asm_float_t a, asm_float_t b) {
+constexpr asm_float_t ieee_divide_float(asm_float_t a, asm_float_t b) {
+	if consteval {
+		return a / b;
+	}
 	asm("divss %[rhs], %[a]" : [a] "+x"(a) : [rhs] "xm"(b));
 	return a;
 }
@@ -109,7 +146,10 @@ inline asm_float_t ieee_divide_float(asm_float_t a, asm_float_t b) {
 /**
  * @brief `a` less-than `b`
  */
-inline bool ieee_cmp_lt_float(asm_float_t a, asm_float_t b) {
+constexpr bool ieee_cmp_lt_float(asm_float_t a, asm_float_t b) {
+	if consteval {
+		return a < b;
+	}
 	// tricky code: `ucomiss` sets flag not in the way int comparisons do, so the
 	// conventional way is to implement it via `b > a`
 	bool result;
@@ -124,7 +164,10 @@ inline bool ieee_cmp_lt_float(asm_float_t a, asm_float_t b) {
 /**
  * @brief `a` is less or equal to `b`
  */
-inline bool ieee_cmp_le_float(asm_float_t a, asm_float_t b) {
+constexpr bool ieee_cmp_le_float(asm_float_t a, asm_float_t b) {
+	if consteval {
+		return a <= b;
+	}
 	// tricky code: `ucomiss` sets flag not in the way int comparisons do, so the
 	// conventional way is to implement it via `b >= a`
 	bool result;
@@ -139,7 +182,10 @@ inline bool ieee_cmp_le_float(asm_float_t a, asm_float_t b) {
 /**
  * @brief `a` is equal to `b`
  */
-inline bool ieee_cmp_eq_float(asm_float_t a, asm_float_t b) {
+constexpr bool ieee_cmp_eq_float(asm_float_t a, asm_float_t b) {
+	if consteval {
+		return a == b;
+	}
 	int result = {};
 	int zero = {}; // let the compiler be in charge of register allocation to hold 0 constant
 	asm(
@@ -155,8 +201,11 @@ inline bool ieee_cmp_eq_float(asm_float_t a, asm_float_t b) {
 /**
  * @brief return -a;
  */
-inline asm_float_t ieee_neg_float(asm_float_t a) {
-	static const float sign_bit[4] = {-0.f}; // `static const` enables `xorps mem, reg`
+constexpr asm_float_t ieee_neg_float(asm_float_t a) {
+	if consteval {
+		return -a;
+	}
+	static constexpr float sign_bit[4] = {-0.f}; // `static` enables `xorps mem, reg`
 	asm(
 			"xorps %[sign_bit], %[a] \n\t" // xorps doesn't modify flags
 			: [a] "+x"(a)
@@ -164,10 +213,10 @@ inline asm_float_t ieee_neg_float(asm_float_t a) {
 	return a;
 }
 
-inline float ieee_asm_to_float(asm_float_t intermediate) {
+constexpr float ieee_asm_to_float(asm_float_t intermediate) {
 	return intermediate;
 }
-constexpr inline asm_float_t ieee_asm_from_float(float f) {
+constexpr asm_float_t ieee_asm_from_float(float f) {
 	return f;
 }
 #	else
@@ -176,19 +225,31 @@ constexpr inline asm_float_t ieee_asm_from_float(float f) {
 
 #elif defined(SIXIT_CPU_ARM64)
 using asm_float_t = float;
-inline asm_float_t ieee_add_float(asm_float_t a, asm_float_t b) {
+constexpr asm_float_t ieee_add_float(asm_float_t a, asm_float_t b) {
+	if consteval {
+		return a + b;
+	}
 	asm("fadd %s[lhs], %s[lhs], %s[rhs]" : [lhs] "+w"(a) : [rhs] "w"(b));
 	return a;
 }
-inline asm_float_t ieee_subtract_float(asm_float_t a, asm_float_t b) {
+constexpr asm_float_t ieee_subtract_float(asm_float_t a, asm_float_t b) {
+	if consteval {
+		return a - b;
+	}
 	asm("fsub %s[lhs], %s[lhs], %s[rhs]" : [lhs] "+w"(a) : [rhs] "w"(b));
 	return a;
 }
-inline asm_float_t ieee_multiply_float(asm_float_t a, asm_float_t b) {
+constexpr asm_float_t ieee_multiply_float(asm_float_t a, asm_float_t b) {
+	if consteval {
+		return a * b;
+	}
 	asm("fmul %s[lhs], %s[lhs], %s[rhs]" : [lhs] "+w"(a) : [rhs] "w"(b));
 	return a;
 }
-inline asm_float_t ieee_divide_float(asm_float_t a, asm_float_t b) {
+constexpr asm_float_t ieee_divide_float(asm_float_t a, asm_float_t b) {
+	if consteval {
+		return a / b;
+	}
 	asm("fdiv %s[lhs], %s[lhs], %s[rhs]" : [lhs] "+w"(a) : [rhs] "w"(b));
 	return a;
 }
@@ -196,7 +257,10 @@ inline asm_float_t ieee_divide_float(asm_float_t a, asm_float_t b) {
 /**
  * @brief `a` less-than `b`
  */
-inline bool ieee_cmp_lt_float(asm_float_t a, asm_float_t b) {
+constexpr bool ieee_cmp_lt_float(asm_float_t a, asm_float_t b) {
+	if consteval {
+		return a < b;
+	}
 	bool result;
 	asm(
 			"fcmp %s[lhs], %s[rhs] \n\t"
@@ -210,7 +274,10 @@ inline bool ieee_cmp_lt_float(asm_float_t a, asm_float_t b) {
 /**
  * @brief `a` is less or equal to `b`
  */
-inline bool ieee_cmp_le_float(asm_float_t a, asm_float_t b) {
+constexpr bool ieee_cmp_le_float(asm_float_t a, asm_float_t b) {
+	if consteval {
+		return a <= b;
+	}
 	bool result;
 	asm(
 			"fcmp %s[lhs], %s[rhs] \n\t"
@@ -224,7 +291,10 @@ inline bool ieee_cmp_le_float(asm_float_t a, asm_float_t b) {
 /**
  * @brief `a` is equal to `b`
  */
-inline bool ieee_cmp_eq_float(asm_float_t a, asm_float_t b) {
+constexpr bool ieee_cmp_eq_float(asm_float_t a, asm_float_t b) {
+	if consteval {
+		return a == b;
+	}
 	bool result;
 	asm(
 			"fcmp %s[lhs], %s[rhs] \n\t"
@@ -238,16 +308,19 @@ inline bool ieee_cmp_eq_float(asm_float_t a, asm_float_t b) {
 /**
  * @brief return -a;
  */
-inline asm_float_t ieee_neg_float(asm_float_t a) {
+constexpr asm_float_t ieee_neg_float(asm_float_t a) {
+	if consteval {
+		return -a;
+	}
 	asm("fneg %s[a], %s[a] \n\t" : [a] "+w"(a));
 	return a;
 }
 
-inline float ieee_asm_to_float(asm_float_t intermediate) {
+constexpr float ieee_asm_to_float(asm_float_t intermediate) {
 	return intermediate;
 }
 
-constexpr inline asm_float_t ieee_asm_from_float(float f) {
+constexpr asm_float_t ieee_asm_from_float(float f) {
 	return f;
 }
 
@@ -257,22 +330,34 @@ constexpr inline asm_float_t ieee_asm_from_float(float f) {
 
 using asm_float_t = float;
 
-inline asm_float_t ieee_add_float(asm_float_t a, asm_float_t b) {
+constexpr asm_float_t ieee_add_float(asm_float_t a, asm_float_t b) {
+	if consteval {
+		return a + b;
+	}
 	asm("fadd.s %0, %0, %1" : "+f"(a) : "f"(b));
 	return a;
 }
 
-inline asm_float_t ieee_subtract_float(asm_float_t a, asm_float_t b) {
+constexpr asm_float_t ieee_subtract_float(asm_float_t a, asm_float_t b) {
+	if consteval {
+		return a - b;
+	}
 	asm("fsub.s %0, %0, %1" : "+f"(a) : "f"(b));
 	return a;
 }
 
-inline asm_float_t ieee_multiply_float(asm_float_t a, asm_float_t b) {
+constexpr asm_float_t ieee_multiply_float(asm_float_t a, asm_float_t b) {
+	if consteval {
+		return a * b;
+	}
 	asm("fmul.s %0, %0, %1" : "+f"(a) : "f"(b));
 	return a;
 }
 
-inline asm_float_t ieee_divide_float(asm_float_t a, asm_float_t b) {
+constexpr asm_float_t ieee_divide_float(asm_float_t a, asm_float_t b) {
+	if consteval {
+		return a / b;
+	}
 	asm("fdiv.s %0, %0, %1" : "+f"(a) : "f"(b));
 	return a;
 }
@@ -280,7 +365,10 @@ inline asm_float_t ieee_divide_float(asm_float_t a, asm_float_t b) {
 /**
  * @brief `a` less-than `b`
  */
-inline bool ieee_cmp_lt_float(asm_float_t a, asm_float_t b) {
+constexpr bool ieee_cmp_lt_float(asm_float_t a, asm_float_t b) {
+	if consteval {
+		return a < b;
+	}
 	bool result;
 	asm("flt.s %0, %1, %2" : "=r"(result) : "f"(a), "f"(b));
 	return result;
@@ -289,7 +377,10 @@ inline bool ieee_cmp_lt_float(asm_float_t a, asm_float_t b) {
 /**
  * @brief `a` is less or equal to `b`
  */
-inline bool ieee_cmp_le_float(asm_float_t a, asm_float_t b) {
+constexpr bool ieee_cmp_le_float(asm_float_t a, asm_float_t b) {
+	if consteval {
+		return a <= b;
+	}
 	bool result;
 	asm("fle.s %0, %1, %2" : "=r"(result) : "f"(a), "f"(b));
 	return result;
@@ -298,7 +389,10 @@ inline bool ieee_cmp_le_float(asm_float_t a, asm_float_t b) {
 /**
  * @brief `a` is equal to `b`
  */
-inline bool ieee_cmp_eq_float(asm_float_t a, asm_float_t b) {
+constexpr bool ieee_cmp_eq_float(asm_float_t a, asm_float_t b) {
+	if consteval {
+		return a == b;
+	}
 	bool result;
 	asm("feq.s %0, %1, %2" : "=r"(result) : "f"(a), "f"(b));
 	return result;
@@ -307,15 +401,18 @@ inline bool ieee_cmp_eq_float(asm_float_t a, asm_float_t b) {
 /**
  * @brief return -a;
  */
-inline asm_float_t ieee_neg_float(asm_float_t a) {
+constexpr asm_float_t ieee_neg_float(asm_float_t a) {
+	if consteval {
+		return -a;
+	}
 	asm("fneg.s %0, %0" : "+f"(a));
 	return a;
 }
 
-inline float ieee_asm_to_float(asm_float_t intermediate) {
+constexpr float ieee_asm_to_float(asm_float_t intermediate) {
 	return intermediate;
 }
-constexpr inline asm_float_t ieee_asm_from_float(float f) {
+constexpr asm_float_t ieee_asm_from_float(float f) {
 	return f;
 }
 
@@ -338,7 +435,7 @@ The 3-Clause BSD License
 
 Copyright (C) 2023-2024 Six Impossible Things Before Breakfast Limited.
 
-Contributors: Sherry Ignatchenko, Dmytro Ivanchykhin, Victor Istomin, Vladyslav Merais
+Contributors: Sherry Ignatchenko, Dmytro Ivanchykhin, Victor Istomin, Vladyslav Merais, Bobula Dalma
 
 Redistribution and use in source and binary forms, with or without modification,
 are permitted provided that the following conditions are met:

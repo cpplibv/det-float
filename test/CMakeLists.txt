@@ -48,7 +48,7 @@ else()
 endif()
 
 function(add_determinism_test target variant is_brute_force)
-    add_dmath_test(${target} SOURCES test_determinism.cpp OPTIONS ${${variant}_options} ${ARGN})
+    add_dmath_test(${target} SOURCES test_determinism.cpp test_constexpr.cpp OPTIONS ${${variant}_options} ${ARGN})
     target_compile_definitions(${target} PRIVATE SIXIT_DMATH_BRUTE_FORCE=${is_brute_force})
     # The run-time checks of the MSVC debug build do not work with /O2
     set_target_properties(${target} PROPERTIES MSVC_RUNTIME_CHECKS "")

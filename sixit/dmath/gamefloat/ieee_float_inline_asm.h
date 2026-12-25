@@ -33,11 +33,11 @@ namespace sixit::dmath {
 class ieee_float_inline_asm {
 	sixit::cpual::asm_float_t data = {};
 
-	static int32_t f32bits_to_exponent(uint32_t bits) {
+	static constexpr int32_t f32bits_to_exponent(uint32_t bits) {
 		return ((bits >> 23) & 0xFF) - 127;
 	}
 
-	static int32_t f32bits_to_mantissa(uint32_t bits) {
+	static constexpr int32_t f32bits_to_mantissa(uint32_t bits) {
 		int32_t rv = bits & 0x7f'ffff;
 		uint32_t implicit_bit = static_cast<uint32_t>(f32bits_to_exponent(bits) > -127) << 23;
 
@@ -46,7 +46,7 @@ class ieee_float_inline_asm {
 		return is_negative ? -rv : rv;
 	}
 
-	static uint32_t f32bits_set_exponent(uint32_t bits, int32_t new_exp) {
+	static constexpr uint32_t f32bits_set_exponent(uint32_t bits, int32_t new_exp) {
 		auto biased_exp = new_exp + 127;
 		SIXIT_ASSUMERT(biased_exp >= 0 && biased_exp < 0x100);
 
@@ -59,11 +59,11 @@ class ieee_float_inline_asm {
 	static constexpr bool is_simd_type = std::is_same_v<T, sixit::cpual::asm_float_t> && !std::is_same_v<T, float>;
 
 	template <typename SimdFloat, typename = std::enable_if_t<is_simd_type<SimdFloat>>>
-	ieee_float_inline_asm(SimdFloat xmm) : data(xmm) {
+	constexpr ieee_float_inline_asm(SimdFloat xmm) : data(xmm) {
 	}
 
 public:
-	float to_float() const {
+	constexpr float to_float() const {
 		return sixit::cpual::ieee_asm_to_float(data);
 	}
 
@@ -74,63 +74,63 @@ public:
 
 	constexpr ieee_float_inline_asm(float f) : data(sixit::cpual::ieee_asm_from_float(f)) {};
 
-	ieee_float_inline_asm operator+(ieee_float_inline_asm other) const {
+	constexpr ieee_float_inline_asm operator+(ieee_float_inline_asm other) const {
 		return sixit::cpual::ieee_add_float(data, other.data);
 	}
 
-	ieee_float_inline_asm operator-(ieee_float_inline_asm other) const {
+	constexpr ieee_float_inline_asm operator-(ieee_float_inline_asm other) const {
 		return sixit::cpual::ieee_subtract_float(data, other.data);
 	}
 
-	ieee_float_inline_asm operator*(ieee_float_inline_asm other) const {
+	constexpr ieee_float_inline_asm operator*(ieee_float_inline_asm other) const {
 		return sixit::cpual::ieee_multiply_float(data, other.data);
 	}
 
-	ieee_float_inline_asm operator/(ieee_float_inline_asm other) const {
+	constexpr ieee_float_inline_asm operator/(ieee_float_inline_asm other) const {
 		return sixit::cpual::ieee_divide_float(data, other.data);
 	}
 
-	ieee_float_inline_asm& operator+=(ieee_float_inline_asm other) {
+	constexpr ieee_float_inline_asm& operator+=(ieee_float_inline_asm other) {
 		return *this = sixit::cpual::ieee_add_float(data, other.data);
 	}
 
-	ieee_float_inline_asm& operator-=(ieee_float_inline_asm other) {
+	constexpr ieee_float_inline_asm& operator-=(ieee_float_inline_asm other) {
 		return *this = sixit::cpual::ieee_subtract_float(data, other.data);
 	}
 
-	ieee_float_inline_asm& operator*=(ieee_float_inline_asm other) {
+	constexpr ieee_float_inline_asm& operator*=(ieee_float_inline_asm other) {
 		return *this = sixit::cpual::ieee_multiply_float(data, other.data);
 	}
 
-	ieee_float_inline_asm& operator/=(ieee_float_inline_asm other) {
+	constexpr ieee_float_inline_asm& operator/=(ieee_float_inline_asm other) {
 		return *this = sixit::cpual::ieee_divide_float(data, other.data);
 	}
 
-	bool operator<(ieee_float_inline_asm other) const {
+	constexpr bool operator<(ieee_float_inline_asm other) const {
 		return sixit::cpual::ieee_cmp_lt_float(data, other.data);
 	}
 
-	bool operator<=(ieee_float_inline_asm other) const {
+	constexpr bool operator<=(ieee_float_inline_asm other) const {
 		return sixit::cpual::ieee_cmp_le_float(data, other.data);
 	}
 
-	bool operator==(ieee_float_inline_asm other) const {
+	constexpr bool operator==(ieee_float_inline_asm other) const {
 		return sixit::cpual::ieee_cmp_eq_float(data, other.data);
 	}
 
-	bool operator>(ieee_float_inline_asm other) const {
+	constexpr bool operator>(ieee_float_inline_asm other) const {
 		return other < *this;
 	}
 
-	bool operator>=(ieee_float_inline_asm other) const {
+	constexpr bool operator>=(ieee_float_inline_asm other) const {
 		return other <= *this;
 	}
 
-	bool operator!=(ieee_float_inline_asm other) const {
+	constexpr bool operator!=(ieee_float_inline_asm other) const {
 		return !(*this == other);
 	}
 
-	ieee_float_inline_asm operator-() const {
+	constexpr ieee_float_inline_asm operator-() const {
 		return ieee_float_inline_asm(sixit::cpual::ieee_neg_float(data));
 	}
 
@@ -143,11 +143,11 @@ private:
 		using alias_type = float;
 		using type = float; // todo: ask DI for rw refactoring to use alias_type instead?
 
-		static alias_type value2alias(const value_type& value) {
+		static constexpr alias_type value2alias(const value_type& value) {
 			return value.to_float();
 		}
 
-		static value_type alias2value(alias_type value) {
+		static constexpr value_type alias2value(alias_type value) {
 			return {value};
 		}
 	};
@@ -167,43 +167,36 @@ struct fp_traits<ieee_float_inline_asm> {
 	using intermediate_type = float;
 	using fixed_point_type = void*;
 	static constexpr int significant_bit_count = 23;
+	static constexpr uint32_t sign_mask = 0x8000'0000;
+	static constexpr uint32_t exponent_mask = 0x7f80'0000;
 	static constexpr uint32_t significand_mask = 0x007f'ffff;
 
-	static bool isnan(ieee_float_inline_asm val) {
-		static constexpr uint32_t all_but_sign = 0x7fff'ffff;
-		static constexpr uint32_t exponent_mask = 0x7f80'0000;
-
+	static constexpr bool isnan(ieee_float_inline_asm val) {
 		// `exp == all_ones && mantissa > 0`
-		return (bit_cast_to_ieee_uint32(val) & all_but_sign) > exponent_mask;
+		return (bit_cast_to_ieee_uint32(val) & ~sign_mask) > exponent_mask;
 	}
 
-	static bool isinf(ieee_float_inline_asm val) {
-		static constexpr uint32_t all_but_sign = 0x7fff'ffff;
-		static constexpr uint32_t exponent_mask = 0x7f80'0000;
-
+	static constexpr bool isinf(ieee_float_inline_asm val) {
 		// `exp == all_ones && mantissa == 0`
-		return (bit_cast_to_ieee_uint32(val) & all_but_sign) == exponent_mask;
+		return (bit_cast_to_ieee_uint32(val) & ~sign_mask) == exponent_mask;
 	}
 
-	static bool isfinite(ieee_float_inline_asm val) {
-		static constexpr uint32_t all_but_sign = 0x7fff'ffff;
-		static constexpr uint32_t exponent_mask = 0x7f80'0000;
-
+	static constexpr bool isfinite(ieee_float_inline_asm val) {
 		// `exp < all_ones`
-		return (bit_cast_to_ieee_uint32(val) & all_but_sign) < exponent_mask;
+		return (bit_cast_to_ieee_uint32(val) & ~sign_mask) < exponent_mask;
 	}
 
-	static int32_t get_exp(ieee_float_inline_asm val) {
+	static constexpr int32_t get_exp(ieee_float_inline_asm val) {
 		auto bits = bit_cast_to_ieee_uint32(val);
 		return ieee_float_inline_asm::f32bits_to_exponent(bits);
 	}
 
-	static int32_t get_mantissa(ieee_float_inline_asm val) {
+	static constexpr int32_t get_mantissa(ieee_float_inline_asm val) {
 		auto bits = bit_cast_to_ieee_uint32(val);
 		return ieee_float_inline_asm::f32bits_to_mantissa(bits);
 	}
 
-	static bool set_exp(ieee_float_inline_asm& val, int exp) {
+	static constexpr bool set_exp(ieee_float_inline_asm& val, int exp) {
 		SIXIT_ASSUMERT(exp >= -127 && exp <= 127);
 		if (exp < -127 || exp > 127)
 			return false;
@@ -214,29 +207,27 @@ struct fp_traits<ieee_float_inline_asm> {
 		return true;
 	}
 
-	static int64_t fp2int64(ieee_float_inline_asm val) {
+	static constexpr int64_t fp2int64(ieee_float_inline_asm val) {
 		return static_cast<int64_t>(val.to_float());
 	}
 
-	static uint32_t bit_cast_to_ieee_uint32(ieee_float_inline_asm val) {
+	static constexpr uint32_t bit_cast_to_ieee_uint32(ieee_float_inline_asm val) {
 		return sixit::lwa::bit_cast<uint32_t>(val.to_float());
 	}
 
-	static bool get_sign(ieee_float_inline_asm val) {
-		static constexpr uint32_t sign_bit = 0x8000'0000;
-		return (bit_cast_to_ieee_uint32(val) & sign_bit) != 0;
+	static constexpr bool get_sign(ieee_float_inline_asm val) {
+		return (bit_cast_to_ieee_uint32(val) & sign_mask) != 0;
 	}
 
-	static bool equal_to_zero(ieee_float_inline_asm val) {
-		static constexpr uint32_t sign_bit = 0x8000'0000;
-		return (bit_cast_to_ieee_uint32(val) & ~sign_bit) == 0;
+	static constexpr bool equal_to_zero(ieee_float_inline_asm val) {
+		return (bit_cast_to_ieee_uint32(val) & ~sign_mask) == 0;
 	}
 
-	static ieee_float_inline_asm bit_cast_from_ieee_uint32(uint32_t val) {
+	static constexpr ieee_float_inline_asm bit_cast_from_ieee_uint32(uint32_t val) {
 		return sixit::lwa::bit_cast<float>(val);
 	}
 
-	static auto to_fallback(ieee_float_inline_asm val) {
+	static constexpr auto to_fallback(ieee_float_inline_asm val) {
 		return val;
 	}
 };

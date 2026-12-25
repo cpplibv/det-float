@@ -46,7 +46,7 @@ inline doctest::String toString(float_bits bits) {
 	return text;
 }
 
-inline float_bits bits_of(fp value) {
+constexpr float_bits bits_of(fp value) {
 	return float_bits(std::bit_cast<uint32_t>(value.to_float()));
 }
 
