@@ -37,7 +37,8 @@ Dependencies and Install:
 - Do not add a separate sixit/core to the include path. Two versions of the same headers would compete.
 
 Differences from sixit/core `8cdeee5`:
-- `lwa.h` does not include `<format>`, `<print>` or the bundled {fmt}. sixit/dmath does not use them.
+- `core.h`, `lwa.h` and `guidelines.h` contain only what sixit/dmath uses.
+- `lwa.h` does not include `<format>`, `<print>` or the bundled {fmt}.
 - `lwa.h` and `guidelines.h` include every standard header that they use.
 
 Building:
