@@ -6,10 +6,10 @@ Contributors: Sherry Ignatchenko, Serhii Iliukhin, Bobula Dalma
 #ifndef sixit_dmath_math_operations___utils_h_included
 #define sixit_dmath_math_operations___utils_h_included
 
-#include <cstdint>
-#include <limits>
 #include "sixit/core/lwa.h"
 #include "sixit/dmath/traits.h"
+#include <cstdint>
+#include <limits>
 
 #ifdef __GNUC__
 #	define predict_true(x) __builtin_expect(!!(x), 1)

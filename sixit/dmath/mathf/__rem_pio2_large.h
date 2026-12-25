@@ -129,8 +129,8 @@ Contributors: Sherry Ignatchenko, Serhii Iliukhin, Bobula Dalma, Császár Máty
 #ifndef sixit_dmath_math_operations___rem_pio2_large_h_included
 #define sixit_dmath_math_operations___rem_pio2_large_h_included
 
-#include "floor.h"
 #include "__utils.h"
+#include "floor.h"
 
 #include <cassert>
 #include <cmath>

@@ -16,10 +16,10 @@ Contributors: Sherry Ignatchenko, Serhii Iliukhin, Bobula Dalma
 #ifndef sixit_dmath_math_operations_sin_h_included
 #define sixit_dmath_math_operations_sin_h_included
 
-#include "__utils.h"
-#include "__sindf.h"
 #include "__cosdf.h"
 #include "__rem_pio2f.h"
+#include "__sindf.h"
+#include "__utils.h"
 
 namespace sixit::dmath::mathf {
 template <typename fp>

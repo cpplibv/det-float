@@ -29,8 +29,8 @@ Contributors: Sherry Ignatchenko, Serhii Iliukhin
 #ifndef sixit_dmath_math_operations___rem_pio2f_h_included
 #define sixit_dmath_math_operations___rem_pio2f_h_included
 
-#include "__utils.h"
 #include "__rem_pio2_large.h"
+#include "__utils.h"
 
 namespace sixit::dmath::mathf {
 template <typename fp>

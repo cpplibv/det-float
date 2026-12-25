@@ -7,33 +7,27 @@ Contributors: Sherry Ignatchenko, Serhii Iliukhin
 #ifndef sixit_dmath_mathf_mathf_h_included
 #define sixit_dmath_mathf_mathf_h_included
 
-#include "sqrt.h"
-#include "round.h"
-#include "ceil.h"
-#include "floor.h"
-#include "fmod.h"
-#include "trunc.h"
-#include "exp.h"
-
-#include "sign.h"
-#include "isfinite.h"
-
-#include "min.h"
-#include "max.h"
-
-#include "log.h"
-#include "log10.h"
-
-#include "asin.h"
+#include "abs.h"
 #include "acos.h"
+#include "asin.h"
 #include "atan.h"
 #include "atan2.h"
-
-#include "sin.h"
+#include "ceil.h"
 #include "cos.h"
+#include "exp.h"
+#include "floor.h"
+#include "fmod.h"
+#include "isfinite.h"
+#include "log.h"
+#include "log10.h"
+#include "max.h"
+#include "min.h"
+#include "round.h"
+#include "sign.h"
+#include "sin.h"
+#include "sqrt.h"
 #include "tan.h"
-
-#include "abs.h"
+#include "trunc.h"
 
 #endif // sixit_dmath_mathf_mathf_h_included
 

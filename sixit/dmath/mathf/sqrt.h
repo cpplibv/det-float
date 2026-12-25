@@ -7,8 +7,8 @@ Contributors: Sherry Ignatchenko, Serhii Iliukhin, Bobula Dalma
 #ifndef sixit_dmath_mathf_sqrt_h_included
 #define sixit_dmath_mathf_sqrt_h_included
 
-#include <cstdint>
 #include "__utils.h"
+#include <cstdint>
 
 namespace sixit::dmath::mathf {
 // clang-format off

@@ -17,9 +17,9 @@ Contributors: Sherry Ignatchenko, Serhii Iliukhin, Bobula Dalma
 #ifndef sixit_dmath_mathf_tan_h_included
 #define sixit_dmath_mathf_tan_h_included
 
-#include "__utils.h"
-#include "__tandf.h"
 #include "__rem_pio2f.h"
+#include "__tandf.h"
+#include "__utils.h"
 
 namespace sixit::dmath::mathf {
 template <typename fp>

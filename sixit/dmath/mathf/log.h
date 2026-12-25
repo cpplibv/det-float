@@ -12,8 +12,8 @@ Contributors: Sherry Ignatchenko, Serhii Iliukhin, Bobula Dalma, Császár Máty
 #ifndef sixit_dmath_math_operations_log_h_included
 #define sixit_dmath_math_operations_log_h_included
 
-#include <sixit/dmath/traits.h>
 #include "__utils.h"
+#include <sixit/dmath/traits.h>
 
 namespace sixit::dmath::mathf {
 template <typename fp>
