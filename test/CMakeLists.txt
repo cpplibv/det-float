@@ -17,6 +17,9 @@ endfunction()
 add_dmath_test(sixit_dmath_unit_test
     test_fp_traits.cpp
     test_ieee_float_inline_asm.cpp
-    test_mathf.cpp
+    test_mathf_exact.cpp
+    test_mathf_exponential.cpp
+    test_mathf_rounding.cpp
+    test_mathf_trigonometric.cpp
     test_numbers.cpp
 )
