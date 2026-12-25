@@ -77,18 +77,19 @@ TEST_CASE("min and max ignore a single NaN") {
 }
 
 TEST_CASE("sqrt gives the exact root of squares and special values") {
-	check_exact(mathf::sqrt<fp>, {
-			{0.f, 0.f},
-			{-0.f, -0.f},
-			{1.f, 1.f},
-			{4.f, 2.f},
-			{2.25f, 1.5f},
-			{0x1p-126f, 0x1p-63f},
-			{0x1p126f, 0x1p63f},
-			{16769025.f, 4095.f},
-			{0x0000'0008_bits, 0x1p-73f},
-			{infinity, infinity},
-	});
+	check_exact(mathf::sqrt<fp>,
+			{
+					{0.f, 0.f},
+					{-0.f, -0.f},
+					{1.f, 1.f},
+					{4.f, 2.f},
+					{2.25f, 1.5f},
+					{0x1p-126f, 0x1p-63f},
+					{0x1p126f, 0x1p63f},
+					{16769025.f, 4095.f},
+					{0x0000'0008_bits, 0x1p-73f},
+					{infinity, infinity},
+			});
 	check_nan(mathf::sqrt<fp>, {-1.f, -min_subnormal, -infinity, quiet_nan});
 }
 
@@ -116,32 +117,32 @@ TEST_CASE("sqrt rounds to the nearest float") {
 }
 
 TEST_CASE("fmod gives the exact remainder with the sign of the first argument") {
-	check_exact(mathf::fmod<fp>, {
-			{5.5f, 2.f, 1.5f},
-			{-5.5f, 2.f, -1.5f},
-			{5.5f, -2.f, 1.5f},
-			{-5.5f, -2.f, -1.5f},
-			{6.f, 3.f, 0.f},
-			{-6.f, 3.f, -0.f},
-			{3.f, 3.f, 0.f},
-			{-3.f, 3.f, -0.f},
-			{2.f, 3.f, 2.f},
-			{0x1p24f, 3.f, 1.f},
-			{0.f, 3.f, 0.f},
-			{-0.f, 3.f, -0.f},
-			{-1.5f, infinity, -1.5f},
-			{max_finite, min_subnormal, 0.f},
-			{min_normal, 3_bits, 2_bits},
-			{7_bits, 4_bits, 3_bits},
-	});
+	check_exact(mathf::fmod<fp>,
+			{
+					{5.5f, 2.f, 1.5f},
+					{-5.5f, 2.f, -1.5f},
+					{5.5f, -2.f, 1.5f},
+					{-5.5f, -2.f, -1.5f},
+					{6.f, 3.f, 0.f},
+					{-6.f, 3.f, -0.f},
+					{3.f, 3.f, 0.f},
+					{-3.f, 3.f, -0.f},
+					{2.f, 3.f, 2.f},
+					{0x1p24f, 3.f, 1.f},
+					{0.f, 3.f, 0.f},
+					{-0.f, 3.f, -0.f},
+					{-1.5f, infinity, -1.5f},
+					{max_finite, min_subnormal, 0.f},
+					{min_normal, 3_bits, 2_bits},
+					{7_bits, 4_bits, 3_bits},
+			});
 }
 
 TEST_CASE("fmod gives the same remainder as std::fmod") {
 	// std::fmod is exact too, so every bit must match
 	constexpr float_bits magnitudes[] = {
 			min_subnormal, 0x0000'1235_bits, max_subnormal, min_normal, 1e-20f, 0.1f,
-			0.7f, 1.f, 3.f, 3.1415927f, 1234.567f, 1e10f, 1.7e30f, max_finite,
-	};
+			0.7f, 1.f, 3.f, 3.1415927f, 1234.567f, 1e10f, 1.7e30f, max_finite};
 	for (const float_bits a : magnitudes)
 		for (const float_bits b : magnitudes) {
 			const float_bits expected = bits_of(std::fmod(to_fp(a).to_float(), to_fp(b).to_float()));
@@ -150,14 +151,15 @@ TEST_CASE("fmod gives the same remainder as std::fmod") {
 }
 
 TEST_CASE("fmod gives NaN for an infinite dividend, a zero divisor and a NaN divisor") {
-	check_nan(mathf::fmod<fp>, {
-			{infinity, 1.f},
-			{-infinity, infinity},
-			{1.f, 0.f},
-			{1.f, -0.f},
-			{0.f, 0.f},
-			{1.f, quiet_nan},
-			{infinity, quiet_nan},
-			{quiet_nan, quiet_nan},
-	});
+	check_nan(mathf::fmod<fp>,
+			{
+					{infinity, 1.f},
+					{-infinity, infinity},
+					{1.f, 0.f},
+					{1.f, -0.f},
+					{0.f, 0.f},
+					{1.f, quiet_nan},
+					{infinity, quiet_nan},
+					{quiet_nan, quiet_nan},
+			});
 }

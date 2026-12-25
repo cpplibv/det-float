@@ -36,56 +36,64 @@ TEST_CASE("The rw alias converts between the float class and float") {
 }
 
 TEST_CASE("Arithmetic rounds to nearest with ties to even") {
-	check_exact(add, {
-			{1.5f, 2.25f, 3.75f},
-			{0x1p24f, 1.f, 0x1p24f},
-			{0x1p24f, 3.f, 0x1.000004p24f},
-			{1.f, 0x1p-24f, 1.f},
-			{1.f, 0x1.000002p-24f, 0x1.000002p0f},
-			{0x1.000002p0f, 0x1p-24f, 0x1.000004p0f},
-			{-0x1p24f, -1.f, -0x1p24f},
-	});
-	check_exact(subtract, {
-			{1.5f, 2.25f, -0.75f},
-			{1.f, 0x1p-25f, 1.f},
-			{1.f, 0x1p-24f, 0x1.fffffep-1f},
-	});
-	check_exact(multiply, {
-			{1.5f, -2.5f, -3.75f},
-			{0x1.001p0f, 0x1.001p0f, 0x1.002p0f},
-			{0x1.000002p0f, 1.5f, 0x1.800004p0f},
-	});
-	check_exact(divide, {
-			{-7.5f, 2.5f, -3.f},
-			{1.f, 3.f, 0x1.555556p-2f},
-			{2.f, 3.f, 0x1.555556p-1f},
-	});
+	check_exact(add,
+			{
+					{1.5f, 2.25f, 3.75f},
+					{0x1p24f, 1.f, 0x1p24f},
+					{0x1p24f, 3.f, 0x1.000004p24f},
+					{1.f, 0x1p-24f, 1.f},
+					{1.f, 0x1.000002p-24f, 0x1.000002p0f},
+					{0x1.000002p0f, 0x1p-24f, 0x1.000004p0f},
+					{-0x1p24f, -1.f, -0x1p24f},
+			});
+	check_exact(subtract,
+			{
+					{1.5f, 2.25f, -0.75f},
+					{1.f, 0x1p-25f, 1.f},
+					{1.f, 0x1p-24f, 0x1.fffffep-1f},
+			});
+	check_exact(multiply,
+			{
+					{1.5f, -2.5f, -3.75f},
+					{0x1.001p0f, 0x1.001p0f, 0x1.002p0f},
+					{0x1.000002p0f, 1.5f, 0x1.800004p0f},
+			});
+	check_exact(divide,
+			{
+					{-7.5f, 2.5f, -3.f},
+					{1.f, 3.f, 0x1.555556p-2f},
+					{2.f, 3.f, 0x1.555556p-1f},
+			});
 }
 
 TEST_CASE("Arithmetic handles zeros and infinities like IEEE 754") {
-	check_exact(add, {
-			{0.f, -0.f, 0.f},
-			{-0.f, 0.f, 0.f},
-			{-0.f, -0.f, -0.f},
-			{1.f, -1.f, 0.f},
-			{infinity, -1.f, infinity},
-	});
-	check_exact(subtract, {
-			{0.f, 0.f, 0.f},
-			{-0.f, 0.f, -0.f},
-			{1.f, infinity, -infinity},
-	});
-	check_exact(multiply, {
-			{0.f, -1.f, -0.f},
-			{-0.f, -1.f, 0.f},
-			{infinity, -2.f, -infinity},
-	});
-	check_exact(divide, {
-			{1.f, 0.f, infinity},
-			{1.f, -0.f, -infinity},
-			{-1.f, infinity, -0.f},
-			{0.f, -3.f, -0.f},
-	});
+	check_exact(add,
+			{
+					{0.f, -0.f, 0.f},
+					{-0.f, 0.f, 0.f},
+					{-0.f, -0.f, -0.f},
+					{1.f, -1.f, 0.f},
+					{infinity, -1.f, infinity},
+			});
+	check_exact(subtract,
+			{
+					{0.f, 0.f, 0.f},
+					{-0.f, 0.f, -0.f},
+					{1.f, infinity, -infinity},
+			});
+	check_exact(multiply,
+			{
+					{0.f, -1.f, -0.f},
+					{-0.f, -1.f, 0.f},
+					{infinity, -2.f, -infinity},
+			});
+	check_exact(divide,
+			{
+					{1.f, 0.f, infinity},
+					{1.f, -0.f, -infinity},
+					{-1.f, infinity, -0.f},
+					{0.f, -3.f, -0.f},
+			});
 
 	check_nan(add, {{infinity, -infinity}, {quiet_nan, 1.f}, {1.f, quiet_nan}});
 	check_nan(subtract, {{infinity, infinity}, {quiet_nan, quiet_nan}, {1.f, quiet_nan}});
@@ -94,37 +102,42 @@ TEST_CASE("Arithmetic handles zeros and infinities like IEEE 754") {
 }
 
 TEST_CASE("Arithmetic overflows to infinity") {
-	check_exact(add, {
-			{max_finite, max_finite, infinity},
-			{-max_finite, -max_finite, -infinity},
-			{max_finite, 0x1p103f, infinity},
-			{max_finite, 0x1.fffffep102f, max_finite},
-	});
+	check_exact(add,
+			{
+					{max_finite, max_finite, infinity},
+					{-max_finite, -max_finite, -infinity},
+					{max_finite, 0x1p103f, infinity},
+					{max_finite, 0x1.fffffep102f, max_finite},
+			});
 	check_exact(subtract, {{-max_finite, max_finite, -infinity}});
 	check_exact(multiply, {{max_finite, 2.f, infinity}, {0x1p64f, -0x1p64f, -infinity}});
 	check_exact(divide, {{max_finite, 0.5f, infinity}});
 }
 
 TEST_CASE("Arithmetic keeps subnormals") {
-	check_exact(add, {
-			{min_subnormal, min_subnormal, 2_bits},
-			{max_subnormal, min_subnormal, min_normal},
-	});
-	check_exact(subtract, {
-			{min_normal, min_subnormal, max_subnormal},
-			{min_subnormal, 2_bits, -min_subnormal},
-	});
-	check_exact(multiply, {
-			{min_normal, 0.5f, 0x0040'0000_bits},
-			{min_subnormal, 0x1p23f, min_normal},
-			{min_subnormal, 0.5f, 0.f},
-			{3_bits, 0.5f, 2_bits},
-			{-min_subnormal, 0.25f, -0.f},
-	});
-	check_exact(divide, {
-			{min_normal, 0x1p23f, min_subnormal},
-			{min_subnormal, min_subnormal, 1.f},
-	});
+	check_exact(add,
+			{
+					{min_subnormal, min_subnormal, 2_bits},
+					{max_subnormal, min_subnormal, min_normal},
+			});
+	check_exact(subtract,
+			{
+					{min_normal, min_subnormal, max_subnormal},
+					{min_subnormal, 2_bits, -min_subnormal},
+			});
+	check_exact(multiply,
+			{
+					{min_normal, 0.5f, 0x0040'0000_bits},
+					{min_subnormal, 0x1p23f, min_normal},
+					{min_subnormal, 0.5f, 0.f},
+					{3_bits, 0.5f, 2_bits},
+					{-min_subnormal, 0.25f, -0.f},
+			});
+	check_exact(divide,
+			{
+					{min_normal, 0x1p23f, min_subnormal},
+					{min_subnormal, min_subnormal, 1.f},
+			});
 }
 
 TEST_CASE("The compiler does not merge or reorder operations") {
