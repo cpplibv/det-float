@@ -11,12 +11,6 @@ Contributors: Sherry Ignatchenko, Serhii Iliukhin, Bobula Dalma
 #include <limits>
 #include <numbers>
 
-#ifdef __GNUC__
-#	define predict_false(x) __builtin_expect(x, 0)
-#else
-#	define predict_false(x) (x)
-#endif
-
 namespace sixit::dmath::mathf {
 constexpr double PI2 = std::numbers::pi / 2;
 

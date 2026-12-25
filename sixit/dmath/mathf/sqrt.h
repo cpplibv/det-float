@@ -41,7 +41,7 @@ constexpr fp _sqrt(fp x) {
 	};
 
 	ix = fp_traits<fp>::bit_cast_to_ieee_uint32(x);
-	if (predict_false(ix - 0x00800000 >= 0x7f800000 - 0x00800000)) {
+	if (ix - 0x00800000 >= 0x7f800000 - 0x00800000) [[unlikely]] {
 		/* x < 0x1p-126 or inf or nan.  */
 		if (ix * 2 == 0)
 			return x;
@@ -97,7 +97,9 @@ constexpr fp _sqrt(fp x) {
 	s |= ey;
 	y = fp_traits<fp>::bit_cast_from_ieee_uint32(s);
 	/* handle rounding and inexact exception. */
-	uint32_t tiny = predict_false(d2 == 0) ? 0 : 0x01000000;
+	uint32_t tiny = 0x01000000;
+	if (d2 == 0) [[unlikely]]
+		tiny = 0;
 	tiny |= (d1 ^ d2) & 0x80000000;
 	t = fp_traits<fp>::bit_cast_from_ieee_uint32(tiny);
 	return y + t;

@@ -63,7 +63,7 @@ constexpr fp _exp(fp x) {
 	double z, kd;
 
 	abstop = top12(x) & 0x7ff;
-	if (predict_false(abstop >= top12(fp(88.0f)))) {
+	if (abstop >= top12(fp(88.0f))) [[unlikely]] {
 		/* |x| >= 88 or x is nan.  */
 		if (fp_traits<fp>::bit_cast_to_ieee_uint32(x) ==
 				fp_traits<fp>::bit_cast_to_ieee_uint32(/*-INFINITY*/ -std::numeric_limits<float>::infinity()))

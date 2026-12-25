@@ -63,10 +63,10 @@ constexpr int __rem_pio2f(fp x, fp* y /*must_be_double*/) {
 		*y = *y - fn * __rem_pio2f_data<fp>::pio2_1 - fn * __rem_pio2f_data<fp>::pio2_1t;
 		/* Matters with directed rounding. */
 		// TODO: musl changes fn by one here, and reduces x again with it
-		if (predict_false(*y < -__rem_pio2f_data<fp>::pio4)) {
+		if (*y < -__rem_pio2f_data<fp>::pio4) [[unlikely]] {
 			n--;
 			*y = *y + __rem_pio2f_data<fp>::pio2_1 + __rem_pio2f_data<fp>::pio2_1t;
-		} else if (predict_false(*y > __rem_pio2f_data<fp>::pio4)) {
+		} else if (*y > __rem_pio2f_data<fp>::pio4) [[unlikely]] {
 			n++;
 			*y = *y - __rem_pio2f_data<fp>::pio2_1 - __rem_pio2f_data<fp>::pio2_1t;
 		}

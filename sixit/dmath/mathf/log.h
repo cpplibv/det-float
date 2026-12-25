@@ -53,9 +53,9 @@ constexpr fp _log(fp x) {
 
 	ix = fp_traits<fp>::bit_cast_to_ieee_uint32(x);
 	/* Fix sign of zero with downward rounding when x==1.  */
-	if (predict_false(ix == 0x3f800000))
+	if (ix == 0x3f800000) [[unlikely]]
 		return 0;
-	if (predict_false(ix - 0x00800000 >= 0x7f800000 - 0x00800000)) {
+	if (ix - 0x00800000 >= 0x7f800000 - 0x00800000) [[unlikely]] {
 		/* x < 0x1p-126 or inf or nan.  */
 		if (ix * 2 == 0)
 			return __math_divzerof<fp>(1);
