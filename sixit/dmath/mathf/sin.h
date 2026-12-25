@@ -36,7 +36,7 @@ constexpr fp _sin(fp x) {
 	uint32_t ix;
 	int n, sign;
 
-	ix = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(x);
+	ix = fp_traits<fp>::bit_cast_to_ieee_uint32(x);
 	sign = ix >> 31;
 	ix &= 0x7fffffff;
 
@@ -81,7 +81,7 @@ constexpr fp _sin(fp x) {
 
 template <typename fp>
 constexpr auto sin(fp x) {
-	return _sin(sixit::dmath::fp_traits<fp>::to_fallback(x));
+	return _sin(fp_traits<fp>::to_fallback(x));
 }
 } // namespace sixit::dmath::mathf
 

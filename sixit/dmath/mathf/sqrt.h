@@ -40,7 +40,7 @@ constexpr fp _sqrt(fp x) {
 		return uint32_t(((uint64_t)a * b) >> 32);
 	};
 
-	ix = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(x);
+	ix = fp_traits<fp>::bit_cast_to_ieee_uint32(x);
 	if (predict_false(ix - 0x00800000 >= 0x7f800000 - 0x00800000)) {
 		/* x < 0x1p-126 or inf or nan.  */
 		if (ix * 2 == 0)
@@ -50,7 +50,7 @@ constexpr fp _sqrt(fp x) {
 		if (ix > 0x7f800000)
 			return (x - x) / (x - x);
 		/* x is subnormal, normalize it.  */
-		ix = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(x * fp(0x1p23f));
+		ix = fp_traits<fp>::bit_cast_to_ieee_uint32(x * fp(0x1p23f));
 		ix -= 23 << 23;
 	}
 
@@ -95,11 +95,11 @@ constexpr fp _sqrt(fp x) {
 	s += d1 >> 31;
 	s &= 0x007fffff;
 	s |= ey;
-	y = sixit::dmath::fp_traits<fp>::bit_cast_from_ieee_uint32(s);
+	y = fp_traits<fp>::bit_cast_from_ieee_uint32(s);
 	/* handle rounding and inexact exception. */
 	uint32_t tiny = predict_false(d2 == 0) ? 0 : 0x01000000;
 	tiny |= (d1 ^ d2) & 0x80000000;
-	t = sixit::dmath::fp_traits<fp>::bit_cast_from_ieee_uint32(tiny);
+	t = fp_traits<fp>::bit_cast_from_ieee_uint32(tiny);
 	y = eval_as_fp(y + t);
 
 	return y;
@@ -107,7 +107,7 @@ constexpr fp _sqrt(fp x) {
 
 template <typename fp>
 constexpr auto sqrt(fp x) {
-	return _sqrt(sixit::dmath::fp_traits<fp>::to_fallback(x));
+	return _sqrt(fp_traits<fp>::to_fallback(x));
 }
 } // namespace sixit::dmath::mathf
 

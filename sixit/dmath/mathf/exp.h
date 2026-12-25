@@ -63,14 +63,14 @@ constexpr fp _exp(fp x) {
 	uint64_t ki, t;
 	fp r, r2, y, s; // must_be_double
 
-	double xd = std::bit_cast<float>(sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(x));
+	double xd = std::bit_cast<float>(fp_traits<fp>::bit_cast_to_ieee_uint32(x));
 	double z, kd;
 
 	abstop = top12(x) & 0x7ff;
 	if (predict_false(abstop >= top12(fp(88.0f)))) {
 		/* |x| >= 88 or x is nan.  */
-		if (sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(x) ==
-				sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(/*-INFINITY*/ -std::numeric_limits<float>::infinity()))
+		if (fp_traits<fp>::bit_cast_to_ieee_uint32(x) ==
+				fp_traits<fp>::bit_cast_to_ieee_uint32(/*-INFINITY*/ -std::numeric_limits<float>::infinity()))
 			return 0.0f;
 		if (abstop >= top12(fp(std::numeric_limits<float>::infinity())))
 			return x + x;
@@ -87,14 +87,14 @@ constexpr fp _exp(fp x) {
 	   ideally ties-to-even rule is used, otherwise the magnitude of r
 	   can be bigger which gives larger approximation error.  */
 	kd = eval_as_double(z + exp_data<fp>::shift);
-	ki = sixit::dmath::mathf::asuint64(kd);
+	ki = asuint64(kd);
 	kd -= exp_data<fp>::shift;
 	r = fp(float(z - kd));
 
 	/* exp(x) = 2^(k/N) * 2^(r/N) ~= s * (C0*r^3 + C1*r^2 + C2*r + 1) */
 	t = exp_data<fp>::tab[ki % N];
 	t += ki << (52 - EXP2F_TABLE_BITS);
-	s = fp(float(sixit::dmath::mathf::asdouble<fp>(t)));
+	s = fp(float(asdouble<fp>(t)));
 	fp z1 = exp_data<fp>::poly_scaled[0] * r + exp_data<fp>::poly_scaled[1];
 	r2 = r * r;
 	y = exp_data<fp>::poly_scaled[2] * r + fp(1.f);
@@ -105,7 +105,7 @@ constexpr fp _exp(fp x) {
 
 template <typename fp>
 constexpr auto exp(fp x) {
-	return _exp(sixit::dmath::fp_traits<fp>::to_fallback(x));
+	return _exp(fp_traits<fp>::to_fallback(x));
 }
 } // namespace sixit::dmath::mathf
 

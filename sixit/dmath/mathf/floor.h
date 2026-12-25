@@ -12,26 +12,26 @@ Contributors: Sherry Ignatchenko, Serhii Iliukhin, Bobula Dalma
 namespace sixit::dmath::mathf {
 template <typename fp>
 constexpr fp _floor(fp val) {
-	int e = sixit::dmath::fp_traits<fp>::get_exp(val);
-	uint32_t vali = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(val);
+	int e = fp_traits<fp>::get_exp(val);
+	uint32_t vali = fp_traits<fp>::bit_cast_to_ieee_uint32(val);
 	uint32_t m;
 
-	if (e >= sixit::dmath::fp_traits<fp>::significant_bit_count)
+	if (e >= fp_traits<fp>::significant_bit_count)
 		return val;
 	if (e >= 0) {
-		m = sixit::dmath::fp_traits<fp>::significand_mask >> e;
+		m = fp_traits<fp>::significand_mask >> e;
 		if ((vali & m) == 0)
 			return val;
-		vali = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(val);
-		if (sixit::dmath::fp_traits<fp>::get_sign(val))
+		vali = fp_traits<fp>::bit_cast_to_ieee_uint32(val);
+		if (fp_traits<fp>::get_sign(val))
 			vali += m;
 		vali &= ~m;
-		val = sixit::dmath::fp_traits<fp>::bit_cast_from_ieee_uint32(vali);
+		val = fp_traits<fp>::bit_cast_from_ieee_uint32(vali);
 	} else {
-		vali = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(val);
-		if (!sixit::dmath::fp_traits<fp>::get_sign(val))
-			val = sixit::dmath::fp_traits<fp>::bit_cast_from_ieee_uint32(0);
-		else if (!sixit::dmath::fp_traits<fp>::equal_to_zero(val))
+		vali = fp_traits<fp>::bit_cast_to_ieee_uint32(val);
+		if (!fp_traits<fp>::get_sign(val))
+			val = fp_traits<fp>::bit_cast_from_ieee_uint32(0);
+		else if (!fp_traits<fp>::equal_to_zero(val))
 			val = fp(-1.f);
 	}
 	return val;
@@ -39,7 +39,7 @@ constexpr fp _floor(fp val) {
 
 template <typename fp>
 constexpr auto floor(fp val) {
-	return _floor(sixit::dmath::fp_traits<fp>::to_fallback(val));
+	return _floor(fp_traits<fp>::to_fallback(val));
 }
 } // namespace sixit::dmath::mathf
 

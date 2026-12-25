@@ -323,16 +323,16 @@ int __rem_pio2_large(fp* x /*must_be_double*/, fp* y /*must_be_double*/, int e0,
 	while (true) {
 		/* distill q[] into iq[] reversingly */
 		for (i = 0, j = jz, z = q[jz]; j > 0; i++, j--) {
-			fw = /*(double) must_be_double*/ float(sixit::dmath::fp_traits<fp>::fp2int64(fp(0x1p-24) * z));
-			iq[i] = int32_t(sixit::dmath::fp_traits<fp>::fp2int64(z - fp(0x1p24) * fw));
+			fw = /*(double) must_be_double*/ float(fp_traits<fp>::fp2int64(fp(0x1p-24) * z));
+			iq[i] = int32_t(fp_traits<fp>::fp2int64(z - fp(0x1p24) * fw));
 			z = q[j - 1] + fw;
 		}
 
 		/* compute n */
-		assert(sixit::dmath::fp_traits<fp>::set_exp(z,
-				sixit::dmath::fp_traits<fp>::get_exp(z) + q0));
+		assert(fp_traits<fp>::set_exp(z,
+				fp_traits<fp>::get_exp(z) + q0));
 		z = z - (fp(8.f) * floor(z * fp(0.125))); /* trim off integer >= 8 */
-		n = int32_t(sixit::dmath::fp_traits<fp>::fp2int64(z));
+		n = int32_t(fp_traits<fp>::fp2int64(z));
 		z = z - (/*(double) must_be_double*/ fp(float(n)));
 		ih = 0;
 		if (q0 > 0) { /* need iq[jz-1] to determine n */
@@ -406,16 +406,16 @@ int __rem_pio2_large(fp* x /*must_be_double*/, fp* y /*must_be_double*/, int e0,
 			q0 -= 24;
 		}
 	} else { /* break z into 24-bit if necessary */
-		assert(sixit::dmath::fp_traits<fp>::set_exp(z,
-				sixit::dmath::fp_traits<fp>::get_exp(z) - q0));
+		assert(fp_traits<fp>::set_exp(z,
+				fp_traits<fp>::get_exp(z) - q0));
 		if (z >= fp(0x1p24)) {
-			fw = /*(double) must_be_double*/ float(sixit::dmath::fp_traits<fp>::fp2int64(fp(0x1p-24) * z));
-			iq[jz] = int32_t(sixit::dmath::fp_traits<fp>::fp2int64(z - fp(0x1p24) * fw));
+			fw = /*(double) must_be_double*/ float(fp_traits<fp>::fp2int64(fp(0x1p-24) * z));
+			iq[jz] = int32_t(fp_traits<fp>::fp2int64(z - fp(0x1p24) * fw));
 			jz += 1;
 			q0 += 24;
-			iq[jz] = int32_t(sixit::dmath::fp_traits<fp>::fp2int64(fw));
+			iq[jz] = int32_t(fp_traits<fp>::fp2int64(fw));
 		} else
-			iq[jz] = int32_t(sixit::dmath::fp_traits<fp>::fp2int64(z));
+			iq[jz] = int32_t(fp_traits<fp>::fp2int64(z));
 	}
 
 	/* convert integer "bit" chunk to floating-point value */

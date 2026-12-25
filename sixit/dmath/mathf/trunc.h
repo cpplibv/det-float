@@ -12,8 +12,8 @@ Contributors: Sherry Ignatchenko, Serhii Iliukhin, Bobula Dalma
 namespace sixit::dmath::mathf {
 template <typename fp>
 constexpr fp _trunc(fp val) {
-	int e = sixit::dmath::fp_traits<fp>::get_exp(val) + 9;
-	uint32_t vali = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(val);
+	int e = fp_traits<fp>::get_exp(val) + 9;
+	uint32_t vali = fp_traits<fp>::bit_cast_to_ieee_uint32(val);
 	uint32_t m;
 
 	if (e >= 23 + 9)
@@ -23,14 +23,14 @@ constexpr fp _trunc(fp val) {
 	m = 0xffffffff >> e;
 	if ((vali & m) == 0)
 		return val;
-	vali = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(val);
+	vali = fp_traits<fp>::bit_cast_to_ieee_uint32(val);
 	vali &= ~m;
-	return sixit::dmath::fp_traits<fp>::bit_cast_from_ieee_uint32(vali);
+	return fp_traits<fp>::bit_cast_from_ieee_uint32(vali);
 }
 
 template <typename fp>
 constexpr auto trunc(fp val) {
-	return _trunc(sixit::dmath::fp_traits<fp>::to_fallback(val));
+	return _trunc(fp_traits<fp>::to_fallback(val));
 }
 } // namespace sixit::dmath::mathf
 

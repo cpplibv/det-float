@@ -40,7 +40,7 @@ struct __acos_data {
 template <typename fp>
 constexpr fp _acos(fp x) {
 	fp z, w, s, c, df;
-	uint32_t hx = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(x);
+	uint32_t hx = fp_traits<fp>::bit_cast_to_ieee_uint32(x);
 	uint32_t ix;
 
 	ix = hx & 0x7fffffff;
@@ -69,8 +69,8 @@ constexpr fp _acos(fp x) {
 	/* x > 0.5 */
 	z = (fp(1.f) - x) * fp(0.5f);
 	s = sqrt(z);
-	hx = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(s);
-	df = sixit::dmath::fp_traits<fp>::bit_cast_from_ieee_uint32(hx & 0xfffff000);
+	hx = fp_traits<fp>::bit_cast_to_ieee_uint32(s);
+	df = fp_traits<fp>::bit_cast_from_ieee_uint32(hx & 0xfffff000);
 	c = (z - df * df) / (s + df);
 	w = __acos_data<fp>::R(z) * s + c;
 	return fp(2.f) * (df + w);
@@ -78,7 +78,7 @@ constexpr fp _acos(fp x) {
 
 template <typename fp>
 constexpr auto acos(fp x) {
-	return _acos(sixit::dmath::fp_traits<fp>::to_fallback(x));
+	return _acos(fp_traits<fp>::to_fallback(x));
 }
 } // namespace sixit::dmath::mathf
 

@@ -52,11 +52,11 @@ constexpr fp _atan(fp x) {
 	uint32_t ix, sign;
 	int id;
 
-	ix = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(x);
+	ix = fp_traits<fp>::bit_cast_to_ieee_uint32(x);
 	sign = ix >> 31;
 	ix &= 0x7fffffff;
 	if (ix >= 0x4c800000) { /* if |x| >= 2**26 */
-		if (sixit::dmath::fp_traits<fp>::isnan(x))
+		if (fp_traits<fp>::isnan(x))
 			return x;
 		z = __atan_data<fp>::atanhi[3] + fp(0x1p-120f);
 		return sign ? -z : z;
@@ -101,7 +101,7 @@ constexpr fp _atan(fp x) {
 
 template <typename fp>
 constexpr auto atan(fp x) {
-	return _atan(sixit::dmath::fp_traits<fp>::to_fallback(x));
+	return _atan(fp_traits<fp>::to_fallback(x));
 }
 } // namespace sixit::dmath::mathf
 

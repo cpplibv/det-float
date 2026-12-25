@@ -30,7 +30,7 @@ constexpr fp eval_as_fp(fp x) {
 
 template <typename fp>
 constexpr uint32_t top12(fp x) {
-	return sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(x) >> 20;
+	return fp_traits<fp>::bit_cast_to_ieee_uint32(x) >> 20;
 }
 
 constexpr float fp_barrierf(float x) {

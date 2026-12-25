@@ -36,7 +36,7 @@ constexpr fp _cos(fp x) {
 	uint32_t ix;
 	unsigned n, sign;
 
-	ix = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(x);
+	ix = fp_traits<fp>::bit_cast_to_ieee_uint32(x);
 	sign = ix >> 31;
 	ix &= 0x7fffffff;
 
@@ -79,7 +79,7 @@ constexpr fp _cos(fp x) {
 
 template <typename fp>
 constexpr auto cos(fp x) {
-	return _cos(sixit::dmath::fp_traits<fp>::to_fallback(x));
+	return _cos(fp_traits<fp>::to_fallback(x));
 }
 } // namespace sixit::dmath::mathf
 

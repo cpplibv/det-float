@@ -11,7 +11,7 @@ Contributors: Sherry Ignatchenko, Serhii Iliukhin, Bobula Dalma
 namespace sixit::dmath::mathf {
 template <typename fp>
 constexpr fp abs(fp val) {
-	return sixit::dmath::fp_traits<fp>::get_sign(val) ? -val : val;
+	return fp_traits<fp>::get_sign(val) ? -val : val;
 }
 } // namespace sixit::dmath::mathf
 

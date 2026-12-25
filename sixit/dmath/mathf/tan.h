@@ -36,7 +36,7 @@ constexpr fp _tan(fp x) {
 	uint32_t ix;
 	unsigned n, sign;
 
-	ix = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(x);
+	ix = fp_traits<fp>::bit_cast_to_ieee_uint32(x);
 	sign = ix >> 31;
 	ix &= 0x7fffffff;
 
@@ -69,7 +69,7 @@ constexpr fp _tan(fp x) {
 
 template <typename fp>
 constexpr auto tan(fp x) {
-	return _tan(sixit::dmath::fp_traits<fp>::to_fallback(x));
+	return _tan(fp_traits<fp>::to_fallback(x));
 }
 } // namespace sixit::dmath::mathf
 

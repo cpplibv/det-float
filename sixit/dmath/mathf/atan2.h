@@ -32,11 +32,11 @@ constexpr fp _atan2(fp y, fp x) {
 	fp z;
 	uint32_t m, ix, iy;
 
-	if (sixit::dmath::fp_traits<fp>::isnan(x) ||
-			sixit::dmath::fp_traits<fp>::isnan(y))
+	if (fp_traits<fp>::isnan(x) ||
+			fp_traits<fp>::isnan(y))
 		return x + y;
-	ix = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(x);
-	iy = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(y);
+	ix = fp_traits<fp>::bit_cast_to_ieee_uint32(x);
+	iy = fp_traits<fp>::bit_cast_to_ieee_uint32(y);
 	if (ix == 0x3f800000) /* x=1.0 */
 		return atan(y);
 
@@ -93,7 +93,7 @@ constexpr fp _atan2(fp y, fp x) {
 
 template <typename fp>
 constexpr auto atan2(fp y, fp x) {
-	return _atan2(sixit::dmath::fp_traits<fp>::to_fallback(y), sixit::dmath::fp_traits<fp>::to_fallback(x));
+	return _atan2(fp_traits<fp>::to_fallback(y), fp_traits<fp>::to_fallback(x));
 }
 } // namespace sixit::dmath::mathf
 

@@ -42,7 +42,7 @@ template <typename fp>
 constexpr fp _asin(fp x) {
 	fp s; // must_be_double
 
-	uint32_t hx = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(x);
+	uint32_t hx = fp_traits<fp>::bit_cast_to_ieee_uint32(x);
 	uint32_t ix = hx & 0x7fffffff;
 	/* |x| >= 1 */
 	if (ix >= 0x3f800000) {
@@ -68,7 +68,7 @@ constexpr fp _asin(fp x) {
 
 template <typename fp>
 constexpr auto asin(fp x) {
-	return _asin(sixit::dmath::fp_traits<fp>::to_fallback(x));
+	return _asin(fp_traits<fp>::to_fallback(x));
 }
 } // namespace sixit::dmath::mathf
 

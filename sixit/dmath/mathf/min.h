@@ -12,12 +12,12 @@ Contributors: Sherry Ignatchenko, Serhii Iliukhin, Bobula Dalma
 namespace sixit::dmath::mathf {
 template <typename fp>
 constexpr fp min(fp a, fp b) {
-	if (sixit::dmath::fp_traits<fp>::isnan(a))
+	if (fp_traits<fp>::isnan(a))
 		return b;
-	if (sixit::dmath::fp_traits<fp>::isnan(b))
+	if (fp_traits<fp>::isnan(b))
 		return a;
-	if (sixit::dmath::fp_traits<fp>::get_sign(a) != sixit::dmath::fp_traits<fp>::get_sign(b))
-		return sixit::dmath::fp_traits<fp>::get_sign(a) ? a : b;
+	if (fp_traits<fp>::get_sign(a) != fp_traits<fp>::get_sign(b))
+		return fp_traits<fp>::get_sign(a) ? a : b;
 	return a < b ? a : b;
 }
 } // namespace sixit::dmath::mathf

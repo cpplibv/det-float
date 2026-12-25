@@ -30,65 +30,65 @@ namespace sixit::dmath {
  * @brief SIMD-based deterministic float implementation
  */
 class ieee_float_inline_asm {
-	sixit::cpual::asm_float_t data = {};
+	cpual::asm_float_t data = {};
 
 	/// The raw CPU type. When it is float, the public constructor covers it
 	template <typename SimdFloat>
-		requires(std::is_same_v<SimdFloat, sixit::cpual::asm_float_t> && !std::is_same_v<SimdFloat, float>)
+		requires(std::is_same_v<SimdFloat, cpual::asm_float_t> && !std::is_same_v<SimdFloat, float>)
 	constexpr ieee_float_inline_asm(SimdFloat xmm) : data(xmm) {
 	}
 
 public:
 	constexpr float to_float() const {
-		return sixit::cpual::ieee_asm_to_float(data);
+		return cpual::ieee_asm_to_float(data);
 	}
 
 	constexpr ieee_float_inline_asm() noexcept = default;
 
-	constexpr ieee_float_inline_asm(float f) : data(sixit::cpual::ieee_asm_from_float(f)) {}
+	constexpr ieee_float_inline_asm(float f) : data(cpual::ieee_asm_from_float(f)) {}
 
 	constexpr ieee_float_inline_asm operator+(ieee_float_inline_asm other) const {
-		return sixit::cpual::ieee_add_float(data, other.data);
+		return cpual::ieee_add_float(data, other.data);
 	}
 
 	constexpr ieee_float_inline_asm operator-(ieee_float_inline_asm other) const {
-		return sixit::cpual::ieee_subtract_float(data, other.data);
+		return cpual::ieee_subtract_float(data, other.data);
 	}
 
 	constexpr ieee_float_inline_asm operator*(ieee_float_inline_asm other) const {
-		return sixit::cpual::ieee_multiply_float(data, other.data);
+		return cpual::ieee_multiply_float(data, other.data);
 	}
 
 	constexpr ieee_float_inline_asm operator/(ieee_float_inline_asm other) const {
-		return sixit::cpual::ieee_divide_float(data, other.data);
+		return cpual::ieee_divide_float(data, other.data);
 	}
 
 	constexpr ieee_float_inline_asm& operator+=(ieee_float_inline_asm other) {
-		return *this = sixit::cpual::ieee_add_float(data, other.data);
+		return *this = cpual::ieee_add_float(data, other.data);
 	}
 
 	constexpr ieee_float_inline_asm& operator-=(ieee_float_inline_asm other) {
-		return *this = sixit::cpual::ieee_subtract_float(data, other.data);
+		return *this = cpual::ieee_subtract_float(data, other.data);
 	}
 
 	constexpr ieee_float_inline_asm& operator*=(ieee_float_inline_asm other) {
-		return *this = sixit::cpual::ieee_multiply_float(data, other.data);
+		return *this = cpual::ieee_multiply_float(data, other.data);
 	}
 
 	constexpr ieee_float_inline_asm& operator/=(ieee_float_inline_asm other) {
-		return *this = sixit::cpual::ieee_divide_float(data, other.data);
+		return *this = cpual::ieee_divide_float(data, other.data);
 	}
 
 	constexpr bool operator<(ieee_float_inline_asm other) const {
-		return sixit::cpual::ieee_cmp_lt_float(data, other.data);
+		return cpual::ieee_cmp_lt_float(data, other.data);
 	}
 
 	constexpr bool operator<=(ieee_float_inline_asm other) const {
-		return sixit::cpual::ieee_cmp_le_float(data, other.data);
+		return cpual::ieee_cmp_le_float(data, other.data);
 	}
 
 	constexpr bool operator==(ieee_float_inline_asm other) const {
-		return sixit::cpual::ieee_cmp_eq_float(data, other.data);
+		return cpual::ieee_cmp_eq_float(data, other.data);
 	}
 
 	constexpr bool operator>(ieee_float_inline_asm other) const {
@@ -100,7 +100,7 @@ public:
 	}
 
 	constexpr ieee_float_inline_asm operator-() const {
-		return ieee_float_inline_asm(sixit::cpual::ieee_neg_float(data));
+		return ieee_float_inline_asm(cpual::ieee_neg_float(data));
 	}
 
 private:
@@ -118,7 +118,7 @@ private:
 		}
 	};
 
-	friend struct sixit::rw::member_type_alias<sixit::dmath::ieee_float_inline_asm>;
+	friend struct rw::member_type_alias<ieee_float_inline_asm>;
 };
 
 template <>

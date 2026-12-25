@@ -11,16 +11,16 @@ Contributors: Sherry Ignatchenko, Serhii Iliukhin, Bobula Dalma
 namespace sixit::dmath::mathf {
 template <typename fp>
 constexpr fp _fmod(fp val, fp max) {
-	int eval = sixit::dmath::fp_traits<fp>::get_exp(val) + 0x7f;
-	int emax = sixit::dmath::fp_traits<fp>::get_exp(max) + 0x7f;
-	uint32_t sval = sixit::dmath::fp_traits<fp>::get_sign(val);
+	int eval = fp_traits<fp>::get_exp(val) + 0x7f;
+	int emax = fp_traits<fp>::get_exp(max) + 0x7f;
+	uint32_t sval = fp_traits<fp>::get_sign(val);
 	uint32_t i;
-	uint32_t vali = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(val);
-	uint32_t maxi = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(max);
+	uint32_t vali = fp_traits<fp>::bit_cast_to_ieee_uint32(val);
+	uint32_t maxi = fp_traits<fp>::bit_cast_to_ieee_uint32(max);
 
-	if (sixit::dmath::fp_traits<fp>::equal_to_zero(max) ||
-			sixit::dmath::fp_traits<fp>::isnan(max) ||
-			sixit::dmath::fp_traits<fp>::isinf(val))
+	if (fp_traits<fp>::equal_to_zero(max) ||
+			fp_traits<fp>::isnan(max) ||
+			fp_traits<fp>::isinf(val))
 		return (val * max) / (val * max);
 	if (vali << 1 <= maxi << 1) {
 		if (vali << 1 == maxi << 1)
@@ -72,13 +72,13 @@ constexpr fp _fmod(fp val, fp max) {
 	} else {
 		vali >>= -eval + 1;
 	}
-	val = sixit::dmath::fp_traits<fp>::bit_cast_from_ieee_uint32(vali);
+	val = fp_traits<fp>::bit_cast_from_ieee_uint32(vali);
 	return sval ? -val : val;
 }
 
 template <typename fp>
 constexpr auto fmod(fp val, fp max) {
-	return _fmod(sixit::dmath::fp_traits<fp>::to_fallback(val), sixit::dmath::fp_traits<fp>::to_fallback(max));
+	return _fmod(fp_traits<fp>::to_fallback(val), fp_traits<fp>::to_fallback(max));
 }
 } // namespace sixit::dmath::mathf
 

@@ -44,7 +44,7 @@ struct __rem_pio2f_data {
 
 template <typename fp>
 constexpr int __rem_pio2f(fp x, fp* y /*must_be_double*/) {
-	uint32_t ui = sixit::dmath::fp_traits<fp>::bit_cast_to_ieee_uint32(x);
+	uint32_t ui = fp_traits<fp>::bit_cast_to_ieee_uint32(x);
 	fp tx[1], ty[1]; // must_be_double
 	fp fn;           // must_be_double
 	uint32_t ix;
@@ -55,12 +55,12 @@ constexpr int __rem_pio2f(fp x, fp* y /*must_be_double*/) {
 	if (ix < 0x4dc90fdb) { /* |x| ~< 2^28*(pi/2), medium size */
 		/* Use a specialized rint() to get fn. */
 		fn = /*(double_t) must_be_doubl*/ x * __rem_pio2f_data<fp>::invpio2 + __rem_pio2f_data<fp>::toint - __rem_pio2f_data<fp>::toint;
-		n = int(sixit::dmath::fp_traits<fp>::fp2int64(fn));
+		n = int(fp_traits<fp>::fp2int64(fn));
 		*y = x - fn * __rem_pio2f_data<fp>::pio2_1 - fn * __rem_pio2f_data<fp>::pio2_1t;
 		// for float conversation
 		///////////////
 		fn = *y * __rem_pio2f_data<fp>::invpio2 + __rem_pio2f_data<fp>::toint - __rem_pio2f_data<fp>::toint;
-		n += int(sixit::dmath::fp_traits<fp>::fp2int64(fn));
+		n += int(fp_traits<fp>::fp2int64(fn));
 		*y = *y - fn * __rem_pio2f_data<fp>::pio2_1 - fn * __rem_pio2f_data<fp>::pio2_1t;
 		///////////////
 		/* Matters with directed rounding. */
@@ -85,7 +85,7 @@ constexpr int __rem_pio2f(fp x, fp* y /*must_be_double*/) {
 	sign = ui >> 31;
 	e0 = (ix >> 23) - (0x7f + 23); /* e0 = ilogb(|x|)-23, positive */
 	ui = ix - (e0 << 23);
-	tx[0] = sixit::dmath::fp_traits<fp>::bit_cast_from_ieee_uint32(ui);
+	tx[0] = fp_traits<fp>::bit_cast_from_ieee_uint32(ui);
 	n = __rem_pio2_large(tx, ty, e0, 1, 0);
 	if (sign) {
 		*y = -ty[0];
