@@ -1,7 +1,7 @@
 /*
 Copyright (C) 2023-2024 Six Impossible Things Before Breakfast Limited.
 This file is licensed under The 3-Clause BSD License, with full text available at the end of the file.
-Contributors: Sherry Ignatchenko, Dmytro Ivanchykhin, Marcos Bracco
+Contributors: Sherry Ignatchenko, Dmytro Ivanchykhin, Marcos Bracco, Bobula Dalma
 */
 
 #ifndef sixit_dmath_numbers_h_included
@@ -168,7 +168,7 @@ The 3-Clause BSD License
 
 Copyright (C) 2023-2024 Six Impossible Things Before Breakfast Limited.
 
-Contributors: Sherry Ignatchenko, Dmytro Ivanchykhin, Marcos Bracco
+Contributors: Sherry Ignatchenko, Dmytro Ivanchykhin, Marcos Bracco, Bobula Dalma
 
 Redistribution and use in source and binary forms, with or without modification,
 are permitted provided that the following conditions are met:

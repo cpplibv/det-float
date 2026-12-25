@@ -1,6 +1,8 @@
 # sixit-dmath
 sixit/dmath is a cross-platform deterministic math lib (as ~~seen on TV~~ presented on CppCon24)
 
+**This repository is a cut-down version of the library, originally forked from [sixitbb/sixit-dmath](https://github.com/sixitbb/sixit-dmath).** Six Impossible Things Before Breakfast Limited published the original. The fork starts at version 0.0.1, commit [`ad5d60c`](https://github.com/sixitbb/sixit-dmath/commit/ad5d60cd0c578cde3b5c67b2a61edcb27021da2f). Bobula Dalma and Császár Mátyás now develop it independently and keep only the parts that they need. This fork is not affiliated with or endorsed by the original authors.
+
 **[Slides from Sherry's talk on CppCon24 on Sep 20](https://github.com/sixitbb/.github/blob/main/profile/FP%20Determinism.pdf)**
 
 ## The Big Idea
@@ -84,3 +86,13 @@ WIP:
 - providing simd_float, allowing for things such as simultaneous calculation of sin(x) for 32 different values of x in parallel.
    + this generalizes into running ANY algorithm (for example, ANY algorithm from sixit/geometry) using SIMD parallelism. 
    + we'll be utilizing whatever-is-found-on-current-CPU (all the way up to AVX-512-FP16) - in the future, with runtime auto-detection at exe level.
+
+## Contributors
+Contributors to this fork:
+- Bobula Dalma
+- Császár Mátyás
+
+The `Contributors:` line in the header of each file names the original authors and the fork contributors who changed that file.
+
+## License
+The [BSD 3-Clause License](LICENSE) of upstream applies to this fork. Keep the copyright notices in `LICENSE` and in the source files when you redistribute the code. Some files in `sixit/dmath/mathf` also carry the notices of Sun Microsystems and Arm Limited.
