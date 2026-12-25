@@ -1,5 +1,7 @@
-# sixit-dmath
-sixit/dmath is a cross-platform deterministic math lib (as ~~seen on TV~~ presented on CppCon24)
+# Det Float
+Det Float is a cross-platform deterministic math lib (as ~~seen on TV~~ presented on CppCon24)
+
+The library has a new name: Det Float, or `det-float` as an identifier. The namespaces, the folders, the CMake names and the repository still have the old name, `sixit-dmath` or `sixit::dmath`. They will change later.
 
 **This repository is a cut-down version of the library, originally forked from [sixitbb/sixit-dmath](https://github.com/sixitbb/sixit-dmath).** Six Impossible Things Before Breakfast Limited published the original. The fork starts at version 0.0.1, commit [`ad5d60c`](https://github.com/sixitbb/sixit-dmath/commit/ad5d60cd0c578cde3b5c67b2a61edcb27021da2f). Bobula Dalma and Császár Mátyás now develop it independently and keep only the parts that they need. This fork is not affiliated with or endorsed by the original authors.
 
@@ -33,16 +35,16 @@ In our speak, "platform" = "CPU+Compiler+OS". `ieee_float_inline_asm` supports x
 
 ## Dependencies, Install and Building
 Dependencies and Install:
-- None. This fork contains the parts of [sixit/core](https://github.com/sixitbb/sixit-core/tree/8cdeee51be6258aadf776189af0a487572fcbb10) that sixit/dmath uses, under `sixit/core`.
+- None. This fork contains the parts of [sixit/core](https://github.com/sixitbb/sixit-core/tree/8cdeee51be6258aadf776189af0a487572fcbb10) that Det Float uses, under `sixit/core`.
 - Do not add a separate sixit/core to the include path. Two versions of the same headers would compete.
 
 Differences from sixit/core `8cdeee5`:
-- `core.h`, `lwa.h` and `guidelines.h` contain only what sixit/dmath uses.
+- `core.h`, `lwa.h` and `guidelines.h` contain only what Det Float uses.
 - `lwa.h` does not include `<format>`, `<print>` or the bundled {fmt}.
 - `lwa.h` and `guidelines.h` include every standard header that they use.
 
 Building:
-sixit/dmath is a HEADER-ONLY LIB, no build is really necessary. It needs C++26. The CMake support needs CMake 3.25 or later, and every method below gives the same target, `sixit::dmath`.
+Det Float is a HEADER-ONLY LIB, no build is really necessary. It needs C++26. The CMake support needs CMake 3.25 or later, and every method below gives the same target, `sixit::dmath`.
 
 CMake must also know the C++26 mode of your compiler. When the configure step does not know `cxx_std_26` for a new compiler, use a newer CMake.
 
@@ -77,8 +79,8 @@ The version must match exactly, because the API is not stable yet. The install i
 ### Options
 | Option | Default | Effect |
 |:---|:---|:---|
-| `SIXIT_DMATH_INSTALL` | `ON` only when sixit-dmath is the top level project | Adds the install rules |
-| `SIXIT_DMATH_BUILD_TESTS` | `ON` only when sixit-dmath is the top level project | Builds the tests |
+| `SIXIT_DMATH_INSTALL` | `ON` only when Det Float is the top level project | Adds the install rules |
+| `SIXIT_DMATH_BUILD_TESTS` | `ON` only when Det Float is the top level project | Builds the tests |
 | `SIXIT_DMATH_BRUTE_FORCE_TESTS` | `OFF` | Adds the brute force determinism tests |
 
 Set `SIXIT_DMATH_INSTALL` to `ON` when your project installs and exports a target that links to `sixit::dmath`.
