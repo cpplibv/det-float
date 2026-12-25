@@ -70,4 +70,4 @@ Contributors to this fork:
 The `Contributors:` line in the header of each file names the original authors and the fork contributors who changed that file.
 
 ## License
-The [BSD 3-Clause License](LICENSE) of upstream applies to this fork. Keep the copyright notices in `LICENSE` and in the source files when you redistribute the code. Some files in `sixit/dmath/mathf` also carry the notices of Sun Microsystems and Arm Limited.
+The [BSD 3-Clause License](LICENSE) of upstream applies to this fork. The math functions are ported from musl, which has the [MIT license](THIRD-PARTY-NOTICES). Keep `LICENSE`, `THIRD-PARTY-NOTICES` and the copyright notices in the source files when you redistribute the code. Some files in `sixit/dmath/mathf` also carry the notices of Sun Microsystems and Arm Limited.
