@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.25...4.5)
 project(sixit-dmath
     VERSION 0.0.1
     DESCRIPTION "Cross-platform deterministic math library"
-    HOMEPAGE_URL "https://github.com/VaderDev/sixit-dmath"
+    HOMEPAGE_URL "https://github.com/cpplibv/det-float"
     LANGUAGES CXX
 )
 
@@ -69,10 +69,9 @@ if(SIXIT_DMATH_INSTALL)
     set(package_dir ${CMAKE_INSTALL_DATADIR}/cmake/sixit-dmath)
     set(version_file ${CMAKE_CURRENT_BINARY_DIR}/sixit-dmathConfigVersion.cmake)
 
-    # The headers get their own include root, because a separate sixit/core has the same file names
     install(TARGETS sixit_dmath
         EXPORT sixit-dmath
-        FILE_SET HEADERS DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/sixit-dmath
+        FILE_SET HEADERS
     )
 
     # The library has no dependencies, so the export file is the whole package config file.
