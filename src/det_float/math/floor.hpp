@@ -4,12 +4,14 @@
 
 #pragma once
 
-#include <det_float/math/detail/utils.hpp>
 #include <det_float/math/signbit.hpp>
+#include <det_float/traits.hpp>
+
+#include <cstdint>
 
 namespace det_float {
 template <typename fp>
-constexpr fp floor(fp val) {
+[[nodiscard]] constexpr fp floor(fp val) noexcept {
 	int e = fp_traits<fp>::get_exp(val);
 	uint32_t vali = val.to_bits();
 	uint32_t m;

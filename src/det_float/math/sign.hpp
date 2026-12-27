@@ -3,12 +3,10 @@
 // Contributors: Sherry Ignatchenko, Serhii Iliukhin, Bobula Dalma
 #pragma once
 
-#include <det_float/math/detail/utils.hpp>
-
 namespace det_float {
 
 template <typename fp>
-constexpr int sign(fp val) {
+[[nodiscard]] constexpr int sign(fp val) noexcept {
 	return (val > fp(0.f)) - (val < fp(0.f));
 }
 } // namespace det_float

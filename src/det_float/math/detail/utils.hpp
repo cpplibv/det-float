@@ -3,8 +3,6 @@
 // Contributors: Sherry Ignatchenko, Serhii Iliukhin, Bobula Dalma
 #pragma once
 
-#include <det_float/traits.hpp>
-
 #include <cstdint>
 #include <limits>
 #include <numbers>
@@ -13,28 +11,28 @@ namespace det_float::detail {
 constexpr double PI2 = std::numbers::pi / 2;
 
 template <typename fp>
-constexpr uint32_t top12(fp x) {
+[[nodiscard]] constexpr uint32_t top12(fp x) noexcept {
 	return x.to_bits() >> 20;
 }
 
 template <typename fp>
-constexpr fp __math_xflowf(uint32_t sign, float y) {
+[[nodiscard]] constexpr fp out_of_range_result(uint32_t sign, float y) noexcept {
 	// TODO: musl multiplies the result by y, which gives infinity or 0
 	return fp(sign ? -y : y);
 }
 
 template <typename fp>
-constexpr fp __math_oflowf(uint32_t sign) {
-	return __math_xflowf<fp>(sign, 0x1p97f);
+[[nodiscard]] constexpr fp overflow_result(uint32_t sign) noexcept {
+	return out_of_range_result<fp>(sign, 0x1p97f);
 }
 
 template <typename fp>
-constexpr fp __math_uflowf(uint32_t sign) {
-	return __math_xflowf<fp>(sign, 0x1p-95f);
+[[nodiscard]] constexpr fp underflow_result(uint32_t sign) noexcept {
+	return out_of_range_result<fp>(sign, 0x1p-95f);
 }
 
 template <typename fp>
-constexpr fp __math_divzerof(uint32_t sign) {
+[[nodiscard]] constexpr fp divide_by_zero_result(uint32_t sign) noexcept {
 	return fp(sign ? -std::numeric_limits<float>::infinity() : std::numeric_limits<float>::infinity());
 }
 } // namespace det_float::detail

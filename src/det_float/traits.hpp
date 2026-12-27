@@ -6,7 +6,8 @@
 
 namespace det_float {
 /// The layout of a float class, for the math functions. Each float class specializes it.
-/// The class also needs from_bits, to_bits and the arithmetic operators
+/// The class also needs from_bits, to_bits, and the arithmetic and comparison operators. They must not throw, because the
+/// math functions are noexcept
 template <typename fp>
 struct fp_traits;
 } // namespace det_float

@@ -25,84 +25,84 @@ class ieee_float_inline_asm {
 	/// The raw CPU type. When it is float, the public constructor covers it
 	template <typename SimdFloat>
 		requires(std::is_same_v<SimdFloat, detail::asm_float_t> && !std::is_same_v<SimdFloat, float>)
-	constexpr ieee_float_inline_asm(SimdFloat xmm) : data(xmm) {
+	constexpr ieee_float_inline_asm(SimdFloat xmm) noexcept : data(xmm) {
 	}
 
 public:
-	constexpr float to_float() const {
+	[[nodiscard]] constexpr float to_float() const noexcept {
 		return detail::ieee_asm_to_float(data);
 	}
 
 	constexpr ieee_float_inline_asm() noexcept = default;
 
-	constexpr ieee_float_inline_asm(float f) : data(detail::ieee_asm_from_float(f)) {}
+	constexpr ieee_float_inline_asm(float f) noexcept : data(detail::ieee_asm_from_float(f)) {}
 
-	static constexpr ieee_float_inline_asm from_bits(uint32_t bits) {
+	[[nodiscard]] static constexpr ieee_float_inline_asm from_bits(uint32_t bits) noexcept {
 		return std::bit_cast<float>(bits);
 	}
 
-	constexpr uint32_t to_bits() const {
+	[[nodiscard]] constexpr uint32_t to_bits() const noexcept {
 		return std::bit_cast<uint32_t>(to_float());
 	}
 
 	/// Truncates toward zero. A value that does not fit gives the nearest limit of T, and NaN gives 0
 	template <std::integral T>
 		requires(!std::same_as<T, bool> && sizeof(T) <= sizeof(int64_t))
-	constexpr explicit operator T() const;
+	[[nodiscard]] constexpr explicit operator T() const noexcept;
 
-	constexpr ieee_float_inline_asm operator+(ieee_float_inline_asm other) const {
+	[[nodiscard]] constexpr ieee_float_inline_asm operator+(ieee_float_inline_asm other) const noexcept {
 		return detail::ieee_add_float(data, other.data);
 	}
 
-	constexpr ieee_float_inline_asm operator-(ieee_float_inline_asm other) const {
+	[[nodiscard]] constexpr ieee_float_inline_asm operator-(ieee_float_inline_asm other) const noexcept {
 		return detail::ieee_subtract_float(data, other.data);
 	}
 
-	constexpr ieee_float_inline_asm operator*(ieee_float_inline_asm other) const {
+	[[nodiscard]] constexpr ieee_float_inline_asm operator*(ieee_float_inline_asm other) const noexcept {
 		return detail::ieee_multiply_float(data, other.data);
 	}
 
-	constexpr ieee_float_inline_asm operator/(ieee_float_inline_asm other) const {
+	[[nodiscard]] constexpr ieee_float_inline_asm operator/(ieee_float_inline_asm other) const noexcept {
 		return detail::ieee_divide_float(data, other.data);
 	}
 
-	constexpr ieee_float_inline_asm& operator+=(ieee_float_inline_asm other) {
+	constexpr ieee_float_inline_asm& operator+=(ieee_float_inline_asm other) noexcept {
 		return *this = detail::ieee_add_float(data, other.data);
 	}
 
-	constexpr ieee_float_inline_asm& operator-=(ieee_float_inline_asm other) {
+	constexpr ieee_float_inline_asm& operator-=(ieee_float_inline_asm other) noexcept {
 		return *this = detail::ieee_subtract_float(data, other.data);
 	}
 
-	constexpr ieee_float_inline_asm& operator*=(ieee_float_inline_asm other) {
+	constexpr ieee_float_inline_asm& operator*=(ieee_float_inline_asm other) noexcept {
 		return *this = detail::ieee_multiply_float(data, other.data);
 	}
 
-	constexpr ieee_float_inline_asm& operator/=(ieee_float_inline_asm other) {
+	constexpr ieee_float_inline_asm& operator/=(ieee_float_inline_asm other) noexcept {
 		return *this = detail::ieee_divide_float(data, other.data);
 	}
 
-	constexpr bool operator<(ieee_float_inline_asm other) const {
+	[[nodiscard]] constexpr bool operator<(ieee_float_inline_asm other) const noexcept {
 		return detail::ieee_cmp_lt_float(data, other.data);
 	}
 
-	constexpr bool operator<=(ieee_float_inline_asm other) const {
+	[[nodiscard]] constexpr bool operator<=(ieee_float_inline_asm other) const noexcept {
 		return detail::ieee_cmp_le_float(data, other.data);
 	}
 
-	constexpr bool operator==(ieee_float_inline_asm other) const {
+	[[nodiscard]] constexpr bool operator==(ieee_float_inline_asm other) const noexcept {
 		return detail::ieee_cmp_eq_float(data, other.data);
 	}
 
-	constexpr bool operator>(ieee_float_inline_asm other) const {
+	[[nodiscard]] constexpr bool operator>(ieee_float_inline_asm other) const noexcept {
 		return other < *this;
 	}
 
-	constexpr bool operator>=(ieee_float_inline_asm other) const {
+	[[nodiscard]] constexpr bool operator>=(ieee_float_inline_asm other) const noexcept {
 		return other <= *this;
 	}
 
-	constexpr ieee_float_inline_asm operator-() const {
+	[[nodiscard]] constexpr ieee_float_inline_asm operator-() const noexcept {
 		return ieee_float_inline_asm(detail::ieee_neg_float(data));
 	}
 };
@@ -115,17 +115,17 @@ struct fp_traits<ieee_float_inline_asm> {
 	static constexpr uint32_t exponent_mask = 0x7f80'0000;
 	static constexpr uint32_t significand_mask = 0x007f'ffff;
 
-	static constexpr int32_t get_exp(ieee_float_inline_asm val) {
+	[[nodiscard]] static constexpr int32_t get_exp(ieee_float_inline_asm val) noexcept {
 		return int32_t((val.to_bits() & exponent_mask) >> significant_bit_count) - exponent_bias;
 	}
 
-	static constexpr int32_t get_mantissa(ieee_float_inline_asm val) {
+	[[nodiscard]] static constexpr int32_t get_mantissa(ieee_float_inline_asm val) noexcept {
 		const bool is_normal = get_exp(val) > -exponent_bias;
 		const int32_t magnitude = (val.to_bits() & significand_mask) | uint32_t(is_normal) << significant_bit_count;
 		return (val.to_bits() & sign_mask) != 0 ? -magnitude : magnitude;
 	}
 
-	static constexpr bool set_exp(ieee_float_inline_asm& val, int exp) {
+	static constexpr bool set_exp(ieee_float_inline_asm& val, int exp) noexcept {
 		DET_FLOAT_ASSUMERT(exp >= -exponent_bias && exp <= exponent_bias);
 		if (exp < -exponent_bias || exp > exponent_bias)
 			return false;
@@ -136,18 +136,18 @@ struct fp_traits<ieee_float_inline_asm> {
 	}
 
 	/// Undefined when the value does not fit. The conversion operator of the class handles every value
-	static constexpr int64_t fp2int64(ieee_float_inline_asm val) {
+	[[nodiscard]] static constexpr int64_t fp2int64(ieee_float_inline_asm val) noexcept {
 		return int64_t(val.to_float());
 	}
 
-	static constexpr bool equal_to_zero(ieee_float_inline_asm val) {
+	[[nodiscard]] static constexpr bool equal_to_zero(ieee_float_inline_asm val) noexcept {
 		return (val.to_bits() & ~sign_mask) == 0;
 	}
 };
 
 template <std::integral T>
 	requires(!std::same_as<T, bool> && sizeof(T) <= sizeof(int64_t))
-constexpr ieee_float_inline_asm::operator T() const {
+constexpr ieee_float_inline_asm::operator T() const noexcept {
 	using limits = std::numeric_limits<T>;
 	using traits = fp_traits<ieee_float_inline_asm>;
 	// One past max(): a float cannot represent max() itself for the wide types
@@ -173,13 +173,13 @@ class std::numeric_limits<det_float::ieee_float_inline_asm> : public std::numeri
 	using fp = det_float::ieee_float_inline_asm;
 
 public:
-	static constexpr fp min() noexcept { return fp::from_bits(0x0080'0000); }
-	static constexpr fp lowest() noexcept { return fp::from_bits(0xff7f'ffff); }
-	static constexpr fp max() noexcept { return fp::from_bits(0x7f7f'ffff); }
-	static constexpr fp epsilon() noexcept { return fp::from_bits(0x3400'0000); }
-	static constexpr fp round_error() noexcept { return fp::from_bits(0x3f00'0000); }
-	static constexpr fp infinity() noexcept { return fp::from_bits(0x7f80'0000); }
-	static constexpr fp quiet_NaN() noexcept { return fp::from_bits(0x7fc0'0000); }
-	static constexpr fp signaling_NaN() noexcept { return fp::from_bits(0x7fa0'0000); }
-	static constexpr fp denorm_min() noexcept { return fp::from_bits(0x0000'0001); }
+	[[nodiscard]] static constexpr fp min() noexcept { return fp::from_bits(0x0080'0000); }
+	[[nodiscard]] static constexpr fp lowest() noexcept { return fp::from_bits(0xff7f'ffff); }
+	[[nodiscard]] static constexpr fp max() noexcept { return fp::from_bits(0x7f7f'ffff); }
+	[[nodiscard]] static constexpr fp epsilon() noexcept { return fp::from_bits(0x3400'0000); }
+	[[nodiscard]] static constexpr fp round_error() noexcept { return fp::from_bits(0x3f00'0000); }
+	[[nodiscard]] static constexpr fp infinity() noexcept { return fp::from_bits(0x7f80'0000); }
+	[[nodiscard]] static constexpr fp quiet_NaN() noexcept { return fp::from_bits(0x7fc0'0000); }
+	[[nodiscard]] static constexpr fp signaling_NaN() noexcept { return fp::from_bits(0x7fa0'0000); }
+	[[nodiscard]] static constexpr fp denorm_min() noexcept { return fp::from_bits(0x0000'0001); }
 };

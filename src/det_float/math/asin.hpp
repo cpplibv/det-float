@@ -14,12 +14,13 @@
 #pragma once
 
 #include <det_float/math/abs.hpp>
-#include <det_float/math/detail/utils.hpp>
 #include <det_float/math/sqrt.hpp>
 
-namespace det_float {
+#include <cstdint>
+
+namespace det_float::detail {
 template <typename fp>
-struct __asin_data {
+struct asin_data {
 	static constexpr fp pio2 = fp(float(1.570796326794896558e+00)); // must_be_double
 
 	static constexpr fp pS0 = fp(float(1.6666586697e-01));
@@ -27,15 +28,17 @@ struct __asin_data {
 	static constexpr fp pS2 = fp(float(-8.6563630030e-03));
 	static constexpr fp qS1 = fp(float(-7.0662963390e-01));
 
-	static constexpr fp R(fp z) {
+	[[nodiscard]] static constexpr fp R(fp z) noexcept {
 		fp p = z * (pS0 + z * (pS1 + z * pS2));
 		fp q = fp(1.0f) + z * qS1;
 		return p / q;
 	}
 };
+} // namespace det_float::detail
 
+namespace det_float {
 template <typename fp>
-constexpr fp asin(fp x) {
+[[nodiscard]] constexpr fp asin(fp x) noexcept {
 	fp s; // must_be_double
 
 	uint32_t hx = x.to_bits();
@@ -44,19 +47,19 @@ constexpr fp asin(fp x) {
 	if (ix >= 0x3f800000) {
 		/* |x| == 1 */
 		if (ix == 0x3f800000)
-			return x * __asin_data<fp>::pio2 + fp(0x1p-120f); /* asin(+-1) = +-pi/2 with inexact */
-		return fp(0.f) / (x - x);                             /* asin(|x|>1) is NaN */
+			return x * detail::asin_data<fp>::pio2 + fp(0x1p-120f); /* asin(+-1) = +-pi/2 with inexact */
+		return fp(0.f) / (x - x);                                   /* asin(|x|>1) is NaN */
 	}
 	if (ix < 0x3f000000) { /* |x| < 0.5 */
 		/* if 0x1p-126 <= |x| < 0x1p-12, avoid raising underflow */
 		if (ix < 0x39800000 && ix >= 0x00800000)
 			return x;
-		return x + x * __asin_data<fp>::R(x * x);
+		return x + x * detail::asin_data<fp>::R(x * x);
 	}
 	/* 1 > |x| >= 0.5 */
 	fp z = (fp(1.f) - abs(x)) * fp(0.5f);
 	s = sqrt(z);
-	x = __asin_data<fp>::pio2 - fp(2.f) * (s + s * __asin_data<fp>::R(z));
+	x = detail::asin_data<fp>::pio2 - fp(2.f) * (s + s * detail::asin_data<fp>::R(z));
 	if (hx >> 31)
 		return -x;
 	return x;

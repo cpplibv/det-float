@@ -4,13 +4,11 @@
 
 #pragma once
 
-#include <det_float/math/detail/utils.hpp>
-
 #include <cstdint>
 
-namespace det_float {
+namespace det_float::detail {
 // clang-format off
-inline constexpr uint16_t __rsqrt_tab[128] = {
+inline constexpr uint16_t rsqrt_table[128] = {
 		0xb451, 0xb2f0, 0xb196, 0xb044, 0xaef9, 0xadb6, 0xac79, 0xab43,
 		0xaa14, 0xa8eb, 0xa7c8, 0xa6aa, 0xa592, 0xa480, 0xa373, 0xa26b,
 		0xa168, 0xa06a, 0x9f70, 0x9e7b, 0x9d8a, 0x9c9d, 0x9bb5, 0x9ad1,
@@ -29,12 +27,14 @@ inline constexpr uint16_t __rsqrt_tab[128] = {
 		0xba91, 0xb9cc, 0xb90a, 0xb84a, 0xb78c, 0xb6d0, 0xb617, 0xb560,
 };
 // clang-format on
+} // namespace det_float::detail
 
+namespace det_float {
 template <typename fp>
-constexpr fp sqrt(fp x) {
+[[nodiscard]] constexpr fp sqrt(fp x) noexcept {
 	uint32_t ix, m, m1, m0, even, ey;
 
-	auto mul32 = [](uint32_t a, uint32_t b) {
+	auto mul32 = [](uint32_t a, uint32_t b) noexcept {
 		return uint32_t((uint64_t(a) * b) >> 32);
 	};
 
@@ -67,7 +67,7 @@ constexpr fp sqrt(fp x) {
 	constexpr uint32_t three = 0xc0000000;
 	uint32_t r, s, d, u, i;
 	i = (ix >> 17) % 128;
-	r = uint32_t(__rsqrt_tab[i]) << 16;
+	r = uint32_t(detail::rsqrt_table[i]) << 16;
 	/* |r*sqrt(m) - 1| < 0x1p-8 */
 	s = mul32(m, r);
 	/* |s/sqrt(m) - 1| < 0x1p-8 */

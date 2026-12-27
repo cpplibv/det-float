@@ -3,18 +3,20 @@
 // Contributors: Sherry Ignatchenko, Serhii Iliukhin, Bobula Dalma
 #pragma once
 
-#include <det_float/math/detail/utils.hpp>
+#include <det_float/traits.hpp>
+
+#include <cstdint>
 
 namespace det_float {
 template <typename fp>
-constexpr fp round(fp val) {
+[[nodiscard]] constexpr fp round(fp val) noexcept {
 	// From 2^23 on, floats have no fraction bits. NaN and infinity also return here
 	if (fp_traits<fp>::get_exp(val) >= 23)
 		return val;
 
 	// The constants take the sign of val on purpose: a branch on the sign is slow when signs are random
 	const uint32_t sign = val.to_bits() & 0x8000'0000;
-	const auto with_sign = [sign](uint32_t bits) { return fp::from_bits(bits | sign); };
+	const auto with_sign = [sign](uint32_t bits) noexcept { return fp::from_bits(bits | sign); };
 
 	// Adding 2^23 pushes the fraction bits out, which rounds to the nearest integer, ties to even
 	const fp shift = with_sign(0x4b00'0000); // 2^23

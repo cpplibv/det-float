@@ -3,14 +3,16 @@
 // Contributors: Sherry Ignatchenko, Serhii Iliukhin, Bobula Dalma
 #pragma once
 
-#include <det_float/math/detail/utils.hpp>
 #include <det_float/math/isinf.hpp>
 #include <det_float/math/isnan.hpp>
 #include <det_float/math/signbit.hpp>
+#include <det_float/traits.hpp>
+
+#include <cstdint>
 
 namespace det_float {
 template <typename fp>
-constexpr fp fmod(fp val, fp max) {
+[[nodiscard]] constexpr fp fmod(fp val, fp max) noexcept {
 	int eval = fp_traits<fp>::get_exp(val) + 0x7f;
 	int emax = fp_traits<fp>::get_exp(max) + 0x7f;
 	uint32_t sval = signbit(val);

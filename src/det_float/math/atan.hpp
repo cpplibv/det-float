@@ -14,12 +14,13 @@
 #pragma once
 
 #include <det_float/math/abs.hpp>
-#include <det_float/math/detail/utils.hpp>
 #include <det_float/math/isnan.hpp>
 
-namespace det_float {
+#include <cstdint>
+
+namespace det_float::detail {
 template <typename fp>
-struct __atan_data {
+struct atan_data {
 	static constexpr fp atanhi[] = {
 			fp(float(4.6364760399e-01)), /* atan(0.5)hi 0x3eed6338 */
 			fp(float(7.8539812565e-01)), /* atan(1.0)hi 0x3f490fda */
@@ -42,9 +43,11 @@ struct __atan_data {
 			fp(float(6.1687607318e-02)),
 	};
 };
+} // namespace det_float::detail
 
+namespace det_float {
 template <typename fp>
-constexpr fp atan(fp x) {
+[[nodiscard]] constexpr fp atan(fp x) noexcept {
 	fp w, s1, s2, z;
 	uint32_t ix, sign;
 	int id;
@@ -55,7 +58,7 @@ constexpr fp atan(fp x) {
 	if (ix >= 0x4c800000) { /* if |x| >= 2**26 */
 		if (isnan(x))
 			return x;
-		z = __atan_data<fp>::atanhi[3] + fp(0x1p-120f);
+		z = detail::atan_data<fp>::atanhi[3] + fp(0x1p-120f);
 		return sign ? -z : z;
 	}
 	if (ix < 0x3ee00000) {   /* |x| < 0.4375 */
@@ -84,11 +87,11 @@ constexpr fp atan(fp x) {
 	z = x * x;
 	w = z * z;
 	/* break sum from i=0 to 10 aT[i]z**(i+1) into odd and even poly */
-	s1 = z * (__atan_data<fp>::aT[0] + w * (__atan_data<fp>::aT[2] + w * __atan_data<fp>::aT[4]));
-	s2 = w * (__atan_data<fp>::aT[1] + w * __atan_data<fp>::aT[3]);
+	s1 = z * (detail::atan_data<fp>::aT[0] + w * (detail::atan_data<fp>::aT[2] + w * detail::atan_data<fp>::aT[4]));
+	s2 = w * (detail::atan_data<fp>::aT[1] + w * detail::atan_data<fp>::aT[3]);
 	if (id < 0)
 		return x - x * (s1 + s2);
-	z = __atan_data<fp>::atanhi[id] - ((x * (s1 + s2) - __atan_data<fp>::atanlo[id]) - x);
+	z = detail::atan_data<fp>::atanhi[id] - ((x * (s1 + s2) - detail::atan_data<fp>::atanlo[id]) - x);
 	return sign ? -z : z;
 }
 } // namespace det_float

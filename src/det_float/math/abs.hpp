@@ -3,12 +3,11 @@
 // Contributors: Sherry Ignatchenko, Serhii Iliukhin, Bobula Dalma
 #pragma once
 
-#include <det_float/math/detail/utils.hpp>
 #include <det_float/math/signbit.hpp>
 
 namespace det_float {
 template <typename fp>
-constexpr fp abs(fp val) {
+[[nodiscard]] constexpr fp abs(fp val) noexcept {
 	return signbit(val) ? -val : val;
 }
 } // namespace det_float

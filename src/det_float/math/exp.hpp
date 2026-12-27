@@ -11,17 +11,15 @@
 #include <det_float/math/detail/utils.hpp>
 
 #include <bit>
+#include <cstdint>
+#include <limits>
 
-namespace det_float {
-/*ULP error: 0.502 (nearest rounding.)
-Relative error: 1.69 * 2^-34 in [-ln2/64, ln2/64] (before rounding.)
-Wrong count: 170635 (all nearest rounding wrong results with fma.)
-Non-nearest ULP error: 1 (rounded ULP error)
-*/
-constexpr int EXP2F_TABLE_BITS = 5;
-constexpr int EXP2F_POLY_ORDER = 3;
+namespace det_float::detail {
+constexpr int exp_table_bits = 5;
+constexpr int exp_poly_order = 3;
 
-constexpr int N = 1 << EXP2F_TABLE_BITS;
+/// N in the comments below
+constexpr int exp_table_size = 1 << exp_table_bits;
 
 template <typename fp>
 struct exp_data {
@@ -29,7 +27,7 @@ struct exp_data {
 	   used for computing 2^(k/N) for an int |k| < 150 N as
 	   double(tab[k%N] + (k << 52-BITS)) */
 	// clang-format off
-	static constexpr uint64_t tab[1 << EXP2F_TABLE_BITS] = {
+	static constexpr uint64_t tab[1 << exp_table_bits] = {
 			0x3ff0000000000000, 0x3fefd9b0d3158574, 0x3fefb5586cf9890f, 0x3fef9301d0125b51,
 			0x3fef72b83c7d517b, 0x3fef54873168b9aa, 0x3fef387a6e756238, 0x3fef1e9df51fdee1,
 			0x3fef06fe0a31b715, 0x3feef1a7373aa9cb, 0x3feedea64c123422, 0x3feece086061892d,
@@ -42,15 +40,22 @@ struct exp_data {
 	// clang-format on
 
 	static constexpr double shift = 0x1.8p+52;
-	static constexpr double invln2_scaled = 0x1.71547652b82fep+0 * N;
-	static constexpr fp poly_scaled[EXP2F_POLY_ORDER] = {
-			fp(float(0x1.c6af84b912394p-5 / N / N / N)),
-			fp(float(0x1.ebfce50fac4f3p-3 / N / N)),
-			fp(float(0x1.62e42ff0c52d6p-1 / N))}; // must_be_double
+	static constexpr double invln2_scaled = 0x1.71547652b82fep+0 * exp_table_size;
+	static constexpr fp poly_scaled[exp_poly_order] = {
+			fp(float(0x1.c6af84b912394p-5 / exp_table_size / exp_table_size / exp_table_size)),
+			fp(float(0x1.ebfce50fac4f3p-3 / exp_table_size / exp_table_size)),
+			fp(float(0x1.62e42ff0c52d6p-1 / exp_table_size))}; // must_be_double
 };
+} // namespace det_float::detail
 
+namespace det_float {
+/*ULP error: 0.502 (nearest rounding.)
+Relative error: 1.69 * 2^-34 in [-ln2/64, ln2/64] (before rounding.)
+Wrong count: 170635 (all nearest rounding wrong results with fma.)
+Non-nearest ULP error: 1 (rounded ULP error)
+*/
 template <typename fp>
-constexpr fp exp(fp x) {
+[[nodiscard]] constexpr fp exp(fp x) noexcept {
 	uint32_t abstop;
 	uint64_t ki, t;
 	fp r, r2, y, s; // must_be_double
@@ -67,29 +72,29 @@ constexpr fp exp(fp x) {
 		if (abstop >= detail::top12(fp(std::numeric_limits<float>::infinity())))
 			return x + x;
 		if (x > fp(0x1.62e42ep6f)) /* x > log(0x1p128) ~= 88.72 */
-			return detail::__math_oflowf<fp>(0);
+			return detail::overflow_result<fp>(0);
 		if (x < fp(-0x1.9fe368p6f)) /* x < log(0x1p-150) ~= -103.97 */
-			return detail::__math_uflowf<fp>(0);
+			return detail::underflow_result<fp>(0);
 	}
 
 	/* x*N/Ln2 = k + r with r in [-1/2, 1/2] and int k.  */
-	z = exp_data<fp>::invln2_scaled * xd;
+	z = detail::exp_data<fp>::invln2_scaled * xd;
 
 	/* Round and convert z to int, the result is in [-150*N, 128*N] and
 	   ideally ties-to-even rule is used, otherwise the magnitude of r
 	   can be bigger which gives larger approximation error.  */
-	kd = z + exp_data<fp>::shift;
+	kd = z + detail::exp_data<fp>::shift;
 	ki = std::bit_cast<uint64_t>(kd);
-	kd -= exp_data<fp>::shift;
+	kd -= detail::exp_data<fp>::shift;
 	r = fp(float(z - kd));
 
 	/* exp(x) = 2^(k/N) * 2^(r/N) ~= s * (C0*r^3 + C1*r^2 + C2*r + 1) */
-	t = exp_data<fp>::tab[ki % N];
-	t += ki << (52 - EXP2F_TABLE_BITS);
+	t = detail::exp_data<fp>::tab[ki % detail::exp_table_size];
+	t += ki << (52 - detail::exp_table_bits);
 	s = fp(float(std::bit_cast<double>(t)));
-	fp z1 = exp_data<fp>::poly_scaled[0] * r + exp_data<fp>::poly_scaled[1];
+	fp z1 = detail::exp_data<fp>::poly_scaled[0] * r + detail::exp_data<fp>::poly_scaled[1];
 	r2 = r * r;
-	y = exp_data<fp>::poly_scaled[2] * r + fp(1.f);
+	y = detail::exp_data<fp>::poly_scaled[2] * r + fp(1.f);
 	y = z1 * r2 + y;
 	y = y * s;
 	return y;

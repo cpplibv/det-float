@@ -15,13 +15,11 @@
 // Contributors: Sherry Ignatchenko, Serhii Iliukhin, Bobula Dalma, Császár Mátyás
 #pragma once
 
-#include <det_float/traits.hpp>
-
 #include <cstdint>
 
-namespace det_float {
+namespace det_float::detail {
 template <typename fp>
-struct __log10_data {
+struct log10_data {
 	static constexpr fp ivln10hi = fp(float(4.3432617188e-01));  /* 0x3ede6000 */
 	static constexpr fp ivln10lo = fp(float(-3.1689971365e-05)); /* 0xb804ead9 */
 	static constexpr fp log10_2hi = fp(float(3.0102920532e-01)); /* 0x3e9a2080 */
@@ -32,9 +30,11 @@ struct __log10_data {
 	static constexpr fp Lg3 = fp(float(0x91e9ee.0p-25)); /* 0.28498786688 */
 	static constexpr fp Lg4 = fp(float(0xf89e26.0p-26)); /* 0.24279078841 */
 };
+} // namespace det_float::detail
 
+namespace det_float {
 template <typename fp>
-constexpr fp log10(fp x) {
+[[nodiscard]] constexpr fp log10(fp x) noexcept {
 	fp uf = x;
 	fp hfsq, f, s, z, R, w, t1, t2, dk, hi, lo;
 	uint32_t ix;
@@ -68,8 +68,8 @@ constexpr fp log10(fp x) {
 	s = f / (fp(2.0f) + f);
 	z = s * s;
 	w = z * z;
-	t1 = w * (__log10_data<fp>::Lg2 + w * __log10_data<fp>::Lg4);
-	t2 = z * (__log10_data<fp>::Lg1 + w * __log10_data<fp>::Lg3);
+	t1 = w * (detail::log10_data<fp>::Lg2 + w * detail::log10_data<fp>::Lg4);
+	t2 = z * (detail::log10_data<fp>::Lg1 + w * detail::log10_data<fp>::Lg3);
 	R = t2 + t1;
 	hfsq = fp(0.5f) * f * f;
 
@@ -79,7 +79,7 @@ constexpr fp log10(fp x) {
 	hi = fp::from_bits(ix);
 	lo = f - hi - hfsq + s * (hfsq + R);
 	dk = fp(float(k));
-	return dk * __log10_data<fp>::log10_2lo + (lo + hi) * __log10_data<fp>::ivln10lo +
-			lo * __log10_data<fp>::ivln10hi + hi * __log10_data<fp>::ivln10hi + dk * __log10_data<fp>::log10_2hi;
+	return dk * detail::log10_data<fp>::log10_2lo + (lo + hi) * detail::log10_data<fp>::ivln10lo +
+			lo * detail::log10_data<fp>::ivln10hi + hi * detail::log10_data<fp>::ivln10hi + dk * detail::log10_data<fp>::log10_2hi;
 }
 } // namespace det_float

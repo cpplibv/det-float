@@ -13,19 +13,23 @@
 
 #pragma once
 
+#include <det_float/math/abs.hpp>
 #include <det_float/math/atan.hpp>
-#include <det_float/math/detail/utils.hpp>
 #include <det_float/math/isnan.hpp>
 
-namespace det_float {
+#include <cstdint>
+
+namespace det_float::detail {
 template <typename fp>
-struct __atan2_data {
+struct atan2_data {
 	static constexpr fp pi = fp(float(3.1415927410e+00));     /* 0x40490fdb */
 	static constexpr fp pi_lo = fp(float(-8.7422776573e-08)); /* 0xb3bbbd2e */
 };
+} // namespace det_float::detail
 
+namespace det_float {
 template <typename fp>
-constexpr fp atan2(fp y, fp x) {
+[[nodiscard]] constexpr fp atan2(fp y, fp x) noexcept {
 	fp z;
 	uint32_t m, ix, iy;
 
@@ -45,35 +49,35 @@ constexpr fp atan2(fp y, fp x) {
 	if (iy == 0) {
 		switch (m) {
 		case 0:
-		case 1: return y;                     /* atan(+-0,+anything)=+-0 */
-		case 2: return __atan2_data<fp>::pi;  /* atan(+0,-anything) = pi */
-		case 3: return -__atan2_data<fp>::pi; /* atan(-0,-anything) =-pi */
+		case 1: return y;                           /* atan(+-0,+anything)=+-0 */
+		case 2: return detail::atan2_data<fp>::pi;  /* atan(+0,-anything) = pi */
+		case 3: return -detail::atan2_data<fp>::pi; /* atan(-0,-anything) =-pi */
 		}
 	}
 	/* when x = 0 */
 	if (ix == 0)
-		return m & 1 ? -__atan2_data<fp>::pi / fp(2.f) : __atan2_data<fp>::pi / fp(2.f);
+		return m & 1 ? -detail::atan2_data<fp>::pi / fp(2.f) : detail::atan2_data<fp>::pi / fp(2.f);
 	/* when x is INF */
 	if (ix == 0x7f800000) {
 		if (iy == 0x7f800000) {
 			switch (m) {
-			case 0: return __atan2_data<fp>::pi / fp(4.f);            /* atan(+INF,+INF) */
-			case 1: return -__atan2_data<fp>::pi / fp(4.f);           /* atan(-INF,+INF) */
-			case 2: return fp(3.f) * __atan2_data<fp>::pi / fp(4.f);  /*atan(+INF,-INF)*/
-			case 3: return fp(-3.f) * __atan2_data<fp>::pi / fp(4.f); /*atan(-INF,-INF)*/
+			case 0: return detail::atan2_data<fp>::pi / fp(4.f);            /* atan(+INF,+INF) */
+			case 1: return -detail::atan2_data<fp>::pi / fp(4.f);           /* atan(-INF,+INF) */
+			case 2: return fp(3.f) * detail::atan2_data<fp>::pi / fp(4.f);  /*atan(+INF,-INF)*/
+			case 3: return fp(-3.f) * detail::atan2_data<fp>::pi / fp(4.f); /*atan(-INF,-INF)*/
 			}
 		} else {
 			switch (m) {
-			case 0: return fp(0.0f);              /* atan(+...,+INF) */
-			case 1: return fp(-0.0f);             /* atan(-...,+INF) */
-			case 2: return __atan2_data<fp>::pi;  /* atan(+...,-INF) */
-			case 3: return -__atan2_data<fp>::pi; /* atan(-...,-INF) */
+			case 0: return fp(0.0f);                    /* atan(+...,+INF) */
+			case 1: return fp(-0.0f);                   /* atan(-...,+INF) */
+			case 2: return detail::atan2_data<fp>::pi;  /* atan(+...,-INF) */
+			case 3: return -detail::atan2_data<fp>::pi; /* atan(-...,-INF) */
 			}
 		}
 	}
 	/* |y/x| > 0x1p26 */
 	if (ix + (26 << 23) < iy || iy == 0x7f800000)
-		return m & 1 ? -__atan2_data<fp>::pi / fp(2.f) : __atan2_data<fp>::pi / fp(2.f);
+		return m & 1 ? -detail::atan2_data<fp>::pi / fp(2.f) : detail::atan2_data<fp>::pi / fp(2.f);
 
 	/* z = atan(|y/x|) with correct underflow */
 	if ((m & 2) && iy + (26 << 23) < ix) /*|y/x| < 0x1p-26, x < 0 */
@@ -81,10 +85,10 @@ constexpr fp atan2(fp y, fp x) {
 	else
 		z = atan(abs(y / x));
 	switch (m) {
-	case 0: return z;                                                     /* atan(+,+) */
-	case 1: return -z;                                                    /* atan(-,+) */
-	case 2: return __atan2_data<fp>::pi - (z - __atan2_data<fp>::pi_lo);  /* atan(+,-) */
-	default: return (z - __atan2_data<fp>::pi_lo) - __atan2_data<fp>::pi; /* case 3: atan(-,-) */
+	case 0: return z;                                                                 /* atan(+,+) */
+	case 1: return -z;                                                                /* atan(-,+) */
+	case 2: return detail::atan2_data<fp>::pi - (z - detail::atan2_data<fp>::pi_lo);  /* atan(+,-) */
+	default: return (z - detail::atan2_data<fp>::pi_lo) - detail::atan2_data<fp>::pi; /* case 3: atan(-,-) */
 	}
 }
 } // namespace det_float

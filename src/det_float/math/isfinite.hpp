@@ -7,7 +7,7 @@
 
 namespace det_float {
 template <typename fp>
-constexpr bool isfinite(fp val) {
+[[nodiscard]] constexpr bool isfinite(fp val) noexcept {
 	return (val.to_bits() & ~fp_traits<fp>::sign_mask) < fp_traits<fp>::exponent_mask;
 }
 } // namespace det_float

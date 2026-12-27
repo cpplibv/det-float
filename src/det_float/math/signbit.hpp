@@ -8,7 +8,7 @@
 
 namespace det_float {
 template <typename fp>
-constexpr bool signbit(fp val) {
+[[nodiscard]] constexpr bool signbit(fp val) noexcept {
 	return (val.to_bits() & fp_traits<fp>::sign_mask) != 0;
 }
 } // namespace det_float

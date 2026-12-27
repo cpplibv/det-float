@@ -4,13 +4,12 @@
 
 #pragma once
 
-#include <det_float/math/detail/utils.hpp>
 #include <det_float/math/isnan.hpp>
 #include <det_float/math/signbit.hpp>
 
 namespace det_float {
 template <typename fp>
-constexpr fp max(fp a, fp b) {
+[[nodiscard]] constexpr fp max(fp a, fp b) noexcept {
 	if (isnan(a))
 		return b;
 	if (isnan(b))

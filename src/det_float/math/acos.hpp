@@ -12,13 +12,14 @@
 // Contributors: Sherry Ignatchenko, Serhii Iliukhin, Bobula Dalma, Császár Mátyás
 #pragma once
 
-#include <det_float/math/detail/utils.hpp>
 #include <det_float/math/sqrt.hpp>
 
-namespace det_float {
+#include <cstdint>
+
+namespace det_float::detail {
 
 template <typename fp>
-struct __acos_data {
+struct acos_data {
 	static constexpr fp pio2_hi = fp(float(1.5707962513e+00)); /* 0x3fc90fda */
 	static constexpr fp pio2_lo = fp(float(7.5497894159e-08)); /* 0x33a22168 */
 	static constexpr fp pS0 = fp(float(1.6666586697e-01));
@@ -26,15 +27,17 @@ struct __acos_data {
 	static constexpr fp pS2 = fp(float(-8.6563630030e-03));
 	static constexpr fp qS1 = fp(float(-7.0662963390e-01));
 
-	static constexpr fp R(fp z) {
+	[[nodiscard]] static constexpr fp R(fp z) noexcept {
 		fp p = z * (pS0 + z * (pS1 + z * pS2));
 		fp q = fp(1.0f) + z * qS1;
 		return p / q;
 	}
 };
+} // namespace det_float::detail
 
+namespace det_float {
 template <typename fp>
-constexpr fp acos(fp x) {
+[[nodiscard]] constexpr fp acos(fp x) noexcept {
 	fp z, w, s, c, df;
 	uint32_t hx = x.to_bits();
 	uint32_t ix;
@@ -44,7 +47,7 @@ constexpr fp acos(fp x) {
 	if (ix >= 0x3f800000) {
 		if (ix == 0x3f800000) {
 			if (hx >> 31)
-				return fp(2.f) * __acos_data<fp>::pio2_hi + fp(0x1p-120f);
+				return fp(2.f) * detail::acos_data<fp>::pio2_hi + fp(0x1p-120f);
 			return 0;
 		}
 		return fp(0.f) / (x - x);
@@ -52,15 +55,15 @@ constexpr fp acos(fp x) {
 	/* |x| < 0.5 */
 	if (ix < 0x3f000000) {
 		if (ix <= 0x32800000) /* |x| < 2**-26 */
-			return __acos_data<fp>::pio2_hi + fp(0x1p-120f);
-		return __acos_data<fp>::pio2_hi - (x - (__acos_data<fp>::pio2_lo - x * __acos_data<fp>::R(x * x)));
+			return detail::acos_data<fp>::pio2_hi + fp(0x1p-120f);
+		return detail::acos_data<fp>::pio2_hi - (x - (detail::acos_data<fp>::pio2_lo - x * detail::acos_data<fp>::R(x * x)));
 	}
 	/* x < -0.5 */
 	if (hx >> 31) {
 		z = (fp(1.f) + x) * fp(0.5f);
 		s = sqrt(z);
-		w = __acos_data<fp>::R(z) * s - __acos_data<fp>::pio2_lo;
-		return fp(2.f) * (__acos_data<fp>::pio2_hi - (s + w));
+		w = detail::acos_data<fp>::R(z) * s - detail::acos_data<fp>::pio2_lo;
+		return fp(2.f) * (detail::acos_data<fp>::pio2_hi - (s + w));
 	}
 	/* x > 0.5 */
 	z = (fp(1.f) - x) * fp(0.5f);
@@ -68,7 +71,7 @@ constexpr fp acos(fp x) {
 	hx = s.to_bits();
 	df = fp::from_bits(hx & 0xfffff000);
 	c = (z - df * df) / (s + df);
-	w = __acos_data<fp>::R(z) * s + c;
+	w = detail::acos_data<fp>::R(z) * s + c;
 	return fp(2.f) * (df + w);
 }
 } // namespace det_float
