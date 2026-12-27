@@ -1,0 +1,69 @@
+name: Tests
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: ${{ matrix.platform.name }}, ${{ matrix.build_type }}${{ matrix.platform.brute_force && matrix.build_type == 'Release' && ', Brute Force' || '' }}
+    runs-on: ${{ matrix.platform.runner }}
+    container: ${{ matrix.platform.container }}
+    continue-on-error: ${{ matrix.platform.experimental || false }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        build_type: [Debug, Release]
+        # brute_force: adds the brute force tests to the Release build
+        # experimental: nobody has seen the tests pass there yet, so a failure does not fail the workflow
+        platform:
+          - { name: GCC 15 x64, runner: ubuntu-26.04, configure: -DCMAKE_CXX_COMPILER=g++-15 }
+          - { name: GCC 16 x64, runner: ubuntu-26.04, configure: -DCMAKE_CXX_COMPILER=g++, container: "gcc:16", brute_force: true }
+          - { name: Clang 21 x64, runner: ubuntu-26.04, configure: -DCMAKE_CXX_COMPILER=clang++-21 }
+          - { name: Clang 22 x64, runner: ubuntu-26.04, configure: -DCMAKE_CXX_COMPILER=clang++-22 }
+          - { name: GCC 16 ARM64, runner: ubuntu-26.04-arm, configure: -DCMAKE_CXX_COMPILER=g++, container: "gcc:16", experimental: true }
+          - { name: Clang 22 ARM64, runner: ubuntu-26.04-arm, configure: -DCMAKE_CXX_COMPILER=clang++-22, brute_force: true, experimental: true }
+          - { name: Apple Clang ARM64, runner: macos-26, configure: -DCMAKE_CXX_COMPILER=clang++, experimental: true }
+          - { name: MSVC x64, runner: windows-2025-vs2026, experimental: true }
+          - { name: clang-cl x64, runner: windows-2025-vs2026, configure: -T ClangCL, experimental: true }
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install CMake
+        if: matrix.platform.container
+        run: apt-get update && apt-get install -y --no-install-recommends cmake
+
+      # The runner has CMake 4.5.0, but only 4.5.2 and later know the C++26 mode of MSVC
+      - name: Update CMake
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          python -m pip install cmake==4.5.2
+          python -c "import sysconfig; print(sysconfig.get_path('scripts'))" >> $env:GITHUB_PATH
+
+      # The native variants depend on the CPU, and GitHub does not always give the same one
+      - name: Show the CPU
+        if: runner.os == 'Linux'
+        run: lscpu
+
+      - name: Configure
+        run: >
+          cmake -S . -B build ${{ matrix.platform.configure }}
+          -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
+          -DDET_FLOAT_BRUTE_FORCE_TESTS=${{ matrix.platform.brute_force && matrix.build_type == 'Release' && 'ON' || 'OFF' }}
+
+      - name: Build
+        run: cmake --build build --config ${{ matrix.build_type }} --parallel 4
+
+      - name: Test
+        run: ctest --test-dir build -C ${{ matrix.build_type }} --output-on-failure --parallel 4
