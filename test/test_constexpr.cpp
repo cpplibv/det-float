@@ -4,6 +4,7 @@
 
 #include <array>
 #include <concepts>
+#include <limits>
 #include <utility>
 
 // Constant evaluation uses the operators of float, and run-time code uses inline asm. Both must give the same bits.
@@ -105,6 +106,32 @@ TEST_CASE("The float class works in constant expressions") {
 	static_assert(static_cast<int32_t>(fp(0x1p31f)) == INT32_MAX && static_cast<int32_t>(fp(-0x1p32f)) == INT32_MIN);
 	static_assert(static_cast<uint8_t>(fp(-1.f)) == 0 && static_cast<int32_t>(from_bits(quiet_nan)) == 0);
 	static_assert(fp::from_bits(0x3fc0'0000).to_bits() == 0x3fc0'0000);
+}
+
+TEST_CASE("std::numeric_limits gives the same bits at run time and in constant expressions") {
+	using limits = std::numeric_limits<fp>;
+	struct limit_case {
+		const char* name;
+		fp (*function)() noexcept;
+		uint32_t expected;
+		uint32_t constant = function().to_bits();
+	};
+	constexpr limit_case cases[] = {
+			{"min", limits::min, 0x0080'0000},
+			{"lowest", limits::lowest, 0xff7f'ffff},
+			{"max", limits::max, 0x7f7f'ffff},
+			{"epsilon", limits::epsilon, 0x3400'0000},
+			{"round_error", limits::round_error, 0x3f00'0000},
+			{"infinity", limits::infinity, 0x7f80'0000},
+			{"quiet_NaN", limits::quiet_NaN, 0x7fc0'0000},
+			{"signaling_NaN", limits::signaling_NaN, 0x7fa0'0000},
+			{"denorm_min", limits::denorm_min, 0x0000'0001},
+	};
+	for (const auto& [name, function, expected, constant] : cases) {
+		CAPTURE(name);
+		CHECK(float_bits(function().to_bits()) == float_bits(expected));
+		CHECK(float_bits(constant) == float_bits(expected));
+	}
 }
 
 TEST_CASE("The classification and the traits work in constant expressions") {

@@ -53,6 +53,21 @@ TEST_CASE("from_bits and to_bits keep every bit") {
 		CHECK(fp::from_bits(bits.value).to_bits() == bits.value);
 }
 
+TEST_CASE_TEMPLATE("std::numeric_limits describes an IEEE 754 binary32 number", T, fp, const fp, volatile fp, const volatile fp) {
+	using limits = std::numeric_limits<T>;
+	static_assert(limits::is_specialized && limits::is_signed && limits::is_bounded && limits::is_iec559);
+	static_assert(!limits::is_integer && !limits::is_exact && !limits::is_modulo && !limits::traps);
+	static_assert(limits::has_infinity && limits::has_quiet_NaN && limits::has_signaling_NaN);
+	static_assert(limits::round_style == std::round_to_nearest);
+	static_assert(limits::radix == 2 && limits::digits == 24 && limits::digits10 == 6 && limits::max_digits10 == 9);
+	static_assert(limits::min_exponent == -125 && limits::max_exponent == 128);
+	static_assert(limits::min_exponent10 == -37 && limits::max_exponent10 == 38);
+
+	CHECK(bits_of(limits::max()) == max_finite);
+	CHECK(bits_of(limits::lowest()) == -max_finite);
+	CHECK(bits_of(limits::infinity()) == infinity);
+}
+
 TEST_CASE("The float class converts to integers only explicitly") {
 	static_assert(std::is_constructible_v<int32_t, fp> && !std::is_convertible_v<fp, int32_t>);
 	static_assert(!std::is_constructible_v<bool, fp>);

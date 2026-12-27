@@ -165,3 +165,21 @@ constexpr ieee_float_inline_asm::operator T() const {
 }
 
 } // namespace det_float
+
+/// The properties such as digits and has_infinity are those of float. The values come from bits, because fast math
+/// makes the infinity and the NaN of float undefined
+template <>
+class std::numeric_limits<det_float::ieee_float_inline_asm> : public std::numeric_limits<float> {
+	using fp = det_float::ieee_float_inline_asm;
+
+public:
+	static constexpr fp min() noexcept { return fp::from_bits(0x0080'0000); }
+	static constexpr fp lowest() noexcept { return fp::from_bits(0xff7f'ffff); }
+	static constexpr fp max() noexcept { return fp::from_bits(0x7f7f'ffff); }
+	static constexpr fp epsilon() noexcept { return fp::from_bits(0x3400'0000); }
+	static constexpr fp round_error() noexcept { return fp::from_bits(0x3f00'0000); }
+	static constexpr fp infinity() noexcept { return fp::from_bits(0x7f80'0000); }
+	static constexpr fp quiet_NaN() noexcept { return fp::from_bits(0x7fc0'0000); }
+	static constexpr fp signaling_NaN() noexcept { return fp::from_bits(0x7fa0'0000); }
+	static constexpr fp denorm_min() noexcept { return fp::from_bits(0x0000'0001); }
+};
