@@ -34,24 +34,24 @@ struct __log10_data {
 };
 
 template <typename fp>
-constexpr fp _log10(fp x) {
+constexpr fp log10(fp x) {
 	fp uf = x;
 	fp hfsq, f, s, z, R, w, t1, t2, dk, hi, lo;
 	uint32_t ix;
 	int k;
 
-	ix = fp_traits<fp>::bit_cast_to_ieee_uint32(uf);
+	ix = uf.to_bits();
 	k = 0;
 	if (ix < 0x00800000 || ix >> 31) { /* x < 2**-126  */
 		if (ix << 1 == 0)
 			return fp(-1.f) / (x * x); /* log(+-0)=-inf */
 		if (ix >> 31)
-			return fp_traits<fp>::bit_cast_from_ieee_uint32(0x7fc0'0000); /* log(-#) = NaN */
+			return fp::from_bits(0x7fc0'0000); /* log(-#) = NaN */
 		/* subnormal number, scale up x */
 		k -= 25;
 		x *= 0x1p25f;
 		uf = x;
-		ix = fp_traits<fp>::bit_cast_to_ieee_uint32(uf);
+		ix = uf.to_bits();
 	} else if (ix >= 0x7f800000) {
 		return x;
 	} else if (ix == 0x3f800000)
@@ -61,7 +61,7 @@ constexpr fp _log10(fp x) {
 	ix += 0x3f800000 - 0x3f3504f3;
 	k += int(ix >> 23) - 0x7f;
 	ix = (ix & 0x007fffff) + 0x3f3504f3;
-	uf = fp_traits<fp>::bit_cast_from_ieee_uint32(ix);
+	uf = fp::from_bits(ix);
 	x = uf;
 
 	f = x - fp(1.0f);
@@ -74,17 +74,12 @@ constexpr fp _log10(fp x) {
 	hfsq = fp(0.5f) * f * f;
 
 	hi = f - hfsq;
-	ix = fp_traits<fp>::bit_cast_to_ieee_uint32(hi);
+	ix = hi.to_bits();
 	ix &= 0xfffff000;
-	hi = fp_traits<fp>::bit_cast_from_ieee_uint32(ix);
+	hi = fp::from_bits(ix);
 	lo = f - hi - hfsq + s * (hfsq + R);
 	dk = fp(float(k));
 	return dk * __log10_data<fp>::log10_2lo + (lo + hi) * __log10_data<fp>::ivln10lo +
 			lo * __log10_data<fp>::ivln10hi + hi * __log10_data<fp>::ivln10hi + dk * __log10_data<fp>::log10_2hi;
-}
-
-template <typename fp>
-constexpr auto log10(fp x) {
-	return _log10(fp_traits<fp>::to_fallback(x));
 }
 } // namespace det_float

@@ -42,12 +42,12 @@ struct __log_data {
 constexpr int LOGF_TABLE_BITS = 4;
 
 template <typename fp>
-constexpr fp _log(fp x) {
+constexpr fp log(fp x) {
 	fp z, r, r2, y, y0, invc, logc; // must_be_double
 	uint32_t ix, iz, tmp;
 	int k, i;
 
-	ix = fp_traits<fp>::bit_cast_to_ieee_uint32(x);
+	ix = x.to_bits();
 	/* Fix sign of zero with downward rounding when x==1.  */
 	if (ix == 0x3f800000) [[unlikely]]
 		return 0;
@@ -60,7 +60,7 @@ constexpr fp _log(fp x) {
 		if ((ix & 0x80000000) || ix * 2 >= 0xff000000)
 			return (x - x) / (x - x);
 		/* x is subnormal, normalize it.  */
-		ix = fp_traits<fp>::bit_cast_to_ieee_uint32(x * fp(0x1p23f));
+		ix = (x * fp(0x1p23f)).to_bits();
 		ix -= 23 << 23;
 	}
 
@@ -73,7 +73,7 @@ constexpr fp _log(fp x) {
 	iz = ix - (tmp & 0xff800000);
 	invc = __log_data<fp>::tab[i][0];
 	logc = __log_data<fp>::tab[i][1];
-	z = /*(double_t) must_be_double*/ fp_traits<fp>::bit_cast_from_ieee_uint32(iz);
+	z = /*(double_t) must_be_double*/ fp::from_bits(iz);
 
 	/* log(x) = log1p(z/c-1) + log(c) + k*Ln2 */
 	r = z * invc - fp(1.f);
@@ -85,10 +85,5 @@ constexpr fp _log(fp x) {
 	y = __log_data<fp>::poly[0] * r2 + y;
 	y = y * r2 + (y0 + r);
 	return y;
-}
-
-template <typename fp>
-constexpr auto log(fp x) {
-	return _log(fp_traits<fp>::to_fallback(x));
 }
 } // namespace det_float

@@ -15,6 +15,7 @@
 
 #include <det_float/math/atan.hpp>
 #include <det_float/math/detail/utils.hpp>
+#include <det_float/math/isnan.hpp>
 
 namespace det_float {
 template <typename fp>
@@ -24,15 +25,15 @@ struct __atan2_data {
 };
 
 template <typename fp>
-constexpr fp _atan2(fp y, fp x) {
+constexpr fp atan2(fp y, fp x) {
 	fp z;
 	uint32_t m, ix, iy;
 
-	if (fp_traits<fp>::isnan(x) ||
-			fp_traits<fp>::isnan(y))
+	if (isnan(x) ||
+			isnan(y))
 		return x + y;
-	ix = fp_traits<fp>::bit_cast_to_ieee_uint32(x);
-	iy = fp_traits<fp>::bit_cast_to_ieee_uint32(y);
+	ix = x.to_bits();
+	iy = y.to_bits();
 	if (ix == 0x3f800000) /* x=1.0 */
 		return atan(y);
 
@@ -85,10 +86,5 @@ constexpr fp _atan2(fp y, fp x) {
 	case 2: return __atan2_data<fp>::pi - (z - __atan2_data<fp>::pi_lo);  /* atan(+,-) */
 	default: return (z - __atan2_data<fp>::pi_lo) - __atan2_data<fp>::pi; /* case 3: atan(-,-) */
 	}
-}
-
-template <typename fp>
-constexpr auto atan2(fp y, fp x) {
-	return _atan2(fp_traits<fp>::to_fallback(y), fp_traits<fp>::to_fallback(x));
 }
 } // namespace det_float

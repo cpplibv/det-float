@@ -50,19 +50,19 @@ struct exp_data {
 };
 
 template <typename fp>
-constexpr fp _exp(fp x) {
+constexpr fp exp(fp x) {
 	uint32_t abstop;
 	uint64_t ki, t;
 	fp r, r2, y, s; // must_be_double
 
-	double xd = std::bit_cast<float>(fp_traits<fp>::bit_cast_to_ieee_uint32(x));
+	double xd = std::bit_cast<float>(x.to_bits());
 	double z, kd;
 
 	abstop = detail::top12(x) & 0x7ff;
 	if (abstop >= detail::top12(fp(88.0f))) [[unlikely]] {
 		/* |x| >= 88 or x is nan.  */
-		if (fp_traits<fp>::bit_cast_to_ieee_uint32(x) ==
-				fp_traits<fp>::bit_cast_to_ieee_uint32(/*-INFINITY*/ -std::numeric_limits<float>::infinity()))
+		if (x.to_bits() ==
+				fp(/*-INFINITY*/ -std::numeric_limits<float>::infinity()).to_bits())
 			return 0.0f;
 		if (abstop >= detail::top12(fp(std::numeric_limits<float>::infinity())))
 			return x + x;
@@ -93,10 +93,5 @@ constexpr fp _exp(fp x) {
 	y = z1 * r2 + y;
 	y = y * s;
 	return y;
-}
-
-template <typename fp>
-constexpr auto exp(fp x) {
-	return _exp(fp_traits<fp>::to_fallback(x));
 }
 } // namespace det_float

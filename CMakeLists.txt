@@ -21,9 +21,7 @@ target_sources(det_float INTERFACE
     BASE_DIRS ${CMAKE_CURRENT_SOURCE_DIR}/src
     FILES
         src/det_float/detail/asm_operations.hpp
-        src/det_float/detail/core.hpp
         src/det_float/detail/guidelines.hpp
-        src/det_float/detail/lwa.hpp
         src/det_float/ieee_float_inline_asm.hpp
         src/det_float/math.hpp
         src/det_float/math/abs.hpp
@@ -43,12 +41,15 @@ target_sources(det_float INTERFACE
         src/det_float/math/floor.hpp
         src/det_float/math/fmod.hpp
         src/det_float/math/isfinite.hpp
+        src/det_float/math/isinf.hpp
+        src/det_float/math/isnan.hpp
         src/det_float/math/log.hpp
         src/det_float/math/log10.hpp
         src/det_float/math/max.hpp
         src/det_float/math/min.hpp
         src/det_float/math/round.hpp
         src/det_float/math/sign.hpp
+        src/det_float/math/signbit.hpp
         src/det_float/math/sin.hpp
         src/det_float/math/sqrt.hpp
         src/det_float/math/tan.hpp

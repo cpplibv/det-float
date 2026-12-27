@@ -1,6 +1,8 @@
 #pragma once
 
 #include <det_float/ieee_float_inline_asm.hpp>
+#include <det_float/math/isfinite.hpp>
+#include <det_float/math/isnan.hpp>
 
 #include <doctest/doctest.h>
 
@@ -107,7 +109,7 @@ void check_nan(Function function, std::initializer_list<float_bits> inputs) {
 		CAPTURE(input);
 		const fp actual = function(to_fp(input));
 		CAPTURE(bits_of(actual));
-		CHECK(traits::isnan(actual));
+		CHECK(det_float::isnan(actual));
 	}
 }
 
@@ -156,7 +158,7 @@ void check_absolute(Function function, double max_error, std::initializer_list<u
 		CAPTURE(bits_of(actual));
 		CAPTURE(expected);
 		// Fast math can accept a NaN in the comparison of the error
-		REQUIRE(traits::isfinite(actual));
+		REQUIRE(det_float::isfinite(actual));
 		CHECK(std::fabs(double(actual.to_float()) - double(std::bit_cast<float>(expected.value))) <= max_error);
 	}
 }

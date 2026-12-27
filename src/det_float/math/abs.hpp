@@ -4,10 +4,11 @@
 #pragma once
 
 #include <det_float/math/detail/utils.hpp>
+#include <det_float/math/signbit.hpp>
 
 namespace det_float {
 template <typename fp>
 constexpr fp abs(fp val) {
-	return fp_traits<fp>::get_sign(val) ? -val : val;
+	return signbit(val) ? -val : val;
 }
 } // namespace det_float

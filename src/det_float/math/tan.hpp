@@ -27,12 +27,12 @@ struct __tan_data {
 };
 
 template <typename fp>
-constexpr fp _tan(fp x) {
+constexpr fp tan(fp x) {
 	fp y; // must_be_double
 	uint32_t ix;
 	unsigned n, sign;
 
-	ix = fp_traits<fp>::bit_cast_to_ieee_uint32(x);
+	ix = x.to_bits();
 	sign = ix >> 31;
 	ix &= 0x7fffffff;
 
@@ -61,10 +61,5 @@ constexpr fp _tan(fp x) {
 	/* argument reduction */
 	n = detail::__rem_pio2f(x, &y);
 	return detail::__tandf(y, n & 1);
-}
-
-template <typename fp>
-constexpr auto tan(fp x) {
-	return _tan(fp_traits<fp>::to_fallback(x));
 }
 } // namespace det_float

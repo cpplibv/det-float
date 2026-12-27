@@ -5,6 +5,8 @@
 #pragma once
 
 namespace det_float {
+/// The layout of a float class, for the math functions. Each float class specializes it.
+/// The class also needs from_bits, to_bits and the arithmetic operators
 template <typename fp>
 struct fp_traits;
-}
+} // namespace det_float

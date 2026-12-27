@@ -15,6 +15,7 @@
 
 #include <det_float/math/abs.hpp>
 #include <det_float/math/detail/utils.hpp>
+#include <det_float/math/isnan.hpp>
 
 namespace det_float {
 template <typename fp>
@@ -43,16 +44,16 @@ struct __atan_data {
 };
 
 template <typename fp>
-constexpr fp _atan(fp x) {
+constexpr fp atan(fp x) {
 	fp w, s1, s2, z;
 	uint32_t ix, sign;
 	int id;
 
-	ix = fp_traits<fp>::bit_cast_to_ieee_uint32(x);
+	ix = x.to_bits();
 	sign = ix >> 31;
 	ix &= 0x7fffffff;
 	if (ix >= 0x4c800000) { /* if |x| >= 2**26 */
-		if (fp_traits<fp>::isnan(x))
+		if (isnan(x))
 			return x;
 		z = __atan_data<fp>::atanhi[3] + fp(0x1p-120f);
 		return sign ? -z : z;
@@ -89,10 +90,5 @@ constexpr fp _atan(fp x) {
 		return x - x * (s1 + s2);
 	z = __atan_data<fp>::atanhi[id] - ((x * (s1 + s2) - __atan_data<fp>::atanlo[id]) - x);
 	return sign ? -z : z;
-}
-
-template <typename fp>
-constexpr auto atan(fp x) {
-	return _atan(fp_traits<fp>::to_fallback(x));
 }
 } // namespace det_float

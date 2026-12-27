@@ -4,20 +4,23 @@
 #pragma once
 
 #include <det_float/math/detail/utils.hpp>
+#include <det_float/math/isinf.hpp>
+#include <det_float/math/isnan.hpp>
+#include <det_float/math/signbit.hpp>
 
 namespace det_float {
 template <typename fp>
-constexpr fp _fmod(fp val, fp max) {
+constexpr fp fmod(fp val, fp max) {
 	int eval = fp_traits<fp>::get_exp(val) + 0x7f;
 	int emax = fp_traits<fp>::get_exp(max) + 0x7f;
-	uint32_t sval = fp_traits<fp>::get_sign(val);
+	uint32_t sval = signbit(val);
 	uint32_t i;
-	uint32_t vali = fp_traits<fp>::bit_cast_to_ieee_uint32(val);
-	uint32_t maxi = fp_traits<fp>::bit_cast_to_ieee_uint32(max);
+	uint32_t vali = val.to_bits();
+	uint32_t maxi = max.to_bits();
 
 	if (fp_traits<fp>::equal_to_zero(max) ||
-			fp_traits<fp>::isnan(max) ||
-			fp_traits<fp>::isinf(val))
+			isnan(max) ||
+			isinf(val))
 		return (val * max) / (val * max);
 	if (vali << 1 <= maxi << 1) {
 		if (vali << 1 == maxi << 1)
@@ -69,12 +72,7 @@ constexpr fp _fmod(fp val, fp max) {
 	} else {
 		vali >>= -eval + 1;
 	}
-	val = fp_traits<fp>::bit_cast_from_ieee_uint32(vali);
+	val = fp::from_bits(vali);
 	return sval ? -val : val;
-}
-
-template <typename fp>
-constexpr auto fmod(fp val, fp max) {
-	return _fmod(fp_traits<fp>::to_fallback(val), fp_traits<fp>::to_fallback(max));
 }
 } // namespace det_float

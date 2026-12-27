@@ -14,7 +14,7 @@ constexpr double PI2 = std::numbers::pi / 2;
 
 template <typename fp>
 constexpr uint32_t top12(fp x) {
-	return fp_traits<fp>::bit_cast_to_ieee_uint32(x) >> 20;
+	return x.to_bits() >> 20;
 }
 
 template <typename fp>

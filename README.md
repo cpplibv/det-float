@@ -8,7 +8,7 @@ The library has a new name: Det Float, or `det-float` as an identifier. The old 
 **[Slides from Sherry's talk on CppCon24 on Sep 20](https://github.com/sixitbb/.github/blob/main/profile/FP%20Determinism.pdf)**
 
 ## The Big Idea
-The idea is to provide a library which (to the best of our knowledge) allows for fully<sup>(1)</sup> deterministic floating-point calculations across all our supported platforms (currently: 4 CPU architectures, 3 compilers, and 6 OS's). TBD: add link to CppCon presentation as soon as it is out. 
+The idea is to provide a library which (to the best of our knowledge) allows for fully<sup>(1)</sup> deterministic floating-point calculations across all our supported platforms (currently: 3 CPU architectures, 3 compilers, and 6 OS's). TBD: add link to CppCon presentation as soon as it is out. 
 
 This fork contains one float class and the math functions for it. The math functions are a templatized version of the well-known [MUSL library](https://www.musl-libc.org). They do not accept `float`.
 
@@ -39,12 +39,11 @@ In our speak, "platform" = "CPU+Compiler+OS". `ieee_float_inline_asm` supports x
 
 ## Dependencies, Install and Building
 Dependencies and Install:
-- None. This fork contains the parts of [sixit/core](https://github.com/sixitbb/sixit-core/tree/8cdeee51be6258aadf776189af0a487572fcbb10) that Det Float uses, under `src/det_float/detail`.
+- None. This fork contains the parts of [sixit/core](https://github.com/sixitbb/sixit-core/tree/8cdeee51be6258aadf776189af0a487572fcbb10) that Det Float uses: `asm_operations.hpp` and `guidelines.hpp`, under `src/det_float/detail`.
 
 Differences from sixit/core `8cdeee5`:
-- `core.hpp`, `lwa.hpp` and `guidelines.hpp` contain only what Det Float uses.
-- `lwa.hpp` does not include `<format>`, `<print>` or the bundled {fmt}.
-- `lwa.hpp` and `guidelines.hpp` include every standard header that they use.
+- `asm_operations.hpp` contains the platform detection of `core.h`. It has no code for WASM, x86-32 and RISC-V32, and an unsupported platform is an error.
+- `guidelines.hpp` contains only `DET_FLOAT_ASSUMERT`, with its fallback from `lwa.h`.
 
 Building:
 Det Float is a HEADER-ONLY LIB, no build is really necessary. It needs C++26. The CMake support needs CMake 3.25 or later, and every method below gives the same target, `det-float::det-float`.

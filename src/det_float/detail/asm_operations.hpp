@@ -1,21 +1,19 @@
 // Copyright (C) 2023-2024 Six Impossible Things Before Breakfast Limited.
 // This file is licensed under The 3-Clause BSD License, with full text available in the LICENSE file.
-// Contributors: Sherry Ignatchenko, Dmytro Ivanchykhin, Victor Istomin, Vladyslav Merais, Bobula Dalma
+// Contributors: Sherry Ignatchenko, Dmytro Ivanchykhin, Victor Istomin, Marcos Bracco, Vladyslav Merais, Bobula Dalma
 
 #pragma once
 
-#include <det_float/detail/core.hpp>
-
-#if defined(DET_FLOAT_COMPILER_MSVC)
+// clang-cl also defines _MSC_VER, but it supports the inline asm
+#if defined(_MSC_VER) && !defined(__clang__) && defined(_M_X64)
+#	define DET_FLOAT_X64_INTRINSICS
 #	include <xmmintrin.h>
 #endif
 
 namespace det_float::detail {
 
 // @cond
-#if defined(DET_FLOAT_CPU_X64) || defined(DET_FLOAT_CPU_X86)
-
-#	if defined(DET_FLOAT_COMPILER_MSVC)
+#if defined(DET_FLOAT_X64_INTRINSICS)
 using asm_float_t = ::__m128;
 
 constexpr float ieee_asm_to_float(asm_float_t intermediate) {
@@ -109,7 +107,8 @@ constexpr asm_float_t ieee_neg_float(asm_float_t a) {
 	}
 	return _mm_xor_ps(a, _mm_set_ss(-0.f));
 }
-#	elif defined(DET_FLOAT_COMPILER_ANY_CLANG_OR_GCC)
+
+#elif defined(__x86_64__)
 using asm_float_t = float;
 constexpr asm_float_t ieee_add_float(asm_float_t a, asm_float_t b) {
 	if consteval {
@@ -216,11 +215,8 @@ constexpr float ieee_asm_to_float(asm_float_t intermediate) {
 constexpr asm_float_t ieee_asm_from_float(float f) {
 	return f;
 }
-#	else
-// not supported on this platform
-#	endif
 
-#elif defined(DET_FLOAT_CPU_ARM64)
+#elif defined(__aarch64__)
 using asm_float_t = float;
 constexpr asm_float_t ieee_add_float(asm_float_t a, asm_float_t b) {
 	if consteval {
@@ -321,9 +317,7 @@ constexpr asm_float_t ieee_asm_from_float(float f) {
 	return f;
 }
 
-#elif defined(DET_FLOAT_CPU_RISCV64)
-
-#	if defined(__riscv_flen) && __riscv_flen >= 32
+#elif defined(__riscv) && __riscv_xlen == 64 && defined(__riscv_flen) && __riscv_flen >= 32
 
 using asm_float_t = float;
 
@@ -413,13 +407,8 @@ constexpr asm_float_t ieee_asm_from_float(float f) {
 	return f;
 }
 
-#	else
-#		error Single precision floating point ABI is not supported
-#	endif
-
-#else // inapplicable or an unknown CPU - default implementation + warning or so
-// not supported on this platform
-#	pragma message DET_FLOAT_WARNING("unknown architecture")
+#else
+#	error "Det Float supports x64 with GCC, Clang and MSVC, and ARM64 and RISC-V64 (with the F extension) with GCC and Clang"
 #endif
 /// @endcond
 

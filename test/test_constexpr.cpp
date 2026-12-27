@@ -50,7 +50,7 @@ constexpr auto exponents = make_signed_inputs({0.f, 0x1p-140f, 0.1f, 1.f, 5.5f, 
 constexpr input_pair positives[] = {{0x1p-140f, 0.f}, {0x1p-126f, 0.f}, {0.1f, 0.f}, {0.9f, 0.f}, {1.f, 0.f}, {1.1f, 0.f}, {2.f, 0.f}, {10.f, 0.f}, {0x1.fffffep127f, 0.f}};
 
 constexpr fp from_bits(float_bits bits) {
-	return traits::bit_cast_from_ieee_uint32(bits.value);
+	return fp::from_bits(bits.value);
 }
 
 constexpr uint32_t output_bits(fp value) {
@@ -104,20 +104,17 @@ TEST_CASE("The float class works in constant expressions") {
 	static_assert(static_cast<int32_t>(fp(-1.75f)) == -1);
 	static_assert(static_cast<int32_t>(fp(0x1p31f)) == INT32_MAX && static_cast<int32_t>(fp(-0x1p32f)) == INT32_MIN);
 	static_assert(static_cast<uint8_t>(fp(-1.f)) == 0 && static_cast<int32_t>(from_bits(quiet_nan)) == 0);
-
-	using alias = det_float::rw::member_type_alias<fp>;
-	static_assert(alias::value2alias(alias::alias2value(1.5f)) == 1.5f);
+	static_assert(fp::from_bits(0x3fc0'0000).to_bits() == 0x3fc0'0000);
 }
 
-TEST_CASE("The traits work in constant expressions") {
-	static_assert(traits::isnan(from_bits(quiet_nan)) && !traits::isnan(from_bits(infinity)));
-	static_assert(traits::isinf(from_bits(-infinity)) && !traits::isinf(1.f));
-	static_assert(traits::isfinite(from_bits(max_finite)) && !traits::isfinite(from_bits(infinity)));
-	static_assert(traits::get_sign(-0.f) && traits::equal_to_zero(-0.f));
+TEST_CASE("The classification and the traits work in constant expressions") {
+	static_assert(det_float::isnan(from_bits(quiet_nan)) && !det_float::isnan(from_bits(infinity)));
+	static_assert(det_float::isinf(from_bits(-infinity)) && !det_float::isinf(fp(1.f)));
+	static_assert(det_float::isfinite(from_bits(max_finite)) && !det_float::isfinite(from_bits(infinity)));
+	static_assert(det_float::signbit(fp(-0.f)) && traits::equal_to_zero(-0.f));
 	static_assert(traits::get_exp(0.75f) == -1);
 	static_assert(traits::get_mantissa(-1.5f) == -0xc0'0000);
 	static_assert(traits::fp2int64(-1.75f) == -1);
-	static_assert(bits_of(traits::to_fallback(1.5f)) == 1.5f);
 	static_assert([] {
 		fp value = 1.5f;
 		return traits::set_exp(value, 3) && bits_of(value) == float_bits(12.f);

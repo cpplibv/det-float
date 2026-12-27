@@ -5,16 +5,18 @@
 #pragma once
 
 #include <det_float/math/detail/utils.hpp>
+#include <det_float/math/isnan.hpp>
+#include <det_float/math/signbit.hpp>
 
 namespace det_float {
 template <typename fp>
 constexpr fp max(fp a, fp b) {
-	if (fp_traits<fp>::isnan(a))
+	if (isnan(a))
 		return b;
-	if (fp_traits<fp>::isnan(b))
+	if (isnan(b))
 		return a;
-	if (fp_traits<fp>::get_sign(a) != fp_traits<fp>::get_sign(b))
-		return fp_traits<fp>::get_sign(a) ? b : a;
+	if (signbit(a) != signbit(b))
+		return signbit(a) ? b : a;
 	return a < b ? b : a;
 }
 } // namespace det_float

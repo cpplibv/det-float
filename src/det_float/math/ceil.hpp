@@ -4,12 +4,13 @@
 #pragma once
 
 #include <det_float/math/detail/utils.hpp>
+#include <det_float/math/signbit.hpp>
 
 namespace det_float {
 template <typename fp>
-constexpr fp _ceil(fp val) {
+constexpr fp ceil(fp val) {
 	int e = fp_traits<fp>::get_exp(val);
-	uint32_t vali = fp_traits<fp>::bit_cast_to_ieee_uint32(val);
+	uint32_t vali = val.to_bits();
 	uint32_t m;
 
 	if (e >= fp_traits<fp>::significant_bit_count)
@@ -18,21 +19,16 @@ constexpr fp _ceil(fp val) {
 		m = fp_traits<fp>::significand_mask >> e;
 		if ((vali & m) == 0)
 			return val;
-		if (!fp_traits<fp>::get_sign(val))
+		if (!signbit(val))
 			vali += m;
 		vali &= ~m;
-		val = fp_traits<fp>::bit_cast_from_ieee_uint32(vali);
+		val = fp::from_bits(vali);
 	} else {
-		if (fp_traits<fp>::get_sign(val))
+		if (signbit(val))
 			val = fp(-0.0);
 		else if (!fp_traits<fp>::equal_to_zero(val))
 			val = fp(1.f);
 	}
 	return val;
-}
-
-template <typename fp>
-constexpr auto ceil(fp val) {
-	return _ceil(fp_traits<fp>::to_fallback(val));
 }
 } // namespace det_float

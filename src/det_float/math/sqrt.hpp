@@ -31,14 +31,14 @@ inline constexpr uint16_t __rsqrt_tab[128] = {
 // clang-format on
 
 template <typename fp>
-constexpr fp _sqrt(fp x) {
+constexpr fp sqrt(fp x) {
 	uint32_t ix, m, m1, m0, even, ey;
 
 	auto mul32 = [](uint32_t a, uint32_t b) {
 		return uint32_t((uint64_t(a) * b) >> 32);
 	};
 
-	ix = fp_traits<fp>::bit_cast_to_ieee_uint32(x);
+	ix = x.to_bits();
 	if (ix - 0x00800000 >= 0x7f800000 - 0x00800000) [[unlikely]] {
 		/* x < 0x1p-126 or inf or nan.  */
 		if (ix * 2 == 0)
@@ -48,7 +48,7 @@ constexpr fp _sqrt(fp x) {
 		if (ix > 0x7f800000)
 			return (x - x) / (x - x);
 		/* x is subnormal, normalize it.  */
-		ix = fp_traits<fp>::bit_cast_to_ieee_uint32(x * fp(0x1p23f));
+		ix = (x * fp(0x1p23f)).to_bits();
 		ix -= 23 << 23;
 	}
 
@@ -93,18 +93,13 @@ constexpr fp _sqrt(fp x) {
 	s += d1 >> 31;
 	s &= 0x007fffff;
 	s |= ey;
-	y = fp_traits<fp>::bit_cast_from_ieee_uint32(s);
+	y = fp::from_bits(s);
 	/* handle rounding and inexact exception. */
 	uint32_t tiny = 0x01000000;
 	if (d2 == 0) [[unlikely]]
 		tiny = 0;
 	tiny |= (d1 ^ d2) & 0x80000000;
-	t = fp_traits<fp>::bit_cast_from_ieee_uint32(tiny);
+	t = fp::from_bits(tiny);
 	return y + t;
-}
-
-template <typename fp>
-constexpr auto sqrt(fp x) {
-	return _sqrt(fp_traits<fp>::to_fallback(x));
 }
 } // namespace det_float

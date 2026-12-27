@@ -7,30 +7,23 @@
 
 namespace det_float {
 template <typename fp>
-constexpr fp _round(fp val) {
-	using traits = fp_traits<fp>;
-
+constexpr fp round(fp val) {
 	// From 2^23 on, floats have no fraction bits. NaN and infinity also return here
-	if (traits::get_exp(val) >= 23)
+	if (fp_traits<fp>::get_exp(val) >= 23)
 		return val;
 
 	// The constants take the sign of val on purpose: a branch on the sign is slow when signs are random
-	const uint32_t sign = traits::bit_cast_to_ieee_uint32(val) & 0x8000'0000;
-	const auto with_sign = [sign](uint32_t bits) { return traits::bit_cast_from_ieee_uint32(bits | sign); };
+	const uint32_t sign = val.to_bits() & 0x8000'0000;
+	const auto with_sign = [sign](uint32_t bits) { return fp::from_bits(bits | sign); };
 
 	// Adding 2^23 pushes the fraction bits out, which rounds to the nearest integer, ties to even
 	const fp shift = with_sign(0x4b00'0000); // 2^23
 	fp y = val + shift - shift;
 	// A tie went toward zero: y - val is exactly 0.5 with the opposite sign
-	if (traits::bit_cast_to_ieee_uint32(y - val) == (0xbf00'0000 ^ sign))
+	if ((y - val).to_bits() == (0xbf00'0000 ^ sign))
 		y = y + with_sign(0x3f80'0000); // 1
 
 	// Keeps -0 for inputs such as -0.3
-	return with_sign(traits::bit_cast_to_ieee_uint32(y));
-}
-
-template <typename fp>
-constexpr auto round(fp val) {
-	return _round(fp_traits<fp>::to_fallback(val));
+	return with_sign(y.to_bits());
 }
 } // namespace det_float

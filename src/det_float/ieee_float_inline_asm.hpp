@@ -14,17 +14,7 @@
 #include <limits>
 #include <type_traits>
 
-namespace det_float::rw {
-// forward declaration to avoid det_float::rw dependency
-template <typename T>
-struct member_type_alias;
-} // namespace det_float::rw
-
 namespace det_float {
-
-// several architectures support ieee_float_inline_asm
-#if defined(DET_FLOAT_CPU_X64) || defined(DET_FLOAT_CPU_X86) || defined(DET_FLOAT_CPU_RISCV64) || defined(DET_FLOAT_CPU_RISCV32) || \
-		(defined(DET_FLOAT_COMPILER_ANY_GCC_OR_CLANG) && defined(DET_FLOAT_CPU_ARM64))
 
 /**
  * @brief SIMD-based deterministic float implementation
@@ -46,6 +36,14 @@ public:
 	constexpr ieee_float_inline_asm() noexcept = default;
 
 	constexpr ieee_float_inline_asm(float f) : data(detail::ieee_asm_from_float(f)) {}
+
+	static constexpr ieee_float_inline_asm from_bits(uint32_t bits) {
+		return std::bit_cast<float>(bits);
+	}
+
+	constexpr uint32_t to_bits() const {
+		return std::bit_cast<uint32_t>(to_float());
+	}
 
 	/// Truncates toward zero. A value that does not fit gives the nearest limit of T, and NaN gives 0
 	template <std::integral T>
@@ -107,65 +105,24 @@ public:
 	constexpr ieee_float_inline_asm operator-() const {
 		return ieee_float_inline_asm(detail::ieee_neg_float(data));
 	}
-
-private:
-	struct rw_alias {
-		using value_type = ieee_float_inline_asm;
-		using alias_type = float;
-		using type = float; // todo: ask DI for rw refactoring to use alias_type instead?
-
-		static constexpr alias_type value2alias(const value_type& value) {
-			return value.to_float();
-		}
-
-		static constexpr value_type alias2value(alias_type value) {
-			return {value};
-		}
-	};
-
-	friend struct rw::member_type_alias<ieee_float_inline_asm>;
 };
 
 template <>
 struct fp_traits<ieee_float_inline_asm> {
-	static constexpr bool is_valid_fp = true;
-	static constexpr bool is_deterministic = true;
-	static constexpr bool is_fixed_point = false;
-	static constexpr bool is_supported = true;
-
-	static constexpr const char* display_name = "ieee_float_inline_asm";
-
-	using intermediate_type = float;
-	using fixed_point_type = void*;
 	static constexpr int significant_bit_count = 23;
 	static constexpr int32_t exponent_bias = 127;
 	static constexpr uint32_t sign_mask = 0x8000'0000;
 	static constexpr uint32_t exponent_mask = 0x7f80'0000;
 	static constexpr uint32_t significand_mask = 0x007f'ffff;
 
-	static constexpr bool isnan(ieee_float_inline_asm val) {
-		// `exp == all_ones && mantissa > 0`
-		return (bit_cast_to_ieee_uint32(val) & ~sign_mask) > exponent_mask;
-	}
-
-	static constexpr bool isinf(ieee_float_inline_asm val) {
-		// `exp == all_ones && mantissa == 0`
-		return (bit_cast_to_ieee_uint32(val) & ~sign_mask) == exponent_mask;
-	}
-
-	static constexpr bool isfinite(ieee_float_inline_asm val) {
-		// `exp < all_ones`
-		return (bit_cast_to_ieee_uint32(val) & ~sign_mask) < exponent_mask;
-	}
-
 	static constexpr int32_t get_exp(ieee_float_inline_asm val) {
-		return int32_t((bit_cast_to_ieee_uint32(val) & exponent_mask) >> significant_bit_count) - exponent_bias;
+		return int32_t((val.to_bits() & exponent_mask) >> significant_bit_count) - exponent_bias;
 	}
 
 	static constexpr int32_t get_mantissa(ieee_float_inline_asm val) {
 		const bool is_normal = get_exp(val) > -exponent_bias;
-		const int32_t magnitude = (bit_cast_to_ieee_uint32(val) & significand_mask) | uint32_t(is_normal) << significant_bit_count;
-		return get_sign(val) ? -magnitude : magnitude;
+		const int32_t magnitude = (val.to_bits() & significand_mask) | uint32_t(is_normal) << significant_bit_count;
+		return (val.to_bits() & sign_mask) != 0 ? -magnitude : magnitude;
 	}
 
 	static constexpr bool set_exp(ieee_float_inline_asm& val, int exp) {
@@ -174,7 +131,7 @@ struct fp_traits<ieee_float_inline_asm> {
 			return false;
 
 		const uint32_t exponent_bits = uint32_t(exp + exponent_bias) << significant_bit_count;
-		val = bit_cast_from_ieee_uint32((bit_cast_to_ieee_uint32(val) & ~exponent_mask) | exponent_bits);
+		val = ieee_float_inline_asm::from_bits((val.to_bits() & ~exponent_mask) | exponent_bits);
 		return true;
 	}
 
@@ -183,24 +140,8 @@ struct fp_traits<ieee_float_inline_asm> {
 		return int64_t(val.to_float());
 	}
 
-	static constexpr uint32_t bit_cast_to_ieee_uint32(ieee_float_inline_asm val) {
-		return std::bit_cast<uint32_t>(val.to_float());
-	}
-
-	static constexpr bool get_sign(ieee_float_inline_asm val) {
-		return (bit_cast_to_ieee_uint32(val) & sign_mask) != 0;
-	}
-
 	static constexpr bool equal_to_zero(ieee_float_inline_asm val) {
-		return (bit_cast_to_ieee_uint32(val) & ~sign_mask) == 0;
-	}
-
-	static constexpr ieee_float_inline_asm bit_cast_from_ieee_uint32(uint32_t val) {
-		return std::bit_cast<float>(val);
-	}
-
-	static constexpr auto to_fallback(ieee_float_inline_asm val) {
-		return val;
+		return (val.to_bits() & ~sign_mask) == 0;
 	}
 };
 
@@ -212,36 +153,15 @@ constexpr ieee_float_inline_asm::operator T() const {
 	// One past max(): a float cannot represent max() itself for the wide types
 	constexpr uint32_t upper_limit_bits = std::bit_cast<uint32_t>(float(limits::max() / 2 + 1) * 2.f);
 
-	const uint32_t bits = traits::bit_cast_to_ieee_uint32(*this);
+	const uint32_t bits = to_bits();
 
 	// The bits of floats without a sign have the order of their values, with infinity and NaN at the end. One integer
 	// compare therefore finds every value that does not fit. For an unsigned T, the sign bit rejects negative values
 	if ((std::signed_integral<T> ? bits & ~traits::sign_mask : bits) < upper_limit_bits) [[likely]]
 		return T(to_float());
-	if (traits::isnan(*this))
+	if ((bits & ~traits::sign_mask) > traits::exponent_mask) // NaN
 		return 0;
-	return traits::get_sign(*this) ? limits::min() : limits::max();
+	return (bits & traits::sign_mask) != 0 ? limits::min() : limits::max();
 }
 
-#else // unsupported platform
-
-// a stub as the ieee_float_inline_asm is not supported on this platform
-class ieee_float_inline_asm {
-public:
-	struct rw_alias {
-	};
-};
-
-template <>
-struct fp_traits<ieee_float_inline_asm> {
-	// not implemented for this platform
-	static constexpr bool is_supported = false;
-};
-
-#endif
-
 } // namespace det_float
-
-template <>
-struct det_float::rw::member_type_alias<det_float::ieee_float_inline_asm> : det_float::ieee_float_inline_asm::rw_alias {
-};

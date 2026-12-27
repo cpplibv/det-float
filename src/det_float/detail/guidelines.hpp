@@ -4,8 +4,6 @@
 
 #pragma once
 
-#include <det_float/detail/lwa.hpp>
-
 #include <cassert>
 
 /**
@@ -14,8 +12,10 @@
 
  in general, we should replace assert()'s with ASSUMERT()'s throughout the whole codebase.
  */
-#ifdef NDEBUG
-#	define DET_FLOAT_ASSUMERT(expr) DET_FLOAT_LWA_ASSUME(expr)
-#else
+#ifndef NDEBUG
 #	define DET_FLOAT_ASSUMERT(expr) assert(expr)
+#elif __has_cpp_attribute(assume)
+#	define DET_FLOAT_ASSUMERT(expr) [[assume(expr)]]
+#else // MSVC
+#	define DET_FLOAT_ASSUMERT(expr) __assume(expr)
 #endif

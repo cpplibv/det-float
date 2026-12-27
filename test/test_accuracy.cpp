@@ -59,9 +59,9 @@ double slope_of_tan(double expected) {
 /// An infinity or a NaN must match exactly
 double error_of(fp actual, double expected, error_unit unit) {
 	const fp nearest = float(expected);
-	if (traits::isfinite(actual) && traits::isfinite(nearest))
+	if (det_float::isfinite(actual) && det_float::isfinite(nearest))
 		return std::fabs(double(actual.to_float()) - expected) / unit(expected);
-	const bool is_match = traits::isnan(nearest) ? traits::isnan(actual) : bits_of(actual) == bits_of(nearest);
+	const bool is_match = det_float::isnan(nearest) ? det_float::isnan(actual) : bits_of(actual) == bits_of(nearest);
 	return is_match ? 0 : infinite;
 }
 
@@ -131,7 +131,7 @@ TEST_CASE("sqrt rounds to nearest for all inputs") {
 TEST_CASE("fmod is exact for all inputs") {
 	const auto reference = [](double a, double b) { return std::fmod(a, b); };
 	// fmod of a NaN and a number can give a number, for example of 0x7f80'0001 and max_subnormal
-	const auto function = [](fp a, fp b) { return traits::isnan(a) ? a : det_float::fmod(a, b); };
+	const auto function = [](fp a, fp b) { return det_float::isnan(a) ? a : det_float::fmod(a, b); };
 	check_accuracy(function, reference, 0);
 }
 

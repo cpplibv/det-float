@@ -8,9 +8,9 @@
 
 namespace det_float {
 template <typename fp>
-constexpr fp _trunc(fp val) {
+constexpr fp trunc(fp val) {
 	int e = fp_traits<fp>::get_exp(val) + 9;
-	uint32_t vali = fp_traits<fp>::bit_cast_to_ieee_uint32(val);
+	uint32_t vali = val.to_bits();
 	uint32_t m;
 
 	if (e >= 23 + 9)
@@ -21,11 +21,6 @@ constexpr fp _trunc(fp val) {
 	if ((vali & m) == 0)
 		return val;
 	vali &= ~m;
-	return fp_traits<fp>::bit_cast_from_ieee_uint32(vali);
-}
-
-template <typename fp>
-constexpr auto trunc(fp val) {
-	return _trunc(fp_traits<fp>::to_fallback(val));
+	return fp::from_bits(vali);
 }
 } // namespace det_float

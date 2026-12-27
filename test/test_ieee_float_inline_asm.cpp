@@ -44,6 +44,15 @@ TEST_CASE("The float class converts from and to float without a change of bits")
 		CHECK(bits_of(to_fp(bits)) == bits);
 }
 
+TEST_CASE("from_bits and to_bits keep every bit") {
+	CHECK(fp(1.f).to_bits() == 0x3f80'0000);
+	CHECK(to_fp(-0.f).to_bits() == 0x8000'0000);
+	CHECK(bits_of(fp::from_bits(0xc000'0000)) == float_bits(-2.f));
+
+	for (const float_bits bits : {0x0000'0000_bits, 0x8000'0001_bits, 0x007f'ffff_bits, 0x7f7f'ffff_bits, 0xff80'0000_bits, 0x7fc1'2345_bits, 0xffff'ffff_bits})
+		CHECK(fp::from_bits(bits.value).to_bits() == bits.value);
+}
+
 TEST_CASE("The float class converts to integers only explicitly") {
 	static_assert(std::is_constructible_v<int32_t, fp> && !std::is_convertible_v<fp, int32_t>);
 	static_assert(!std::is_constructible_v<bool, fp>);
@@ -92,15 +101,6 @@ TEST_CASE("The conversion to an integer is exact up to the limits of the type") 
 			{-0x1.000002p63f, INT64_MIN},
 	});
 	check_integer<uint64_t>({{0x1p63f, UINT64_C(0x8000'0000'0000'0000)}, {0x1.fffffep63f, UINT64_C(0xffff'ff00'0000'0000)}, {-1.f, 0}});
-}
-
-TEST_CASE("The rw alias converts between the float class and float") {
-	using alias = det_float::rw::member_type_alias<fp>;
-	static_assert(std::is_same_v<alias::value_type, fp>);
-	static_assert(std::is_same_v<alias::alias_type, float>);
-
-	CHECK(alias::value2alias(fp(-1.5f)) == -1.5f);
-	CHECK(bits_of(alias::alias2value(-1.5f)) == float_bits(-1.5f));
 }
 
 TEST_CASE("Arithmetic rounds to nearest with ties to even") {

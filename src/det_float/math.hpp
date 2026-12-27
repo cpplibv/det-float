@@ -15,12 +15,15 @@
 #include <det_float/math/floor.hpp>
 #include <det_float/math/fmod.hpp>
 #include <det_float/math/isfinite.hpp>
+#include <det_float/math/isinf.hpp>
+#include <det_float/math/isnan.hpp>
 #include <det_float/math/log.hpp>
 #include <det_float/math/log10.hpp>
 #include <det_float/math/max.hpp>
 #include <det_float/math/min.hpp>
 #include <det_float/math/round.hpp>
 #include <det_float/math/sign.hpp>
+#include <det_float/math/signbit.hpp>
 #include <det_float/math/sin.hpp>
 #include <det_float/math/sqrt.hpp>
 #include <det_float/math/tan.hpp>

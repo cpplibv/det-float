@@ -11,7 +11,7 @@
 namespace det_float {
 
 template <typename T>
-concept deterministic_fp = fp_traits<T>::is_valid_fp;
+concept deterministic_fp = requires { sizeof(fp_traits<T>); };
 
 template <deterministic_fp T>
 struct e_t {

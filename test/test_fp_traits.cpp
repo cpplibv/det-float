@@ -1,59 +1,20 @@
 #include "test_helpers.hpp"
 
-#include <cstring>
-
 using namespace det_float::test;
 
 TEST_CASE("The traits describe the float class") {
-	static_assert(traits::is_valid_fp);
-	static_assert(traits::is_supported);
-	static_assert(traits::is_deterministic);
-	static_assert(!traits::is_fixed_point);
 	static_assert(traits::significant_bit_count == 23);
+	static_assert(traits::exponent_bias == 127);
+	static_assert(traits::sign_mask == 0x8000'0000);
+	static_assert(traits::exponent_mask == 0x7f80'0000);
 	static_assert(traits::significand_mask == 0x007f'ffff);
-
-	CHECK(std::strcmp(traits::display_name, "ieee_float_inline_asm") == 0);
-	CHECK(bits_of(traits::to_fallback(fp(-1.5f))) == float_bits(-1.5f));
 }
 
-TEST_CASE("The bit casts keep every bit") {
-	CHECK(traits::bit_cast_to_ieee_uint32(1.f) == 0x3f80'0000);
-	CHECK(traits::bit_cast_to_ieee_uint32(to_fp(-0.f)) == 0x8000'0000);
-	CHECK(bits_of(traits::bit_cast_from_ieee_uint32(0xc000'0000)) == float_bits(-2.f));
-
-	for (const float_bits bits : {0x0000'0000_bits, 0x8000'0001_bits, 0x007f'ffff_bits, 0x7f7f'ffff_bits, 0xff80'0000_bits, 0x7fc1'2345_bits, 0xffff'ffff_bits})
-		CHECK(traits::bit_cast_to_ieee_uint32(traits::bit_cast_from_ieee_uint32(bits.value)) == bits.value);
-}
-
-TEST_CASE("The traits classify every kind of float") {
-	struct class_case {
-		float_bits magnitude;
-		bool is_nan;
-		bool is_infinite;
-		bool is_zero;
-	};
-	constexpr class_case cases[] = {
-			{0x0000'0000_bits, false, false, true},
-			{0x0000'0001_bits, false, false, false},
-			{0x007f'ffff_bits, false, false, false},
-			{0x0080'0000_bits, false, false, false},
-			{0x3f80'0000_bits, false, false, false},
-			{0x7f7f'ffff_bits, false, false, false},
-			{0x7f80'0000_bits, false, true, false},
-			{0x7f80'0001_bits, true, false, false},
-			{0x7fc0'0000_bits, true, false, false},
-			{0x7fff'ffff_bits, true, false, false},
-	};
-	for (const auto& [magnitude, is_nan, is_infinite, is_zero] : cases)
-		for (const bool is_negative : {false, true}) {
-			const fp value = to_fp(is_negative ? -magnitude : magnitude);
-			CAPTURE(bits_of(value));
-			CHECK(traits::isnan(value) == is_nan);
-			CHECK(traits::isinf(value) == is_infinite);
-			CHECK(traits::isfinite(value) == (!is_nan && !is_infinite));
-			CHECK(traits::equal_to_zero(value) == is_zero);
-			CHECK(traits::get_sign(value) == is_negative);
-		}
+TEST_CASE("equal_to_zero accepts both zeros only") {
+	for (const float_bits bits : {0x0000'0000_bits, 0x8000'0000_bits})
+		CHECK(traits::equal_to_zero(to_fp(bits)));
+	for (const float_bits bits : {min_subnormal, -min_subnormal, min_normal, float_bits(1.f), infinity, quiet_nan})
+		CHECK_FALSE(traits::equal_to_zero(to_fp(bits)));
 }
 
 TEST_CASE("get_exp and get_mantissa split a float") {

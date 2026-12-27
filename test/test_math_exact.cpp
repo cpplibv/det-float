@@ -3,9 +3,12 @@
 #include <det_float/math/abs.hpp>
 #include <det_float/math/fmod.hpp>
 #include <det_float/math/isfinite.hpp>
+#include <det_float/math/isinf.hpp>
+#include <det_float/math/isnan.hpp>
 #include <det_float/math/max.hpp>
 #include <det_float/math/min.hpp>
 #include <det_float/math/sign.hpp>
+#include <det_float/math/signbit.hpp>
 #include <det_float/math/sqrt.hpp>
 
 using namespace det_float::test;
@@ -27,15 +30,33 @@ TEST_CASE("sign gives -1, 0 or 1, and 0 for NaN") {
 	CHECK(det_float::sign(to_fp(quiet_nan)) == 0);
 }
 
-TEST_CASE("isfinite is false for infinities and NaN only") {
-	for (const float_bits finite : {float_bits(0.f), min_subnormal, float_bits(1.f), max_finite}) {
-		CHECK(det_float::isfinite(to_fp(finite)));
-		CHECK(det_float::isfinite(to_fp(-finite)));
-	}
-	for (const float_bits other : {infinity, quiet_nan}) {
-		CHECK_FALSE(det_float::isfinite(to_fp(other)));
-		CHECK_FALSE(det_float::isfinite(to_fp(-other)));
-	}
+TEST_CASE("isnan, isinf, isfinite and signbit classify every kind of float") {
+	struct class_case {
+		float_bits magnitude;
+		bool is_nan;
+		bool is_infinite;
+	};
+	constexpr class_case cases[] = {
+			{0x0000'0000_bits, false, false},
+			{0x0000'0001_bits, false, false},
+			{0x007f'ffff_bits, false, false},
+			{0x0080'0000_bits, false, false},
+			{0x3f80'0000_bits, false, false},
+			{0x7f7f'ffff_bits, false, false},
+			{0x7f80'0000_bits, false, true},
+			{0x7f80'0001_bits, true, false},
+			{0x7fc0'0000_bits, true, false},
+			{0x7fff'ffff_bits, true, false},
+	};
+	for (const auto& [magnitude, is_nan, is_infinite] : cases)
+		for (const bool is_negative : {false, true}) {
+			const fp value = to_fp(is_negative ? -magnitude : magnitude);
+			CAPTURE(bits_of(value));
+			CHECK(det_float::isnan(value) == is_nan);
+			CHECK(det_float::isinf(value) == is_infinite);
+			CHECK(det_float::isfinite(value) == (!is_nan && !is_infinite));
+			CHECK(det_float::signbit(value) == is_negative);
+		}
 }
 
 TEST_CASE("min and max order their arguments, with -0 below 0") {

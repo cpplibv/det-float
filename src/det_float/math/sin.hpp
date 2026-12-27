@@ -27,12 +27,12 @@ struct __sin_data {
 };
 
 template <typename fp>
-constexpr fp _sin(fp x) {
+constexpr fp sin(fp x) {
 	fp y; // must_be_double
 	uint32_t ix;
 	int n, sign;
 
-	ix = fp_traits<fp>::bit_cast_to_ieee_uint32(x);
+	ix = x.to_bits();
 	sign = ix >> 31;
 	ix &= 0x7fffffff;
 
@@ -73,10 +73,5 @@ constexpr fp _sin(fp x) {
 	default:
 		return -detail::__cosdf(y);
 	}
-}
-
-template <typename fp>
-constexpr auto sin(fp x) {
-	return _sin(fp_traits<fp>::to_fallback(x));
 }
 } // namespace det_float

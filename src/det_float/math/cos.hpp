@@ -27,12 +27,12 @@ struct __cos_data {
 };
 
 template <typename fp>
-constexpr fp _cos(fp x) {
+constexpr fp cos(fp x) {
 	fp y; // must_be_double
 	uint32_t ix;
 	unsigned n, sign;
 
-	ix = fp_traits<fp>::bit_cast_to_ieee_uint32(x);
+	ix = x.to_bits();
 	sign = ix >> 31;
 	ix &= 0x7fffffff;
 
@@ -71,10 +71,5 @@ constexpr fp _cos(fp x) {
 	default:
 		return detail::__sindf(y);
 	}
-}
-
-template <typename fp>
-constexpr auto cos(fp x) {
-	return _cos(fp_traits<fp>::to_fallback(x));
 }
 } // namespace det_float

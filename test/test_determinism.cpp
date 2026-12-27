@@ -53,7 +53,7 @@ using checksums = std::array<uint32_t, 1 << block_bit_count>;
 
 /// The sign and the payload of a NaN result depend on the CPU, so every NaN counts as the same output
 uint64_t output_bits(fp value) {
-	return traits::isnan(value) ? quiet_nan.value : bits_of(value).value;
+	return det_float::isnan(value) ? quiet_nan.value : bits_of(value).value;
 }
 
 uint64_t output_bits(std::integral auto value) {
@@ -167,8 +167,8 @@ TEST_CASE("The compiler does not merge or reorder operations") {
 	}
 	SUBCASE("Identities with special values are not simplified") {
 		const fp infinite = to_fp(infinity);
-		CHECK(traits::isnan(infinite - infinite));
-		CHECK(traits::isnan(to_fp(quiet_nan) * fp(0.f)));
+		CHECK(det_float::isnan(infinite - infinite));
+		CHECK(det_float::isnan(to_fp(quiet_nan) * fp(0.f)));
 		CHECK(bits_of(to_fp(-0.f) + fp(0.f)) == float_bits(0.f));
 	}
 }

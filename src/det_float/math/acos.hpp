@@ -34,9 +34,9 @@ struct __acos_data {
 };
 
 template <typename fp>
-constexpr fp _acos(fp x) {
+constexpr fp acos(fp x) {
 	fp z, w, s, c, df;
-	uint32_t hx = fp_traits<fp>::bit_cast_to_ieee_uint32(x);
+	uint32_t hx = x.to_bits();
 	uint32_t ix;
 
 	ix = hx & 0x7fffffff;
@@ -65,15 +65,10 @@ constexpr fp _acos(fp x) {
 	/* x > 0.5 */
 	z = (fp(1.f) - x) * fp(0.5f);
 	s = sqrt(z);
-	hx = fp_traits<fp>::bit_cast_to_ieee_uint32(s);
-	df = fp_traits<fp>::bit_cast_from_ieee_uint32(hx & 0xfffff000);
+	hx = s.to_bits();
+	df = fp::from_bits(hx & 0xfffff000);
 	c = (z - df * df) / (s + df);
 	w = __acos_data<fp>::R(z) * s + c;
 	return fp(2.f) * (df + w);
-}
-
-template <typename fp>
-constexpr auto acos(fp x) {
-	return _acos(fp_traits<fp>::to_fallback(x));
 }
 } // namespace det_float
