@@ -20,7 +20,7 @@ namespace det_float {
  * @brief SIMD-based deterministic float implementation
  */
 class ieee_float_inline_asm {
-	detail::asm_float_t data = {};
+	detail::asm_float_t data = detail::ieee_asm_from_float(0.f);
 
 	/// The raw CPU type. When it is float, the public constructor covers it
 	template <typename SimdFloat>
@@ -38,11 +38,11 @@ public:
 	constexpr ieee_float_inline_asm(float f) noexcept : data(detail::ieee_asm_from_float(f)) {}
 
 	[[nodiscard]] static constexpr ieee_float_inline_asm from_bits(uint32_t bits) noexcept {
-		return std::bit_cast<float>(bits);
+		return detail::ieee_asm_from_bits(bits);
 	}
 
 	[[nodiscard]] constexpr uint32_t to_bits() const noexcept {
-		return std::bit_cast<uint32_t>(to_float());
+		return detail::ieee_asm_to_bits(data);
 	}
 
 	/// Truncates toward zero. A value that does not fit gives the nearest limit of T, and NaN gives 0

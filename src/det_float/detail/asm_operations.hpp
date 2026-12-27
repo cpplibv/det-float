@@ -10,24 +10,50 @@
 #	include <xmmintrin.h>
 #endif
 
+#include <bit>
+#include <cstdint>
+
 namespace det_float::detail {
 
 // @cond
 #if defined(DET_FLOAT_X64_INTRINSICS)
 using asm_float_t = ::__m128;
 
-[[nodiscard]] constexpr float ieee_asm_to_float(asm_float_t intermediate) noexcept {
+/// Not constexpr on purpose: a constant expression that calls it does not compile, and the error shows this name
+inline void msvc_cannot_hold_a_signaling_nan_during_consteval() noexcept {}
+
+// Constant expressions keep the value in m128_u32, because MSVC changes a float there: it makes a signaling NaN quiet,
+// and with /fp:fast it calculates in double, so 1.5f + 0x1p23f - 0x1p23f gives 1.5f instead of 2.f.
+// A cast or '#pragma float_control(precise, on)' does not round to float, but the conversion to bits does
+[[nodiscard]] constexpr asm_float_t ieee_asm_from_bits(uint32_t bits) noexcept {
 	if consteval {
-		return intermediate.m128_f32[0];
+		return {.m128_u32 = {bits}};
 	}
-	return _mm_cvtss_f32(intermediate);
+	const float f = std::bit_cast<float>(bits);
+	return _mm_load_ss(&f);
+}
+
+[[nodiscard]] constexpr uint32_t ieee_asm_to_bits(asm_float_t value) noexcept {
+	if consteval {
+		return value.m128_u32[0];
+	}
+	return std::bit_cast<uint32_t>(_mm_cvtss_f32(value));
+}
+
+[[nodiscard]] constexpr float ieee_asm_to_float(asm_float_t value) noexcept {
+	if consteval {
+		const uint32_t bits = ieee_asm_to_bits(value);
+		const uint32_t magnitude = bits & 0x7fff'ffff;
+		if (magnitude > 0x7f80'0000 && magnitude < 0x7fc0'0000)
+			msvc_cannot_hold_a_signaling_nan_during_consteval();
+		return std::bit_cast<float>(bits);
+	}
+	return _mm_cvtss_f32(value);
 }
 
 [[nodiscard]] constexpr asm_float_t ieee_asm_from_float(float f) noexcept {
 	if consteval {
-		asm_float_t value = {};
-		value.m128_f32[0] = f;
-		return value;
+		return ieee_asm_from_bits(std::bit_cast<uint32_t>(f));
 	}
 	return _mm_load_ss(&f);
 }
@@ -103,7 +129,7 @@ using asm_float_t = ::__m128;
  */
 [[nodiscard]] constexpr asm_float_t ieee_neg_float(asm_float_t a) noexcept {
 	if consteval {
-		return ieee_asm_from_float(-ieee_asm_to_float(a));
+		return ieee_asm_from_bits(ieee_asm_to_bits(a) ^ 0x8000'0000);
 	}
 	return _mm_xor_ps(a, _mm_set_ss(-0.f));
 }
@@ -209,13 +235,6 @@ using asm_float_t = float;
 	return a;
 }
 
-[[nodiscard]] constexpr float ieee_asm_to_float(asm_float_t intermediate) noexcept {
-	return intermediate;
-}
-[[nodiscard]] constexpr asm_float_t ieee_asm_from_float(float f) noexcept {
-	return f;
-}
-
 #elif defined(__aarch64__)
 using asm_float_t = float;
 [[nodiscard]] constexpr asm_float_t ieee_add_float(asm_float_t a, asm_float_t b) noexcept {
@@ -309,14 +328,6 @@ using asm_float_t = float;
 	return a;
 }
 
-[[nodiscard]] constexpr float ieee_asm_to_float(asm_float_t intermediate) noexcept {
-	return intermediate;
-}
-
-[[nodiscard]] constexpr asm_float_t ieee_asm_from_float(float f) noexcept {
-	return f;
-}
-
 #elif defined(__riscv) && __riscv_xlen == 64 && defined(__riscv_flen) && __riscv_flen >= 32
 
 using asm_float_t = float;
@@ -400,15 +411,34 @@ using asm_float_t = float;
 	return a;
 }
 
-[[nodiscard]] constexpr float ieee_asm_to_float(asm_float_t intermediate) noexcept {
-	return intermediate;
+#else
+#	error "Det Float supports x64 with GCC, Clang and MSVC, and ARM64 and RISC-V64 (with the F extension) with GCC and Clang"
+#endif
+
+#if !defined(DET_FLOAT_X64_INTRINSICS)
+[[nodiscard]] constexpr asm_float_t ieee_asm_from_bits(uint32_t bits) noexcept {
+	return std::bit_cast<float>(bits);
 }
+
+/// Clang turns integer tests of the bits into float comparisons, such as (bits & 0x7fff'ffff) == 0 into value == 0.f.
+/// Fast math lets it assume that value is not a NaN, and a NaN can then pass the test. The asm hides where the bits come from
+[[nodiscard]] constexpr uint32_t ieee_asm_to_bits(asm_float_t value) noexcept {
+	uint32_t bits = std::bit_cast<uint32_t>(value);
+#	if defined(__clang__) && __FINITE_MATH_ONLY__
+	if !consteval {
+		asm("" : "+r"(bits));
+	}
+#	endif
+	return bits;
+}
+
+[[nodiscard]] constexpr float ieee_asm_to_float(asm_float_t value) noexcept {
+	return value;
+}
+
 [[nodiscard]] constexpr asm_float_t ieee_asm_from_float(float f) noexcept {
 	return f;
 }
-
-#else
-#	error "Det Float supports x64 with GCC, Clang and MSVC, and ARM64 and RISC-V64 (with the F extension) with GCC and Clang"
 #endif
 /// @endcond
 

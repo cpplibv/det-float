@@ -37,6 +37,12 @@ We are currently at version 0.0.1, and we will NOT commit to APIs being stable a
 ## Supported Platforms
 In our speak, "platform" = "CPU+Compiler+OS". `ieee_float_inline_asm` supports x64 with Clang, GCC and MSVC, and ARM64 and RISC-V64 with Clang and GCC.
 
+## Known Limitations
+- **With MSVC, a constant expression that needs the `float` of a signaling NaN does not compile.** Examples are `to_float()`, `+` and `<` with the signaling NaN `0x7fa00000`. The error names `msvc_cannot_hold_a_signaling_nan_during_consteval`.
+  - Cause: MSVC makes the signaling NaN quiet there, which changes its bits. The compile error prevents a different result than at run time.
+  - `from_bits`, `to_bits`, the unary minus and `isnan` accept a signaling NaN in constant expressions. At run time, there is no limit.
+  - The library cannot detect a `float` that MSVC has already changed. For example, a `constexpr` conversion of `std::numeric_limits<float>::signaling_NaN()` gives a quiet NaN. Use `std::numeric_limits<det_float::ieee_float_inline_asm>::signaling_NaN()`.
+
 ## Dependencies, Install and Building
 Dependencies and Install:
 - None. This fork contains the parts of [sixit/core](https://github.com/sixitbb/sixit-core/tree/8cdeee51be6258aadf776189af0a487572fcbb10) that Det Float uses: `asm_operations.hpp` and `guidelines.hpp`, under `src/det_float/detail`.
@@ -48,7 +54,7 @@ Differences from sixit/core `8cdeee5`:
 Building:
 Det Float is a HEADER-ONLY LIB, no build is really necessary. It needs C++26. The CMake support needs CMake 3.25 or later, and every method below gives the same target, `det-float::det-float`.
 
-CMake must also know the C++26 mode of your compiler. When the configure step does not know `cxx_std_26` for a new compiler, use a newer CMake.
+CMake must also know the C++26 mode of your compiler. When the configure step does not know `cxx_std_26` for a new compiler, use a newer CMake. MSVC needs CMake 4.5.2 or later.
 
 ### CPM
 Add [CPM](https://github.com/cpm-cmake/CPM.cmake) to your project, then add the library. There are no release tags yet, so replace `<commit>` with the full hash of a commit:

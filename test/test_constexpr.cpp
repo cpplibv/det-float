@@ -5,12 +5,14 @@
 #include <array>
 #include <concepts>
 #include <limits>
+#include <type_traits>
 #include <utility>
 
 // Constant evaluation uses the operators of float, and run-time code uses inline asm. Both must give the same bits.
 // A NaN result is not a constant expression, and neither is an overflow in GCC, so the inputs avoid both
 
 using namespace det_float::test;
+using limits = std::numeric_limits<fp>;
 
 namespace {
 constexpr float_bits operands[] = {
@@ -62,6 +64,10 @@ constexpr uint32_t output_bits(std::integral auto value) {
 	return uint32_t(value);
 }
 
+/// True when the compiler can evaluate function(std::integral_constant<uint32_t, bits>())
+template <auto function, uint32_t bits>
+constexpr bool is_constant_expression = requires { typename std::bool_constant<(void(function(std::integral_constant<uint32_t, bits>())), true)>; };
+
 /// Compares the results that the compiler computes with the results of the running program
 template <const auto& pairs, auto function>
 void check_constant_results(const char* name) {
@@ -109,7 +115,6 @@ TEST_CASE("The float class works in constant expressions") {
 }
 
 TEST_CASE("std::numeric_limits gives the same bits at run time and in constant expressions") {
-	using limits = std::numeric_limits<fp>;
 	struct limit_case {
 		const char* name;
 		fp (*function)() noexcept;
@@ -134,6 +139,21 @@ TEST_CASE("std::numeric_limits gives the same bits at run time and in constant e
 	}
 }
 
+TEST_CASE("A signaling NaN keeps its bits in constant expressions, or does not compile") {
+	static_assert(fp::from_bits(0x7f80'0001).to_bits() == 0x7f80'0001 && fp::from_bits(0xffbf'ffff).to_bits() == 0xffbf'ffff);
+	static_assert((-fp::from_bits(0x7fa0'0000)).to_bits() == 0xffa0'0000);
+	static_assert(det_float::isnan(fp::from_bits(0x7fa0'0000)));
+
+	constexpr auto to_float = []<uint32_t bits>(std::integral_constant<uint32_t, bits>) { return fp::from_bits(bits).to_float(); };
+	static_assert(is_constant_expression<to_float, infinity.value> && is_constant_expression<to_float, quiet_nan.value>);
+#if defined(_MSC_VER) && !defined(__clang__)
+	// MSVC would make the signaling NaN quiet
+	static_assert(!is_constant_expression<to_float, 0x7f80'0001> && !is_constant_expression<to_float, 0xffbf'ffff>);
+#else
+	static_assert(std::bit_cast<uint32_t>(limits::signaling_NaN().to_float()) == 0x7fa0'0000);
+#endif
+}
+
 TEST_CASE("The classification and the traits work in constant expressions") {
 	static_assert(det_float::isnan(from_bits(quiet_nan)) && !det_float::isnan(from_bits(infinity)));
 	static_assert(det_float::isinf(from_bits(-infinity)) && !det_float::isinf(fp(1.f)));
@@ -156,7 +176,7 @@ TEST_CASE("Constant evaluation of an operation gives the bits of the run time") 
 	check_constant_results<operand_pairs, [](fp a, fp) { return -a; }>("negation");
 	check_constant_results<operand_pairs, [](fp a, fp) { return static_cast<int32_t>(a); }>("conversion to int32_t");
 	check_constant_results<operand_pairs, [](fp a, fp) { return static_cast<uint32_t>(a); }>("conversion to uint32_t");
-	check_constant_results<operand_pairs, [](fp a, fp b) { return (a < b) | (a <= b) << 1 | (a == b) << 2 | (a != b) << 3 | (a >= b) << 4 | (a > b) << 5; }>("comparisons");
+	check_constant_results<operand_pairs, [](fp a, fp b) { return int(a < b) | (a <= b) << 1 | (a == b) << 2 | (a != b) << 3 | (a >= b) << 4 | (a > b) << 5; }>("comparisons");
 }
 
 TEST_CASE("The math functions work in constant expressions") {

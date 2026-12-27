@@ -16,17 +16,16 @@ constexpr bool is_brute_force = DET_FLOAT_BRUTE_FORCE;
 constexpr uint64_t sample_count = 1 << 16;
 constexpr uint64_t brute_force_pair_count = 1 << 28;
 
+#if defined(__clang__)
+constexpr bool is_clang = true;
+#else
+constexpr bool is_clang = false;
+#endif
+
 #if defined(__GNUC__) && !defined(__clang__)
 constexpr bool is_gcc = true;
 #else
 constexpr bool is_gcc = false;
-#endif
-
-/// GCC and Clang only. MSVC does not tell its optimization level, and nobody has checked its results yet
-#if defined(__OPTIMIZE__)
-constexpr bool is_optimized = true;
-#else
-constexpr bool is_optimized = false;
 #endif
 
 /// GCC fuses a product and a sum of two statements into one operation. Clang does this only inside of a statement
@@ -36,15 +35,16 @@ constexpr bool has_fused_operations = is_gcc;
 constexpr bool has_fused_operations = false;
 #endif
 
-// Known bugs of the library. The marked tests must fail, so the fix of a bug also has to remove its mark
+// Known bugs of the library. The marked tests must fail, so the fix of a bug also has to remove its mark.
+// The marks assume an optimized build: CMakeLists.txt enables fast math and the FMA of x64 only together with optimization
 
 /// exp computes in double. Fast math removes its rounding steps. Fused operations change 3 results, and the sample
 /// does not contain them: 0xc181'bcc8, 0xc243'3621 and 0xc28c'ede9
-constexpr bool is_exp_wrong = is_optimized && (is_fast_math || (has_fused_operations && is_brute_force));
+constexpr bool is_exp_wrong = is_fast_math || (has_fused_operations && is_brute_force);
 /// log of 0 and -0 returns the infinity of std::numeric_limits, which is undefined in Clang with fast math
-constexpr bool is_log_wrong = is_optimized && is_fast_math && !is_gcc;
+constexpr bool is_log_wrong = is_fast_math && is_clang;
 /// atan2 of a negative number and infinity returns the literal -0.0f, and GCC drops its sign with fast math
-constexpr bool is_atan2_wrong = is_optimized && is_fast_math && is_gcc;
+constexpr bool is_atan2_wrong = is_fast_math && is_gcc;
 
 /// The highest bits of the first input select a block: the sign and the high bits of the exponent
 constexpr int block_bit_count = 3;
