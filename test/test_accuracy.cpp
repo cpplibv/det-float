@@ -1,12 +1,11 @@
-#include "scan.h"
+#include "scan.hpp"
 
-#include "sixit/dmath/mathf/mathf.h"
+#include <det_float/math.hpp>
 
 #include <limits>
 #include <numbers>
 
-using namespace sixit::dmath::test;
-namespace mathf = sixit::dmath::mathf;
+using namespace det_float::test;
 
 // Compares the functions with the double functions of std. The bounds are the worst errors, rounded up:
 // over all floats, or over 2^28 pairs for atan2.
@@ -119,56 +118,56 @@ constexpr double reduction_start = 9 * quarter_pi;
 TEST_SUITE_BEGIN("accuracy" * doctest::skip(is_fast_math));
 
 TEST_CASE("floor, ceil, trunc and round are exact for all inputs") {
-	check_accuracy(mathf::floor<fp>, std::floor, ulp, 0);
-	check_accuracy(mathf::ceil<fp>, std::ceil, ulp, 0);
-	check_accuracy(mathf::trunc<fp>, std::trunc, ulp, 0);
-	check_accuracy(mathf::round<fp>, std::round, ulp, 0);
+	check_accuracy(det_float::floor<fp>, std::floor, ulp, 0);
+	check_accuracy(det_float::ceil<fp>, std::ceil, ulp, 0);
+	check_accuracy(det_float::trunc<fp>, std::trunc, ulp, 0);
+	check_accuracy(det_float::round<fp>, std::round, ulp, 0);
 }
 
 TEST_CASE("sqrt rounds to nearest for all inputs") {
-	check_accuracy(mathf::sqrt<fp>, std::sqrt, ulp, 0.5);
+	check_accuracy(det_float::sqrt<fp>, std::sqrt, ulp, 0.5);
 }
 
 TEST_CASE("fmod is exact for all inputs") {
 	const auto reference = [](double a, double b) { return std::fmod(a, b); };
 	// fmod of a NaN and a number can give a number, for example of 0x7f80'0001 and max_subnormal
-	const auto function = [](fp a, fp b) { return traits::isnan(a) ? a : mathf::fmod(a, b); };
+	const auto function = [](fp a, fp b) { return traits::isnan(a) ? a : det_float::fmod(a, b); };
 	check_accuracy(function, reference, 0);
 }
 
 TEST_CASE("exp has a small error for all inputs with a normal overflow and underflow") {
 	// Below this range, exp gives 2^-95 and not 0. Above it, exp gives infinity too early and then 2^97
 	constexpr input_range correct_range = {-0x1.9fe368p6, 0x1.62d918p6};
-	check_accuracy(mathf::exp<fp>, std::exp, ulp, 2.8, correct_range);
+	check_accuracy(det_float::exp<fp>, std::exp, ulp, 2.8, correct_range);
 }
 
 TEST_CASE("log and log10 have a small error for all inputs") {
-	check_accuracy(mathf::log<fp>, std::log, absolute_or_relative, 2.3e-7);
-	check_accuracy(mathf::log10<fp>, std::log10, ulp, 0.84);
+	check_accuracy(det_float::log<fp>, std::log, absolute_or_relative, 2.3e-7);
+	check_accuracy(det_float::log10<fp>, std::log10, ulp, 0.84);
 }
 
 TEST_CASE("asin, acos, atan and atan2 have a small error for all inputs") {
-	check_accuracy(mathf::asin<fp>, std::asin, ulp, 2.5);
-	check_accuracy(mathf::acos<fp>, std::acos, ulp, 0.93);
-	check_accuracy(mathf::atan<fp>, std::atan, ulp, 0.86);
-	check_accuracy(mathf::atan2<fp>, std::atan2, 1.51);
+	check_accuracy(det_float::asin<fp>, std::asin, ulp, 2.5);
+	check_accuracy(det_float::acos<fp>, std::acos, ulp, 0.93);
+	check_accuracy(det_float::atan<fp>, std::atan, ulp, 0.86);
+	check_accuracy(det_float::atan2<fp>, std::atan2, 1.51);
 }
 
 TEST_CASE("sin and cos have a small error up to 1000") {
-	check_accuracy(mathf::sin<fp>, std::sin, ulp, 1.42, {-quarter_pi, quarter_pi});
-	check_accuracy(mathf::cos<fp>, std::cos, ulp, 1.77, {-quarter_pi, quarter_pi});
-	check_accuracy(mathf::sin<fp>, std::sin, absolute, 2.2e-7, {-reduction_start, reduction_start});
-	check_accuracy(mathf::cos<fp>, std::cos, absolute, 2.3e-7, {-reduction_start, reduction_start});
+	check_accuracy(det_float::sin<fp>, std::sin, ulp, 1.42, {-quarter_pi, quarter_pi});
+	check_accuracy(det_float::cos<fp>, std::cos, ulp, 1.77, {-quarter_pi, quarter_pi});
+	check_accuracy(det_float::sin<fp>, std::sin, absolute, 2.2e-7, {-reduction_start, reduction_start});
+	check_accuracy(det_float::cos<fp>, std::cos, absolute, 2.3e-7, {-reduction_start, reduction_start});
 	// The error of the general reduction grows with the argument: it is already 0.07 at 1e6
-	check_accuracy(mathf::sin<fp>, std::sin, absolute, 6.5e-5, {-1000, 1000});
-	check_accuracy(mathf::cos<fp>, std::cos, absolute, 6.6e-5, {-1000, 1000});
+	check_accuracy(det_float::sin<fp>, std::sin, absolute, 6.5e-5, {-1000, 1000});
+	check_accuracy(det_float::cos<fp>, std::cos, absolute, 6.6e-5, {-1000, 1000});
 }
 
 TEST_CASE("tan has a small error between its poles") {
-	check_accuracy(mathf::tan<fp>, std::tan, ulp, 1.84, {-quarter_pi, quarter_pi});
+	check_accuracy(det_float::tan<fp>, std::tan, ulp, 1.84, {-quarter_pi, quarter_pi});
 	// These ranges exclude the floats nearest to the poles, where tan gives -infinity
 	for (const input_range range : {input_range{-reduction_start, -4.7124}, {-4.7123, -1.5708}, {-1.5707, 1.5707}, {1.5708, 4.7123}, {4.7124, reduction_start}})
-		check_accuracy(mathf::tan<fp>, std::tan, slope_of_tan, 3e-7, range);
+		check_accuracy(det_float::tan<fp>, std::tan, slope_of_tan, 3e-7, range);
 }
 
 TEST_SUITE_END();

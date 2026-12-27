@@ -10,11 +10,11 @@ find_package(Threads REQUIRED)
 #   SOURCES          The files with the test cases
 #   OPTIONS          Compile options, which win over the options of the build type
 #   TEST_PROPERTIES  Properties of every test case in CTest
-function(add_dmath_test target)
+function(add_det_float_test target)
     cmake_parse_arguments(PARSE_ARGV 1 arg "" "" "SOURCES;OPTIONS;TEST_PROPERTIES")
 
     add_executable(${target} main.cpp ${arg_SOURCES})
-    target_link_libraries(${target} PRIVATE sixit::dmath doctest::doctest Threads::Threads)
+    target_link_libraries(${target} PRIVATE det-float::det-float doctest::doctest Threads::Threads)
     target_compile_options(${target} PRIVATE
         $<IF:$<CXX_COMPILER_FRONTEND_VARIANT:MSVC>,/W4,-Wall;-Wextra;-Wpedantic>
         ${arg_OPTIONS}
@@ -22,14 +22,14 @@ function(add_dmath_test target)
     doctest_discover_tests(${target} TEST_PREFIX ${target}. PROPERTIES ${arg_TEST_PROPERTIES})
 endfunction()
 
-add_dmath_test(sixit_dmath_unit_test SOURCES
+add_det_float_test(det_float_unit_test SOURCES
     test_accuracy.cpp
     test_fp_traits.cpp
     test_ieee_float_inline_asm.cpp
-    test_mathf_exact.cpp
-    test_mathf_exponential.cpp
-    test_mathf_rounding.cpp
-    test_mathf_trigonometric.cpp
+    test_math_exact.cpp
+    test_math_exponential.cpp
+    test_math_rounding.cpp
+    test_math_trigonometric.cpp
     test_numbers.cpp
 )
 
@@ -48,8 +48,8 @@ else()
 endif()
 
 function(add_determinism_test target variant is_brute_force)
-    add_dmath_test(${target} SOURCES test_determinism.cpp test_constexpr.cpp OPTIONS ${${variant}_options} ${ARGN})
-    target_compile_definitions(${target} PRIVATE SIXIT_DMATH_BRUTE_FORCE=${is_brute_force})
+    add_det_float_test(${target} SOURCES test_determinism.cpp test_constexpr.cpp OPTIONS ${${variant}_options} ${ARGN})
+    target_compile_definitions(${target} PRIVATE DET_FLOAT_BRUTE_FORCE=${is_brute_force})
     # The run-time checks of the MSVC debug build do not work with /O2
     set_target_properties(${target} PROPERTIES MSVC_RUNTIME_CHECKS "")
     if(NOT MSVC)
@@ -59,15 +59,15 @@ function(add_determinism_test target variant is_brute_force)
 endfunction()
 
 foreach(variant IN ITEMS unoptimized optimized native fast_math)
-    add_determinism_test(sixit_dmath_determinism_test_${variant} ${variant} 0)
+    add_determinism_test(det_float_determinism_test_${variant} ${variant} 0)
 endforeach()
 
-if(SIXIT_DMATH_BRUTE_FORCE_TESTS)
+if(DET_FLOAT_BRUTE_FORCE_TESTS)
     # Without the unoptimized variant: it needs several times as long as the others together,
     # and the compiler does not rewrite any float operation there
     foreach(variant IN ITEMS optimized native fast_math)
         # Each test uses all CPU threads
-        add_determinism_test(sixit_dmath_brute_force_test_${variant} ${variant} 1
+        add_determinism_test(det_float_brute_force_test_${variant} ${variant} 1
             TEST_PROPERTIES LABELS brute_force RUN_SERIAL ON
         )
     endforeach()

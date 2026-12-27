@@ -1,4 +1,4 @@
-The functions in sixit/dmath/mathf are ported from musl (https://musl.libc.org).
+The functions in src/det_float/math are ported from musl (https://musl.libc.org).
 The notices below are copied from the COPYRIGHT file of musl.
 
 musl as a whole is licensed under the following standard MIT license:

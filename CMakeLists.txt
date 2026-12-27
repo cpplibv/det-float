@@ -1,84 +1,84 @@
 cmake_minimum_required(VERSION 3.25...4.5)
 
-project(sixit-dmath
+project(det-float
     VERSION 0.0.1
     DESCRIPTION "Cross-platform deterministic math library"
     HOMEPAGE_URL "https://github.com/cpplibv/det-float"
     LANGUAGES CXX
 )
 
-option(SIXIT_DMATH_INSTALL "Add the install rules of Det Float" ${PROJECT_IS_TOP_LEVEL})
-option(SIXIT_DMATH_BUILD_TESTS "Build the tests of Det Float, which downloads Doctest" ${PROJECT_IS_TOP_LEVEL})
-option(SIXIT_DMATH_BRUTE_FORCE_TESTS "Add the brute force determinism tests of Det Float" OFF)
+option(DET_FLOAT_INSTALL "Add the install rules of Det Float" ${PROJECT_IS_TOP_LEVEL})
+option(DET_FLOAT_BUILD_TESTS "Build the tests of Det Float, which downloads Doctest" ${PROJECT_IS_TOP_LEVEL})
+option(DET_FLOAT_BRUTE_FORCE_TESTS "Add the brute force determinism tests of Det Float" OFF)
 
-add_library(sixit_dmath INTERFACE)
-add_library(sixit::dmath ALIAS sixit_dmath)
+add_library(det_float INTERFACE)
+add_library(det-float::det-float ALIAS det_float)
 
-target_compile_features(sixit_dmath INTERFACE cxx_std_26)
+target_compile_features(det_float INTERFACE cxx_std_26)
 
-target_sources(sixit_dmath INTERFACE
+target_sources(det_float INTERFACE
     FILE_SET HEADERS
-    BASE_DIRS ${CMAKE_CURRENT_SOURCE_DIR}
+    BASE_DIRS ${CMAKE_CURRENT_SOURCE_DIR}/src
     FILES
-        sixit/core/core.h
-        sixit/core/cpual/ieeefloat_inline_asm.h
-        sixit/core/guidelines.h
-        sixit/core/lwa.h
-        sixit/dmath/gamefloat/ieee_float_inline_asm.h
-        sixit/dmath/mathf/__cosdf.h
-        sixit/dmath/mathf/__rem_pio2_large.h
-        sixit/dmath/mathf/__rem_pio2f.h
-        sixit/dmath/mathf/__sindf.h
-        sixit/dmath/mathf/__tandf.h
-        sixit/dmath/mathf/__utils.h
-        sixit/dmath/mathf/abs.h
-        sixit/dmath/mathf/acos.h
-        sixit/dmath/mathf/asin.h
-        sixit/dmath/mathf/atan.h
-        sixit/dmath/mathf/atan2.h
-        sixit/dmath/mathf/ceil.h
-        sixit/dmath/mathf/cos.h
-        sixit/dmath/mathf/exp.h
-        sixit/dmath/mathf/floor.h
-        sixit/dmath/mathf/fmod.h
-        sixit/dmath/mathf/isfinite.h
-        sixit/dmath/mathf/log.h
-        sixit/dmath/mathf/log10.h
-        sixit/dmath/mathf/mathf.h
-        sixit/dmath/mathf/max.h
-        sixit/dmath/mathf/min.h
-        sixit/dmath/mathf/round.h
-        sixit/dmath/mathf/sign.h
-        sixit/dmath/mathf/sin.h
-        sixit/dmath/mathf/sqrt.h
-        sixit/dmath/mathf/tan.h
-        sixit/dmath/mathf/trunc.h
-        sixit/dmath/numbers.h
-        sixit/dmath/traits.h
+        src/det_float/detail/asm_operations.hpp
+        src/det_float/detail/core.hpp
+        src/det_float/detail/guidelines.hpp
+        src/det_float/detail/lwa.hpp
+        src/det_float/ieee_float_inline_asm.hpp
+        src/det_float/math.hpp
+        src/det_float/math/abs.hpp
+        src/det_float/math/acos.hpp
+        src/det_float/math/asin.hpp
+        src/det_float/math/atan.hpp
+        src/det_float/math/atan2.hpp
+        src/det_float/math/ceil.hpp
+        src/det_float/math/cos.hpp
+        src/det_float/math/detail/cosdf.hpp
+        src/det_float/math/detail/rem_pio2_large.hpp
+        src/det_float/math/detail/rem_pio2f.hpp
+        src/det_float/math/detail/sindf.hpp
+        src/det_float/math/detail/tandf.hpp
+        src/det_float/math/detail/utils.hpp
+        src/det_float/math/exp.hpp
+        src/det_float/math/floor.hpp
+        src/det_float/math/fmod.hpp
+        src/det_float/math/isfinite.hpp
+        src/det_float/math/log.hpp
+        src/det_float/math/log10.hpp
+        src/det_float/math/max.hpp
+        src/det_float/math/min.hpp
+        src/det_float/math/round.hpp
+        src/det_float/math/sign.hpp
+        src/det_float/math/sin.hpp
+        src/det_float/math/sqrt.hpp
+        src/det_float/math/tan.hpp
+        src/det_float/math/trunc.hpp
+        src/det_float/numbers.hpp
+        src/det_float/traits.hpp
 )
 
-set_target_properties(sixit_dmath PROPERTIES
-    EXPORT_NAME dmath
+set_target_properties(det_float PROPERTIES
+    EXPORT_NAME det-float
     VERIFY_INTERFACE_HEADER_SETS ${PROJECT_IS_TOP_LEVEL}
 )
 
-if(SIXIT_DMATH_INSTALL)
+if(DET_FLOAT_INSTALL)
     include(CMakePackageConfigHelpers)
     include(GNUInstallDirs)
 
-    set(package_dir ${CMAKE_INSTALL_DATADIR}/cmake/sixit-dmath)
-    set(version_file ${CMAKE_CURRENT_BINARY_DIR}/sixit-dmathConfigVersion.cmake)
+    set(package_dir ${CMAKE_INSTALL_DATADIR}/cmake/det-float)
+    set(version_file ${CMAKE_CURRENT_BINARY_DIR}/det-floatConfigVersion.cmake)
 
-    install(TARGETS sixit_dmath
-        EXPORT sixit-dmath
+    install(TARGETS det_float
+        EXPORT det-float
         FILE_SET HEADERS
     )
 
     # The library has no dependencies, so the export file is the whole package config file.
-    # It includes every <name>-*.cmake next to it: the name sixit-dmath-config would match the version file
-    install(EXPORT sixit-dmath
-        FILE sixit-dmathConfig.cmake
-        NAMESPACE sixit::
+    # It includes every <name>-*.cmake next to it: the name det-float-config would match the version file
+    install(EXPORT det-float
+        FILE det-floatConfig.cmake
+        NAMESPACE det-float::
         DESTINATION ${package_dir}
     )
 
@@ -90,11 +90,11 @@ if(SIXIT_DMATH_INSTALL)
     install(FILES ${version_file} DESTINATION ${package_dir})
 
     install(FILES LICENSE THIRD-PARTY-NOTICES
-        DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/sixit-dmath
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/det-float
     )
 endif()
 
-if(SIXIT_DMATH_BUILD_TESTS)
+if(DET_FLOAT_BUILD_TESTS)
     enable_testing()
     add_subdirectory(test)
 endif()

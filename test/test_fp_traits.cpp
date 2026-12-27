@@ -1,8 +1,8 @@
-#include "test_helpers.h"
+#include "test_helpers.hpp"
 
 #include <cstring>
 
-using namespace sixit::dmath::test;
+using namespace det_float::test;
 
 TEST_CASE("The traits describe the float class") {
 	static_assert(traits::is_valid_fp);

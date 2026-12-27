@@ -1,4 +1,4 @@
-#include "test_helpers.h"
+#include "test_helpers.hpp"
 
 #include <compare>
 #include <concepts>
@@ -7,7 +7,7 @@
 #include <limits>
 #include <type_traits>
 
-using namespace sixit::dmath::test;
+using namespace det_float::test;
 
 namespace {
 fp add(fp a, fp b) { return a + b; }
@@ -95,7 +95,7 @@ TEST_CASE("The conversion to an integer is exact up to the limits of the type") 
 }
 
 TEST_CASE("The rw alias converts between the float class and float") {
-	using alias = sixit::rw::member_type_alias<fp>;
+	using alias = det_float::rw::member_type_alias<fp>;
 	static_assert(std::is_same_v<alias::value_type, fp>);
 	static_assert(std::is_same_v<alias::alias_type, float>);
 

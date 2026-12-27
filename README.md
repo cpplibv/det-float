@@ -1,9 +1,9 @@
 # Det Float
 Det Float is a cross-platform deterministic math lib (as ~~seen on TV~~ presented on CppCon24)
 
-The library has a new name: Det Float, or `det-float` as an identifier. The namespaces, the folders, the CMake names and the repository still have the old name, `sixit-dmath` or `sixit::dmath`. They will change later.
+The library has a new name: Det Float, or `det-float` as an identifier. The old name was `sixit-dmath`. The namespace is now `det_float`, the include path is `<det_float/...>`, and the CMake target is `det-float::det-float`.
 
-**This repository is a cut-down version of the library, originally forked from [sixitbb/sixit-dmath](https://github.com/sixitbb/sixit-dmath).** Six Impossible Things Before Breakfast Limited published the original. The fork starts at version 0.0.1, commit [`ad5d60c`](https://github.com/sixitbb/sixit-dmath/commit/ad5d60cd0c578cde3b5c67b2a61edcb27021da2f). Bobula Dalma and Császár Mátyás now develop it independently and keep only the parts that they need. This fork is not affiliated with or endorsed by the original authors.
+**This repository is a cut-down version of the library, originally forked from [sixitbb/sixit-dmath](https://github.com/sixitbb/sixit-dmath).** Six Impossible Things Before Breakfast Limited published the original. The fork starts at version 0.0.1, commit [`ad5d60c`](https://github.com/sixitbb/sixit-dmath/commit/ad5d60cd0c578cde3b5c67b2a61edcb27021da2f).
 
 **[Slides from Sherry's talk on CppCon24 on Sep 20](https://github.com/sixitbb/.github/blob/main/profile/FP%20Determinism.pdf)**
 
@@ -12,7 +12,7 @@ The idea is to provide a library which (to the best of our knowledge) allows for
 
 This fork contains one float class and the math functions for it. The math functions are a templatized version of the well-known [MUSL library](https://www.musl-libc.org). They do not accept `float`.
 
-`sixit::dmath::ieee_float_inline_asm` DOES NOT rely on compiler flags (as far as we know). Average Performance is roughly 0.75-0.90 of that of float.
+`det_float::ieee_float_inline_asm` DOES NOT rely on compiler flags (as far as we know). Average Performance is roughly 0.75-0.90 of that of float.
    - As MSVC doesn't support inline asm, we're using intrinsics there instead; however, intrinsic-based implementation looks a bit more shaky (we had to resort to some trickery to prevent compiler from optimizing intrinsics and breaking determinism). 
 
 `static_cast` converts the float class to an integer. The conversion truncates toward zero, and every input gives the same result on every platform:
@@ -39,16 +39,15 @@ In our speak, "platform" = "CPU+Compiler+OS". `ieee_float_inline_asm` supports x
 
 ## Dependencies, Install and Building
 Dependencies and Install:
-- None. This fork contains the parts of [sixit/core](https://github.com/sixitbb/sixit-core/tree/8cdeee51be6258aadf776189af0a487572fcbb10) that Det Float uses, under `sixit/core`.
-- Do not add a separate sixit/core to the include path. Two versions of the same headers would compete.
+- None. This fork contains the parts of [sixit/core](https://github.com/sixitbb/sixit-core/tree/8cdeee51be6258aadf776189af0a487572fcbb10) that Det Float uses, under `src/det_float/detail`.
 
 Differences from sixit/core `8cdeee5`:
-- `core.h`, `lwa.h` and `guidelines.h` contain only what Det Float uses.
-- `lwa.h` does not include `<format>`, `<print>` or the bundled {fmt}.
-- `lwa.h` and `guidelines.h` include every standard header that they use.
+- `core.hpp`, `lwa.hpp` and `guidelines.hpp` contain only what Det Float uses.
+- `lwa.hpp` does not include `<format>`, `<print>` or the bundled {fmt}.
+- `lwa.hpp` and `guidelines.hpp` include every standard header that they use.
 
 Building:
-Det Float is a HEADER-ONLY LIB, no build is really necessary. It needs C++26. The CMake support needs CMake 3.25 or later, and every method below gives the same target, `sixit::dmath`.
+Det Float is a HEADER-ONLY LIB, no build is really necessary. It needs C++26. The CMake support needs CMake 3.25 or later, and every method below gives the same target, `det-float::det-float`.
 
 CMake must also know the C++26 mode of your compiler. When the configure step does not know `cxx_std_26` for a new compiler, use a newer CMake.
 
@@ -58,36 +57,36 @@ Add [CPM](https://github.com/cpm-cmake/CPM.cmake) to your project, then add the 
 include(cmake/CPM.cmake)
 
 CPMAddPackage(
-    NAME sixit-dmath
-    GITHUB_REPOSITORY VaderDev/sixit-dmath
+    NAME det-float
+    GITHUB_REPOSITORY cpplibv/det-float
     GIT_TAG <commit>
 )
 
-target_link_libraries(my_app PRIVATE sixit::dmath)
+target_link_libraries(my_app PRIVATE det-float::det-float)
 ```
 
 ### find_package
 Install the library:
 ```sh
-cmake -S . -B build -DSIXIT_DMATH_BUILD_TESTS=OFF
+cmake -S . -B build -DDET_FLOAT_BUILD_TESTS=OFF
 cmake --install build --prefix <prefix>
 ```
 Then add `<prefix>` to `CMAKE_PREFIX_PATH` and use the package:
 ```cmake
-find_package(sixit-dmath 0.0.1 REQUIRED)
+find_package(det-float 0.0.1 REQUIRED)
 
-target_link_libraries(my_app PRIVATE sixit::dmath)
+target_link_libraries(my_app PRIVATE det-float::det-float)
 ```
-The version must match exactly, because the API is not stable yet. The install includes `LICENSE` and `THIRD-PARTY-NOTICES`, under `share/licenses/sixit-dmath`.
+The version must match exactly, because the API is not stable yet. The install includes `LICENSE` and `THIRD-PARTY-NOTICES`, under `share/licenses/det-float`.
 
 ### Options
 | Option | Default | Effect |
 |:---|:---|:---|
-| `SIXIT_DMATH_INSTALL` | `ON` only when Det Float is the top level project | Adds the install rules |
-| `SIXIT_DMATH_BUILD_TESTS` | `ON` only when Det Float is the top level project | Builds the tests |
-| `SIXIT_DMATH_BRUTE_FORCE_TESTS` | `OFF` | Adds the brute force determinism tests |
+| `DET_FLOAT_INSTALL` | `ON` only when Det Float is the top level project | Adds the install rules |
+| `DET_FLOAT_BUILD_TESTS` | `ON` only when Det Float is the top level project | Builds the tests |
+| `DET_FLOAT_BRUTE_FORCE_TESTS` | `OFF` | Adds the brute force determinism tests |
 
-Set `SIXIT_DMATH_INSTALL` to `ON` when your project installs and exports a target that links to `sixit::dmath`.
+Set `DET_FLOAT_INSTALL` to `ON` when your project installs and exports a target that links to `det-float::det-float`.
 
 ### Tests
 The tests use [Doctest](https://github.com/doctest/doctest). The configure step downloads CPM and Doctest from GitHub. The library itself does not need them. Build and run the tests:
@@ -102,7 +101,7 @@ The determinism test compiles in 4 variants: without optimization, with `-O2`, w
 
 The brute force tests use all 2^32 inputs of each unary function, and 2^28 pairs for each binary function. They run in the 3 optimized variants, and take about 1 minute on 32 CPU threads. Add them with an option, then select them with their label:
 ```sh
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DSIXIT_DMATH_BRUTE_FORCE_TESTS=ON
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DDET_FLOAT_BRUTE_FORCE_TESTS=ON
 cmake --build build --config Release
 ctest --test-dir build -C Release -L brute_force --output-on-failure
 ```
@@ -132,12 +131,5 @@ When a checksum differs, the test prints the new checksums. The brute force test
 
 *Legend: Execution times, normalized to built-in float on respective platform, geometric mean over tests*
 
-## Contributors
-Contributors to this fork:
-- Bobula Dalma
-- Császár Mátyás
-
-The `Contributors:` line in the header of each file names the original authors and the fork contributors who changed that file.
-
 ## License
-The [BSD 3-Clause License](LICENSE) of upstream applies to this fork. The math functions are ported from musl, which has the [MIT license](THIRD-PARTY-NOTICES). Keep `LICENSE`, `THIRD-PARTY-NOTICES` and the copyright notices in the source files when you redistribute the code. Some files in `sixit/dmath/mathf` also carry the notices of Sun Microsystems and Arm Limited.
+The [BSD 3-Clause License](LICENSE) of upstream applies to this fork. The math functions are ported from musl, which has the [MIT license](THIRD-PARTY-NOTICES). Keep `LICENSE`, `THIRD-PARTY-NOTICES` and the copyright notices in the source files when you redistribute the code. Some files in `src/det_float/math` also carry the notices of Sun Microsystems and Arm Limited.

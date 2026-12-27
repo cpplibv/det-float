@@ -1,19 +1,18 @@
-#include "scan.h"
+#include "scan.hpp"
 
-#include "sixit/dmath/mathf/mathf.h"
+#include <det_float/math.hpp>
 
 #include <array>
 #include <numeric>
 #include <string>
 
 // Every build of this file must give the same pinned results, whatever the compiler, the flags and the CPU are.
-// SIXIT_DMATH_BRUTE_FORCE selects the inputs: 0 for a small sample, 1 for every float or for 2^28 pairs
+// DET_FLOAT_BRUTE_FORCE selects the inputs: 0 for a small sample, 1 for every float or for 2^28 pairs
 
-using namespace sixit::dmath::test;
-namespace mathf = sixit::dmath::mathf;
+using namespace det_float::test;
 
 namespace {
-constexpr bool is_brute_force = SIXIT_DMATH_BRUTE_FORCE;
+constexpr bool is_brute_force = DET_FLOAT_BRUTE_FORCE;
 constexpr uint64_t sample_count = 1 << 16;
 constexpr uint64_t brute_force_pair_count = 1 << 28;
 
@@ -225,106 +224,106 @@ TEST_CASE("conversion to int64_t") {
 }
 
 TEST_CASE("abs") {
-	check_unary<mathf::abs<fp>>(0x33f4'a507,
+	check_unary<det_float::abs<fp>>(0x33f4'a507,
 			{0x10c2'db5b, 0xe107'4e3f, 0x3cce'fab1, 0x6620'6c8e, 0x6032'64ab, 0x7d64'fc1a, 0xd4af'be83, 0x1e6a'617e});
 }
 
 TEST_CASE("sign") {
-	check_unary<mathf::sign<fp>>(0xefdb'c0b0,
+	check_unary<det_float::sign<fp>>(0xefdb'c0b0,
 			{0x0b54'1ef5, 0x5713'8863, 0x0ccb'7310, 0x21e6'6c61, 0x04e9'1cb7, 0xbe18'84a3, 0x9f5e'0eeb, 0xe609'71a7});
 }
 
 TEST_CASE("isfinite") {
-	check_unary<mathf::isfinite<fp>>(0x8cef'59e7,
+	check_unary<det_float::isfinite<fp>>(0x8cef'59e7,
 			{0x1b5f'24da, 0x5713'8863, 0x0ccb'7310, 0xbc29'5dbb, 0xa7d1'794f, 0x2e5f'4b2c, 0x0047'edd3, 0xcbfe'08e9});
 }
 
 TEST_CASE("sqrt") {
-	check_unary<mathf::sqrt<fp>>(0x7e3d'57cd,
+	check_unary<det_float::sqrt<fp>>(0x7e3d'57cd,
 			{0x798f'ea3a, 0x6f57'ae57, 0xd9f9'371e, 0x3b7d'2d59, 0x16fa'a4dd, 0xaa24'07d0, 0x1810'f170, 0xd5d2'cbf4});
 }
 
 TEST_CASE("floor") {
-	check_unary<mathf::floor<fp>>(0x0442'1069,
+	check_unary<det_float::floor<fp>>(0x0442'1069,
 			{0xce81'aa35, 0xcb14'3c1b, 0x0972'11f5, 0x6620'6c8e, 0x95d9'8452, 0x2fcd'0aaa, 0xbb11'35dd, 0xdc64'73be});
 }
 
 TEST_CASE("ceil") {
-	check_unary<mathf::ceil<fp>>(0xae39'1a23,
+	check_unary<det_float::ceil<fp>>(0xae39'1a23,
 			{0x7f31'6212, 0x7488'c27b, 0xd9cd'6c45, 0x6620'6c8e, 0x06b1'd6e5, 0xc185'3477, 0x9c26'ab3b, 0xdc64'73be});
 }
 
 TEST_CASE("trunc") {
-	check_unary<mathf::trunc<fp>>(0x22ed'99c7,
+	check_unary<det_float::trunc<fp>>(0x22ed'99c7,
 			{0xce81'aa35, 0xcb14'3c1b, 0x0972'11f5, 0x6620'6c8e, 0x06b1'd6e5, 0xc185'3477, 0x9c26'ab3b, 0xdc64'73be});
 }
 
 TEST_CASE("round") {
-	check_unary<mathf::round<fp>>(0xb5ea'9227,
+	check_unary<det_float::round<fp>>(0xb5ea'9227,
 			{0xce81'aa35, 0xeb36'0201, 0x0492'5344, 0x6620'6c8e, 0x06b1'd6e5, 0x5c69'842a, 0x1fc1'656d, 0xdc64'73be});
 }
 
 TEST_CASE("exp" * doctest::should_fail(is_exp_wrong)) {
-	check_unary<mathf::exp<fp>>(0x4160'60fa,
+	check_unary<det_float::exp<fp>>(0x4160'60fa,
 			{0x9260'0856, 0x5b48'02b5, 0x5bfe'f80e, 0x2aab'a1d7, 0xd872'8bf1, 0xf94d'75d3, 0x6ca6'86e3, 0x2b44'6de6});
 }
 
 TEST_CASE("log" * doctest::should_fail(is_log_wrong)) {
-	check_unary<mathf::log<fp>>(0x15d7'4390,
+	check_unary<det_float::log<fp>>(0x15d7'4390,
 			{0x61d1'9afc, 0x2c27'1c17, 0x0ca2'd91b, 0x56f7'2208, 0x2ac9'0b46, 0xaa24'07d0, 0x1810'f170, 0xd5d2'cbf4});
 }
 
 TEST_CASE("log10") {
-	check_unary<mathf::log10<fp>>(0x1b2c'da42,
+	check_unary<det_float::log10<fp>>(0x1b2c'da42,
 			{0xbff4'8508, 0xb82c'd3f8, 0x6d37'5350, 0x2472'b932, 0x2ac9'0b46, 0xaa24'07d0, 0x1810'f170, 0xd5d2'cbf4});
 }
 
 TEST_CASE("asin") {
-	check_unary<mathf::asin<fp>>(0x6f2b'0375,
+	check_unary<det_float::asin<fp>>(0x6f2b'0375,
 			{0x10c2'db5b, 0xa56f'5833, 0xb5d0'ac4c, 0xea25'fa08, 0xb1fd'542c, 0x28b5'f6ba, 0x1810'f170, 0xd5d2'cbf4});
 }
 
 TEST_CASE("acos") {
-	check_unary<mathf::acos<fp>>(0x7951'59ec,
+	check_unary<det_float::acos<fp>>(0x7951'59ec,
 			{0x7e03'ca25, 0xdc4a'baab, 0xb5d0'ac4c, 0xea25'fa08, 0x615d'0501, 0x52c6'f9db, 0x1810'f170, 0xd5d2'cbf4});
 }
 
 TEST_CASE("atan") {
-	check_unary<mathf::atan<fp>>(0x5dcd'545f,
+	check_unary<det_float::atan<fp>>(0x5dcd'545f,
 			{0x10c2'db5b, 0xd5d4'3987, 0x4aa1'c7aa, 0x847a'3505, 0xb1fd'542c, 0xe802'89d6, 0x8c3d'5db9, 0x2005'830e});
 }
 
 TEST_CASE("sin") {
-	check_unary<below_reduction_limit<mathf::sin<fp>>>(0xae88'07d1,
+	check_unary<below_reduction_limit<det_float::sin<fp>>>(0xae88'07d1,
 			{0x10c2'db5b, 0xe6f4'db00, 0xf0d7'0650, 0x4dcb'226f, 0xb1fd'542c, 0xdbe7'a8d3, 0xa4df'b6c9, 0x1b11'7348});
 }
 
 TEST_CASE("cos") {
-	check_unary<below_reduction_limit<mathf::cos<fp>>>(0xef97'63bb,
+	check_unary<below_reduction_limit<det_float::cos<fp>>>(0xef97'63bb,
 			{0x9260'0856, 0xf26b'c9ab, 0x4446'a0f3, 0x4dcb'226f, 0xd872'8bf1, 0x6005'6437, 0x48dd'2fb7, 0x1b11'7348});
 }
 
 TEST_CASE("tan") {
-	check_unary<below_reduction_limit<mathf::tan<fp>>>(0xb889'f058,
+	check_unary<below_reduction_limit<det_float::tan<fp>>>(0xb889'f058,
 			{0x10c2'db5b, 0x56ed'9b8d, 0x6483'edf3, 0x4dcb'226f, 0xb1fd'542c, 0xda1d'd0d1, 0x3d56'b712, 0x1b11'7348});
 }
 
 TEST_CASE("min") {
-	check_binary<mathf::min<fp>>(0x34d2'2b30,
+	check_binary<det_float::min<fp>>(0x34d2'2b30,
 			{0x7432'4beb, 0x2cc5'6537, 0xe276'ee0a, 0x2c46'5c98, 0x5ff3'1484, 0xc177'2c3d, 0xee6f'8c5c, 0xcf45'b947});
 }
 
 TEST_CASE("max") {
-	check_binary<mathf::max<fp>>(0x9615'a48e,
+	check_binary<det_float::max<fp>>(0x9615'a48e,
 			{0x326b'6e92, 0x5fcc'9159, 0xbf60'3b18, 0xc9c6'1973, 0x10a1'b272, 0x1a6e'f43f, 0xb68a'842c, 0x13b1'715b});
 }
 
 TEST_CASE("fmod") {
-	check_binary<mathf::fmod<fp>>(0xe546'b9d3,
+	check_binary<det_float::fmod<fp>>(0xe546'b9d3,
 			{0x146e'4de5, 0x5709'1398, 0x4247'a202, 0x75cb'7a7d, 0x83df'fd03, 0xaf33'682d, 0x1208'58e9, 0xb4c7'5f97});
 }
 
 TEST_CASE("atan2" * doctest::should_fail(is_atan2_wrong)) {
-	check_binary<mathf::atan2<fp>>(0x6015'1946,
+	check_binary<det_float::atan2<fp>>(0x6015'1946,
 			{0x7485'807f, 0x827f'0021, 0x2c24'6bb2, 0x2392'6fbe, 0x4c5f'163e, 0x6e62'6e93, 0x05b6'6c3b, 0xa732'7134});
 }

@@ -1,6 +1,6 @@
-#include "test_helpers.h"
+#include "test_helpers.hpp"
 
-#include "sixit/dmath/mathf/mathf.h"
+#include <det_float/math.hpp>
 
 #include <array>
 #include <concepts>
@@ -9,8 +9,7 @@
 // Constant evaluation uses the operators of float, and run-time code uses inline asm. Both must give the same bits.
 // A NaN result is not a constant expression, and neither is an overflow in GCC, so the inputs avoid both
 
-namespace mathf = sixit::dmath::mathf;
-using namespace sixit::dmath::test;
+using namespace det_float::test;
 
 namespace {
 constexpr float_bits operands[] = {
@@ -106,7 +105,7 @@ TEST_CASE("The float class works in constant expressions") {
 	static_assert(static_cast<int32_t>(fp(0x1p31f)) == INT32_MAX && static_cast<int32_t>(fp(-0x1p32f)) == INT32_MIN);
 	static_assert(static_cast<uint8_t>(fp(-1.f)) == 0 && static_cast<int32_t>(from_bits(quiet_nan)) == 0);
 
-	using alias = sixit::rw::member_type_alias<fp>;
+	using alias = det_float::rw::member_type_alias<fp>;
 	static_assert(alias::value2alias(alias::alias2value(1.5f)) == 1.5f);
 }
 
@@ -136,51 +135,51 @@ TEST_CASE("Constant evaluation of an operation gives the bits of the run time") 
 	check_constant_results<operand_pairs, [](fp a, fp b) { return (a < b) | (a <= b) << 1 | (a == b) << 2 | (a != b) << 3 | (a >= b) << 4 | (a > b) << 5; }>("comparisons");
 }
 
-TEST_CASE("The mathf functions work in constant expressions") {
+TEST_CASE("The math functions work in constant expressions") {
 	// The run-time bits of the library, which can be a few ulp away from the correctly rounded result
-	static_assert(bits_of(mathf::abs(fp(-1.5f))) == 1.5f);
-	static_assert(bits_of(mathf::max(fp(1.f), fp(2.f))) == 2.f && bits_of(mathf::min(fp(1.f), fp(2.f))) == 1.f);
-	static_assert(mathf::sign(fp(-3.f)) == -1 && mathf::isfinite(fp(1.f)));
-	static_assert(bits_of(mathf::floor(fp(-1.5f))) == -2.f && bits_of(mathf::ceil(fp(-1.5f))) == -1.f);
-	static_assert(bits_of(mathf::trunc(fp(-1.5f))) == -1.f && bits_of(mathf::round(fp(-1.5f))) == -2.f);
-	static_assert(bits_of(mathf::fmod(fp(7.5f), fp(2.f))) == 1.5f);
-	static_assert(bits_of(mathf::sqrt(fp(2.f))) == 0x3fb5'04f3_bits);
-	static_assert(bits_of(mathf::exp(fp(1.f))) == 0x402d'f854_bits);
-	static_assert(bits_of(mathf::log(fp(10.f))) == 0x4013'5d8d_bits);
-	static_assert(bits_of(mathf::log10(fp(1000.f))) == 3.f);
-	static_assert(bits_of(mathf::sin(fp(1.f))) == 0x1.aed548p-1f);
-	static_assert(bits_of(mathf::cos(fp(1.f))) == 0x3f0a'5141_bits);
-	static_assert(bits_of(mathf::tan(fp(1.f))) == 0x3fc7'5921_bits);
-	static_assert(bits_of(mathf::asin(fp(1.f))) == 0x3fc9'0fdb_bits);
-	static_assert(bits_of(mathf::acos(fp(-1.f))) == 0x4049'0fda_bits);
-	static_assert(bits_of(mathf::atan(fp(1.f))) == 0x3f49'0fdb_bits);
-	static_assert(bits_of(mathf::atan2(fp(1.f), fp(-1.f))) == 0x4016'cbe4_bits);
+	static_assert(bits_of(det_float::abs(fp(-1.5f))) == 1.5f);
+	static_assert(bits_of(det_float::max(fp(1.f), fp(2.f))) == 2.f && bits_of(det_float::min(fp(1.f), fp(2.f))) == 1.f);
+	static_assert(det_float::sign(fp(-3.f)) == -1 && det_float::isfinite(fp(1.f)));
+	static_assert(bits_of(det_float::floor(fp(-1.5f))) == -2.f && bits_of(det_float::ceil(fp(-1.5f))) == -1.f);
+	static_assert(bits_of(det_float::trunc(fp(-1.5f))) == -1.f && bits_of(det_float::round(fp(-1.5f))) == -2.f);
+	static_assert(bits_of(det_float::fmod(fp(7.5f), fp(2.f))) == 1.5f);
+	static_assert(bits_of(det_float::sqrt(fp(2.f))) == 0x3fb5'04f3_bits);
+	static_assert(bits_of(det_float::exp(fp(1.f))) == 0x402d'f854_bits);
+	static_assert(bits_of(det_float::log(fp(10.f))) == 0x4013'5d8d_bits);
+	static_assert(bits_of(det_float::log10(fp(1000.f))) == 3.f);
+	static_assert(bits_of(det_float::sin(fp(1.f))) == 0x1.aed548p-1f);
+	static_assert(bits_of(det_float::cos(fp(1.f))) == 0x3f0a'5141_bits);
+	static_assert(bits_of(det_float::tan(fp(1.f))) == 0x3fc7'5921_bits);
+	static_assert(bits_of(det_float::asin(fp(1.f))) == 0x3fc9'0fdb_bits);
+	static_assert(bits_of(det_float::acos(fp(-1.f))) == 0x4049'0fda_bits);
+	static_assert(bits_of(det_float::atan(fp(1.f))) == 0x3f49'0fdb_bits);
+	static_assert(bits_of(det_float::atan2(fp(1.f), fp(-1.f))) == 0x4016'cbe4_bits);
 }
 
-TEST_CASE("Constant evaluation of a mathf function gives the bits of the run time") {
-	check_constant_results<signed_operands, [](fp x, fp) { return mathf::abs(x); }>("abs");
-	check_constant_results<signed_operands, [](fp x, fp) { return mathf::sign(x); }>("sign");
-	check_constant_results<signed_operands, [](fp x, fp) { return mathf::isfinite(x); }>("isfinite");
-	check_constant_results<operand_pairs, [](fp a, fp b) { return mathf::max(a, b); }>("max");
-	check_constant_results<operand_pairs, [](fp a, fp b) { return mathf::min(a, b); }>("min");
-	check_constant_results<operand_pairs, [](fp a, fp b) { return traits::equal_to_zero(b) ? a : mathf::fmod(a, b); }>("fmod");
-	check_constant_results<roundings, [](fp x, fp) { return mathf::floor(x); }>("floor");
-	check_constant_results<roundings, [](fp x, fp) { return mathf::trunc(x); }>("trunc");
-	check_constant_results<roundings, [](fp x, fp) { return mathf::round(x); }>("round");
-	check_constant_results<positives, [](fp x, fp) { return mathf::sqrt(x); }>("sqrt");
-	check_constant_results<positives, [](fp x, fp) { return mathf::log(x); }>("log");
-	check_constant_results<positives, [](fp x, fp) { return mathf::log10(x); }>("log10");
-	check_constant_results<angles, [](fp x, fp) { return mathf::sin(x); }>("sin");
-	check_constant_results<angles, [](fp x, fp) { return mathf::cos(x); }>("cos");
-	check_constant_results<angles, [](fp x, fp) { return mathf::tan(x); }>("tan");
-	check_constant_results<fractions, [](fp x, fp) { return mathf::asin(x); }>("asin");
-	check_constant_results<fractions, [](fp x, fp) { return mathf::acos(x); }>("acos");
-	check_constant_results<signed_operands, [](fp x, fp) { return mathf::atan(x); }>("atan");
-	check_constant_results<operand_pairs, [](fp y, fp x) { return traits::get_exp(x) < min_divisor_exponent ? y : mathf::atan2(y, x); }>("atan2");
+TEST_CASE("Constant evaluation of a math function gives the bits of the run time") {
+	check_constant_results<signed_operands, [](fp x, fp) { return det_float::abs(x); }>("abs");
+	check_constant_results<signed_operands, [](fp x, fp) { return det_float::sign(x); }>("sign");
+	check_constant_results<signed_operands, [](fp x, fp) { return det_float::isfinite(x); }>("isfinite");
+	check_constant_results<operand_pairs, [](fp a, fp b) { return det_float::max(a, b); }>("max");
+	check_constant_results<operand_pairs, [](fp a, fp b) { return det_float::min(a, b); }>("min");
+	check_constant_results<operand_pairs, [](fp a, fp b) { return traits::equal_to_zero(b) ? a : det_float::fmod(a, b); }>("fmod");
+	check_constant_results<roundings, [](fp x, fp) { return det_float::floor(x); }>("floor");
+	check_constant_results<roundings, [](fp x, fp) { return det_float::trunc(x); }>("trunc");
+	check_constant_results<roundings, [](fp x, fp) { return det_float::round(x); }>("round");
+	check_constant_results<positives, [](fp x, fp) { return det_float::sqrt(x); }>("sqrt");
+	check_constant_results<positives, [](fp x, fp) { return det_float::log(x); }>("log");
+	check_constant_results<positives, [](fp x, fp) { return det_float::log10(x); }>("log10");
+	check_constant_results<angles, [](fp x, fp) { return det_float::sin(x); }>("sin");
+	check_constant_results<angles, [](fp x, fp) { return det_float::cos(x); }>("cos");
+	check_constant_results<angles, [](fp x, fp) { return det_float::tan(x); }>("tan");
+	check_constant_results<fractions, [](fp x, fp) { return det_float::asin(x); }>("asin");
+	check_constant_results<fractions, [](fp x, fp) { return det_float::acos(x); }>("acos");
+	check_constant_results<signed_operands, [](fp x, fp) { return det_float::atan(x); }>("atan");
+	check_constant_results<operand_pairs, [](fp y, fp x) { return traits::get_exp(x) < min_divisor_exponent ? y : det_float::atan2(y, x); }>("atan2");
 }
 
 // Known bugs of the library: at run time, fast math removes the rounding steps of exp and the sign of the zeros of ceil
 TEST_CASE("Constant evaluation of exp and ceil gives the bits of the run time" * doctest::skip(is_fast_math)) {
-	check_constant_results<exponents, [](fp x, fp) { return mathf::exp(x); }>("exp");
-	check_constant_results<roundings, [](fp x, fp) { return mathf::ceil(x); }>("ceil");
+	check_constant_results<exponents, [](fp x, fp) { return det_float::exp(x); }>("exp");
+	check_constant_results<roundings, [](fp x, fp) { return det_float::ceil(x); }>("ceil");
 }
