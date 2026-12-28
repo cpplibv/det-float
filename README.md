@@ -12,7 +12,7 @@ The idea is to provide a library which (to the best of our knowledge) allows for
 
 This fork contains one float class and the math functions for it. The math functions are a templatized version of the well-known [MUSL library](https://www.musl-libc.org), except `exp`, which computes in integers. They do not accept `float`.
 
-`det_float::ieee_float_inline_asm` DOES NOT rely on compiler flags (as far as we know). Average Performance is roughly 0.75-0.90 of that of float.
+`det_float::ieee_float_inline_asm` DOES NOT rely on compiler flags (as far as we know), except for the cases in [Known Limitations](#known-limitations). Average Performance is roughly 0.75-0.90 of that of float.
    - As MSVC doesn't support inline asm, we're using intrinsics there instead; however, intrinsic-based implementation looks a bit more shaky (we had to resort to some trickery to prevent compiler from optimizing intrinsics and breaking determinism). 
 
 `static_cast` converts the float class to an integer. The conversion truncates toward zero, and every input gives the same result on every platform:
@@ -25,7 +25,7 @@ The float class and the math functions also work in constant expressions. The co
 
 The other float classes, the soft float, the fixed point type, the units and the `strtod` code of [upstream](https://github.com/sixitbb/sixit-dmath) are not part of this fork.
 
-<sup>(1)</sup> - except maybe when dealing with NaNs
+<sup>(1)</sup> - except the bits of a NaN and the other cases in [Known Limitations](#known-limitations)
 
 ## WARNING: strict proofs are plain IMPOSSIBLE in this field
 While ALL our implementations pass ALL our tests (if applicable, under restrictions listed above), it is next to impossible to provide any strict guarantees. 
@@ -38,11 +38,43 @@ We are currently at version 0.0.1, and we will NOT commit to APIs being stable a
 In our speak, "platform" = "CPU+Compiler+OS". `ieee_float_inline_asm` supports x64 with Clang, GCC and MSVC, and ARM64 and RISC-V64 with Clang and GCC. RISC-V64 needs the D extension.
 
 ## Known Limitations
-- **GCC with `-ffast-math` can lose the sign of a `constexpr` -0.** This needs a function that selects between a `constexpr` 0 and a `constexpr` -0. Add `-fsigned-zeros` after `-ffast-math` to prevent it.
+### Determinism
+- **The sign and the payload of a NaN result depend on the CPU and on the function.** For example, infinity - infinity gives `0xffc00000` on x64 and `0x7fc00000` on ARM64 and RISC-V64.
+  - Whether a result is a NaN is the same everywhere. Only `to_bits`, `to_float` and `signbit` of a NaN can differ.
+  - Before you hash or send bits, replace every NaN with one fixed value: `isnan(x) ? 0x7fc0'0000 : x.to_bits()`.
+  - This will not be fixed. A fixed NaN in every operator costs too much: in a prototype on x64, a polynomial took 1.2 ns instead of 0.4 ns. An optional build flag for it is a possible improvement.
+- **The CPU must be in the default float environment**: it rounds to nearest, and it keeps subnormals. The library does not check this.
+  - With GCC and Clang, linking a program with `-ffast-math` makes the CPU flush subnormals to zero. `0x1p-126 * 0.5` then gives 0 instead of `0x1p-127`.
+  - Call `std::fesetenv(FE_DFL_ENV)` at the start of the program to undo this. Each thread has its own environment. Another library can also change it.
+- **GCC with `-ffast-math` can lose the sign of a `constexpr` -0.** The cause is `-fno-signed-zeros`, a part of `-ffast-math`. Add `-fsigned-zeros` after `-ffast-math` to prevent it.
+  - This flag lets GCC treat 0 and -0 as the same constant. The class prevents this at run time, but not for a `constexpr` variable of the class.
+  - On every CPU, a function that selects between a `constexpr` 0 and a `constexpr` -0 can return the wrong one. GCC can also merge two functions that differ only in such a zero. On ARM64, each use of a `constexpr` -0 can give 0.
+  - A -0 that the code makes at run time keeps its sign, for example `fp zero = -0.f` without `constexpr`.
+- **With MSVC, the library uses intrinsics, which the compiler can change.** MSVC has no inline asm on x64. The code has workarounds against `/fp:fast` and `/fp:contract`, but these are weaker than inline asm.
+
+### Constant expressions
+- **An operation with a NaN result and a division by zero do not compile there.** Examples are `sqrt(-1)`, `sin(infinity)` and `log10(0)`. With GCC, an overflow to infinity does not compile either.
 - **With MSVC, a constant expression that needs the `float` of a signaling NaN does not compile.** Examples are `to_float()`, `+` and `<` with the signaling NaN `0x7fa00000`. The error names `msvc_cannot_hold_a_signaling_nan_during_consteval`.
   - Cause: MSVC makes the signaling NaN quiet there, which changes its bits. The compile error prevents a different result than at run time.
   - `from_bits`, `to_bits`, the unary minus and `isnan` accept a signaling NaN in constant expressions. At run time, there is no limit.
   - The library cannot detect a `float` that MSVC has already changed. For example, a `constexpr` conversion of `std::numeric_limits<float>::signaling_NaN()` gives a quiet NaN. Use `std::numeric_limits<det_float::ieee_float_inline_asm>::signaling_NaN()`.
+
+### Accuracy
+Every platform gives the same bits, but these are not always the nearest `float`. The largest errors, in ulp:
+
+| `sqrt`, `fmod` | `sin`, `cos` | `tan` | `exp` | `log10` | `atan` | `acos` | `atan2` | `asin` | `log` |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| nearest | 0.501 | 0.502 | 0.506 | 0.84 | 0.86 | 0.93 | 1.51 | 2.5 | 35.8 |
+
+- The large error of `log` occurs only near 1, where the result is close to 0. The absolute error there stays below 2.3e-7.
+- The value for `atan2` comes from a sample of 2^28 pairs.
+
+### Usage
+- **Integers and `double` convert to the class implicitly, and can lose precision.** The constructor takes a `float`, so C++ first rounds the value to `float`. The result is still deterministic.
+  - An integer above 2^24 (16777216) can change: `fp x = 16777217` gives 16777216. Smaller integers are exact.
+  - A `double` changes unless a `float` can hold it: `0.5` is exact, `0.1` is rounded, and `1e300` gives infinity.
+  - GCC warns only with `-Wconversion`. Clang also needs it, except for an integer constant that changes.
+- **There is no support for other platforms**: MSVC on ARM64, x86-32, RISC-V32 and WASM. The compiler reports an error there, and also with `-fsingle-precision-constant` of GCC.
 
 ## Dependencies, Install and Building
 Dependencies and Install:
@@ -91,6 +123,7 @@ The version must match exactly, because the API is not stable yet. The install i
 | `DET_FLOAT_INSTALL` | `ON` only when Det Float is the top level project | Adds the install rules |
 | `DET_FLOAT_BUILD_TESTS` | `ON` only when Det Float is the top level project | Builds the tests |
 | `DET_FLOAT_BRUTE_FORCE_TESTS` | `OFF` | Adds the brute force determinism tests |
+| `DET_FLOAT_TEST_ARCH` | `native` | The `-march` value of the native and fast math tests, with GCC and Clang |
 
 Set `DET_FLOAT_INSTALL` to `ON` when your project installs and exports a target that links to `det-float::det-float`.
 
@@ -103,7 +136,7 @@ ctest --test-dir build -C Release --output-on-failure
 ```
 Set `CPM_SOURCE_CACHE` to a directory to keep the downloads for the next build directory.
 
-The determinism test compiles in 4 variants: without optimization, with `-O2`, with `-O3 -march=native`, and with `-O3 -march=native -ffast-math`. Every variant must give the same pinned checksums. The normal test run uses a small sample of inputs.
+The unit tests compile in 2 variants: with the flags of the build type, and with `-O3 -march=native -ffast-math`. The determinism test compiles in 4 variants: without optimization, with `-O2`, with `-O3 -march=native`, and with `-O3 -march=native -ffast-math`. Every variant must give the same pinned checksums. The normal test run uses a small sample of inputs. For the first 8192 of them, the compiler also calculates the results in constant expressions, and the test compares both results. Inputs that do not compile there are left out, such as those with a NaN result.
 
 The brute force tests use all 2^32 inputs of each unary function, and 2^28 pairs for each binary function. They run in the 3 optimized variants, and take about 1 minute on 32 CPU threads. Add them with an option, then select them with their label:
 ```sh
@@ -112,6 +145,11 @@ cmake --build build --config Release
 ctest --test-dir build -C Release -L brute_force --output-on-failure
 ```
 Use `-LE brute_force` to run only the other tests.
+
+On Debian and Ubuntu, a toolchain file builds the tests for RISC-V64 and runs them with QEMU. It needs the packages `g++-riscv64-linux-gnu` and `qemu-user`:
+```sh
+cmake -S . -B build-riscv64 -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=cmake/riscv64-linux-gnu.cmake
+```
 
 When a checksum differs, the test prints the new checksums. The brute force tests also print the range of the inputs with a different output. Update a pinned checksum in `test/test_determinism.cpp` only for an intended change of the output bits. A `should_fail` mark in the same file shows a known limitation.
 
