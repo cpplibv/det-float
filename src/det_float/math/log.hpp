@@ -54,7 +54,7 @@ template <typename fp>
 	ix = x.to_bits();
 	/* Fix sign of zero with downward rounding when x==1.  */
 	if (ix == 0x3f800000) [[unlikely]]
-		return 0;
+		return fp(0.f);
 	if (ix - 0x00800000 >= 0x7f800000 - 0x00800000) [[unlikely]] {
 		/* x < 0x1p-126 or inf or nan.  */
 		if (ix * 2 == 0)

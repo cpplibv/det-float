@@ -4,7 +4,16 @@
 
 #pragma once
 
+#include <concepts>
+#include <cstdint>
+
 namespace det_float {
+namespace detail {
+/// The integers that a float class converts to
+template <typename T>
+concept convertible_integer = std::integral<T> && !std::same_as<T, bool> && sizeof(T) <= sizeof(int64_t);
+} // namespace detail
+
 /// The layout of a float class, for the math functions. Each float class specializes it.
 /// The class also needs from_bits, to_bits, and the arithmetic and comparison operators. They must not throw, because the
 /// math functions are noexcept.

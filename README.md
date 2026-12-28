@@ -15,6 +15,16 @@ This fork contains one float class and the math functions for it. The math funct
 `det_float::ieee_float_inline_asm` DOES NOT rely on compiler flags (as far as we know), except for the cases in [Known Limitations](#known-limitations). Average Performance is roughly 0.75-0.90 of that of float.
    - As MSVC doesn't support inline asm, we're using intrinsics there instead; however, intrinsic-based implementation looks a bit more shaky (we had to resort to some trickery to prevent compiler from optimizing intrinsics and breaking determinism). 
 
+The float class should behave like `float`, so that a rename of the type is enough to switch. With `using fp = det_float::ieee_float_inline_asm;`:
+   - Every type that converts to `float` implicitly also converts to `fp`: `fp x = 1;`, `x * 2`, `0.5 * x`, `x < count`. The result is the nearest `float`, with ties to even.
+   - The compiler gives the same warnings for these conversions as for `float`, at the same place. With `-Wconversion`, `fp x = count;` warns for an `int`, but `fp x = 1;` and the explicit `fp(count)` do not.
+   - `if (x)`, `!x`, `++x` and `x--` work as for `float`.
+
+The differences from `float`:
+   - A conversion from `fp` to another type must be explicit, such as `static_cast<float>(x)` or `int(x)`. An implicit one would let `std::sin(x)` compile, and silently calculate in `float`. It would also make `condition ? x : 0.f` ambiguous.
+   - An operation with a `double` gives an `fp`, and rounds the `double` to `float` first: `x * 0.1` is `x * 0.1f`. With `float`, it calculates in `double`. This also applies to comparisons: `fp(0.1f) == 0.1` is true.
+   - `fp x = {1};` does not compile. Write `fp x = 1;` or `fp x{1};`.
+
 `static_cast` converts the float class to an integer. The conversion truncates toward zero, and every input gives the same result on every platform:
    - A value that does not fit gives the nearest limit of the integer type.
    - NaN gives 0.
@@ -70,10 +80,10 @@ Every platform gives the same bits, but these are not always the nearest `float`
 - The value for `atan2` comes from a sample of 2^28 pairs.
 
 ### Usage
-- **Integers and `double` convert to the class implicitly, and can lose precision.** The constructor takes a `float`, so C++ first rounds the value to `float`. The result is still deterministic.
+- **Integers and `double` convert to the class implicitly, and can lose precision**, as for `float`. The result is still deterministic.
   - An integer above 2^24 (16777216) can change: `fp x = 16777217` gives 16777216. Smaller integers are exact.
   - A `double` changes unless a `float` can hold it: `0.5` is exact, `0.1` is rounded, and `1e300` gives infinity.
-  - GCC warns only with `-Wconversion`. Clang also needs it, except for an integer constant that changes.
+  - Compile with `-Wconversion` to get a warning, or with `-Werror=conversion` to get an error. `-Wall -Wextra` does not include it.
 - **There is no support for other platforms**: MSVC on ARM64, x86-32, RISC-V32 and WASM. The compiler reports an error there, and also with `-fsingle-precision-constant` of GCC.
 
 ## Dependencies, Install and Building

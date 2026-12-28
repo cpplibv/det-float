@@ -55,7 +55,7 @@ template <typename fp>
 	} else if (ix >= 0x7f800000) {
 		return x;
 	} else if (ix == 0x3f800000)
-		return 0;
+		return fp(0.f);
 
 	/* reduce x into [sqrt(2)/2, sqrt(2)] */
 	ix += 0x3f800000 - 0x3f3504f3;

@@ -48,7 +48,7 @@ template <typename fp>
 		if (ix == 0x3f800000) {
 			if (hx >> 31)
 				return fp(2.f) * detail::acos_data<fp>::pio2_hi + fp(0x1p-120f);
-			return 0;
+			return fp(0.f);
 		}
 		return fp(0.f) / (x - x);
 	}

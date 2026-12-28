@@ -27,7 +27,7 @@ template <typename fp>
 		val = fp::from_bits(vali);
 	} else {
 		if (signbit(val))
-			val = fp(-0.0);
+			val = fp(-0.f);
 		else if (!fp_traits<fp>::equal_to_zero(val))
 			val = fp(1.f);
 	}

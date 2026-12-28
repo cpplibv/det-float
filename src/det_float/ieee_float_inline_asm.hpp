@@ -15,7 +15,6 @@
 #include <type_traits>
 
 namespace det_float {
-
 /**
  * @brief SIMD-based deterministic float implementation
  */
@@ -35,7 +34,14 @@ public:
 
 	constexpr ieee_float_inline_asm() noexcept = default;
 
-	constexpr ieee_float_inline_asm(float f) noexcept : data(detail::ieee_asm_from_float(f)) {}
+	/// Accepts every type that converts to float implicitly, and gives the nearest float, with ties to even.
+	/// Not a template on purpose: the caller then converts to float, so the compiler gives the same warnings there as for float
+	constexpr ieee_float_inline_asm(float value) noexcept : data(detail::ieee_asm_from_float(value)) {}
+
+	/// The same conversion without a warning, because the caller asks for it: fp(value)
+	template <typename T>
+		requires std::is_arithmetic_v<T>
+	constexpr explicit ieee_float_inline_asm(T value) noexcept : ieee_float_inline_asm(static_cast<float>(value)) {}
 
 	[[nodiscard]] static constexpr ieee_float_inline_asm from_bits(uint32_t bits) noexcept {
 		return detail::ieee_asm_from_bits(bits);
@@ -46,24 +52,36 @@ public:
 	}
 
 	/// Truncates toward zero. A value that does not fit gives the nearest limit of T, and NaN gives 0
-	template <std::integral T>
-		requires(!std::same_as<T, bool> && sizeof(T) <= sizeof(int64_t))
+	template <detail::convertible_integer T>
 	[[nodiscard]] constexpr explicit operator T() const noexcept;
 
-	[[nodiscard]] constexpr ieee_float_inline_asm operator+(ieee_float_inline_asm other) const noexcept {
-		return detail::ieee_add_float(data, other.data);
+	/// The conversions to other types are explicit on purpose: std::sin(x) would otherwise silently calculate in float, and
+	/// condition ? x : 0.f would be ambiguous
+	template <std::floating_point T>
+	[[nodiscard]] constexpr explicit operator T() const noexcept {
+		return static_cast<T>(to_float());
 	}
 
-	[[nodiscard]] constexpr ieee_float_inline_asm operator-(ieee_float_inline_asm other) const noexcept {
-		return detail::ieee_subtract_float(data, other.data);
+	/// False for 0 and -0 only. Tests the bits, because fast math can take a NaN for 0
+	[[nodiscard]] constexpr explicit operator bool() const noexcept {
+		return (to_bits() & 0x7fff'ffff) != 0;
 	}
 
-	[[nodiscard]] constexpr ieee_float_inline_asm operator*(ieee_float_inline_asm other) const noexcept {
-		return detail::ieee_multiply_float(data, other.data);
+	// Friends, so that both operands can convert: 2 * x
+	[[nodiscard]] friend constexpr ieee_float_inline_asm operator+(ieee_float_inline_asm a, ieee_float_inline_asm b) noexcept {
+		return detail::ieee_add_float(a.data, b.data);
 	}
 
-	[[nodiscard]] constexpr ieee_float_inline_asm operator/(ieee_float_inline_asm other) const noexcept {
-		return detail::ieee_divide_float(data, other.data);
+	[[nodiscard]] friend constexpr ieee_float_inline_asm operator-(ieee_float_inline_asm a, ieee_float_inline_asm b) noexcept {
+		return detail::ieee_subtract_float(a.data, b.data);
+	}
+
+	[[nodiscard]] friend constexpr ieee_float_inline_asm operator*(ieee_float_inline_asm a, ieee_float_inline_asm b) noexcept {
+		return detail::ieee_multiply_float(a.data, b.data);
+	}
+
+	[[nodiscard]] friend constexpr ieee_float_inline_asm operator/(ieee_float_inline_asm a, ieee_float_inline_asm b) noexcept {
+		return detail::ieee_divide_float(a.data, b.data);
 	}
 
 	constexpr ieee_float_inline_asm& operator+=(ieee_float_inline_asm other) noexcept {
@@ -82,24 +100,48 @@ public:
 		return *this = detail::ieee_divide_float(data, other.data);
 	}
 
-	[[nodiscard]] constexpr bool operator<(ieee_float_inline_asm other) const noexcept {
-		return detail::ieee_cmp_lt_float(data, other.data);
+	[[nodiscard]] friend constexpr bool operator<(ieee_float_inline_asm a, ieee_float_inline_asm b) noexcept {
+		return detail::ieee_cmp_lt_float(a.data, b.data);
 	}
 
-	[[nodiscard]] constexpr bool operator<=(ieee_float_inline_asm other) const noexcept {
-		return detail::ieee_cmp_le_float(data, other.data);
+	[[nodiscard]] friend constexpr bool operator<=(ieee_float_inline_asm a, ieee_float_inline_asm b) noexcept {
+		return detail::ieee_cmp_le_float(a.data, b.data);
 	}
 
-	[[nodiscard]] constexpr bool operator==(ieee_float_inline_asm other) const noexcept {
-		return detail::ieee_cmp_eq_float(data, other.data);
+	[[nodiscard]] friend constexpr bool operator==(ieee_float_inline_asm a, ieee_float_inline_asm b) noexcept {
+		return detail::ieee_cmp_eq_float(a.data, b.data);
 	}
 
-	[[nodiscard]] constexpr bool operator>(ieee_float_inline_asm other) const noexcept {
-		return other < *this;
+	[[nodiscard]] friend constexpr bool operator>(ieee_float_inline_asm a, ieee_float_inline_asm b) noexcept {
+		return b < a;
 	}
 
-	[[nodiscard]] constexpr bool operator>=(ieee_float_inline_asm other) const noexcept {
-		return other <= *this;
+	[[nodiscard]] friend constexpr bool operator>=(ieee_float_inline_asm a, ieee_float_inline_asm b) noexcept {
+		return b <= a;
+	}
+
+	constexpr ieee_float_inline_asm& operator++() noexcept {
+		return *this += 1.f;
+	}
+
+	constexpr ieee_float_inline_asm& operator--() noexcept {
+		return *this -= 1.f;
+	}
+
+	constexpr ieee_float_inline_asm operator++(int) noexcept {
+		const ieee_float_inline_asm previous = *this;
+		++*this;
+		return previous;
+	}
+
+	constexpr ieee_float_inline_asm operator--(int) noexcept {
+		const ieee_float_inline_asm previous = *this;
+		--*this;
+		return previous;
+	}
+
+	[[nodiscard]] constexpr ieee_float_inline_asm operator+() const noexcept {
+		return *this;
 	}
 
 	[[nodiscard]] constexpr ieee_float_inline_asm operator-() const noexcept {
@@ -123,7 +165,7 @@ struct fp_traits<ieee_float_inline_asm> {
 
 	[[nodiscard]] static constexpr int32_t get_mantissa(ieee_float_inline_asm val) noexcept {
 		const bool is_normal = get_exp(val) > -exponent_bias;
-		const int32_t magnitude = (val.to_bits() & significand_mask) | uint32_t(is_normal) << significant_bit_count;
+		const auto magnitude = int32_t((val.to_bits() & significand_mask) | uint32_t(is_normal) << significant_bit_count);
 		return (val.to_bits() & sign_mask) != 0 ? -magnitude : magnitude;
 	}
 
@@ -136,8 +178,7 @@ struct fp_traits<ieee_float_inline_asm> {
 	}
 };
 
-template <std::integral T>
-	requires(!std::same_as<T, bool> && sizeof(T) <= sizeof(int64_t))
+template <detail::convertible_integer T>
 constexpr ieee_float_inline_asm::operator T() const noexcept {
 	using limits = std::numeric_limits<T>;
 	using traits = fp_traits<ieee_float_inline_asm>;

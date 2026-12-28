@@ -81,7 +81,7 @@ template <typename fp>
 
 	/* z = atan(|y/x|) with correct underflow */
 	if ((m & 2) && iy + (26 << 23) < ix) /*|y/x| < 0x1p-26, x < 0 */
-		z = 0.0;
+		z = fp(0.f);
 	else
 		z = atan(abs(y / x));
 	switch (m) {

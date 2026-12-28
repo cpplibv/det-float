@@ -1,7 +1,10 @@
 #include "test_helpers.hpp"
 
+#include <array>
+#include <bit>
 #include <compare>
 #include <concepts>
+#include <cstddef>
 #include <cstdint>
 #include <initializer_list>
 #include <limits>
@@ -28,11 +31,85 @@ void check_integer(std::initializer_list<integer_case<T>> cases) {
 		CHECK(static_cast<T>(to_fp(input)) == expected);
 	}
 }
+
+template <typename T>
+concept fp_operand = requires(fp x, T y) {
+	{ x + y } -> std::same_as<fp>;
+	{ y + x } -> std::same_as<fp>;
+	{ x - y } -> std::same_as<fp>;
+	{ y - x } -> std::same_as<fp>;
+	{ x * y } -> std::same_as<fp>;
+	{ y * x } -> std::same_as<fp>;
+	{ x / y } -> std::same_as<fp>;
+	{ y / x } -> std::same_as<fp>;
+	x += y, x -= y, x *= y, x /= y;
+	x < y;
+	y < x;
+	x <= y;
+	y <= x;
+	x > y;
+	y > x;
+	x >= y;
+	y >= x;
+	x == y;
+	y == x;
+	x != y;
+	y != x;
+	{ true ? x : y } -> std::same_as<fp>;
+};
+
+/// The nearest float with ties to even, computed in integers
+template <std::integral T>
+constexpr float_bits nearest_float(T value) {
+	const bool is_negative = std::signed_integral<T> && value < T(0);
+	const uint64_t magnitude = is_negative ? 0 - uint64_t(value) : uint64_t(value);
+	if (magnitude == 0)
+		return 0_bits;
+
+	const int exponent = std::bit_width(magnitude) - 1;
+	uint64_t significand = magnitude << (63 - exponent) >> 40;
+	if (exponent > 23) {
+		const int dropped_bit_count = exponent - 23;
+		const uint64_t half = uint64_t(1) << (dropped_bit_count - 1);
+		const uint64_t rest = magnitude - (significand << dropped_bit_count);
+		significand += rest > half || (rest == half && significand % 2 == 1);
+	}
+	// The highest bit of the significand adds 1 to the exponent, and so does a carry of the rounding
+	const uint32_t bits = (uint32_t(exponent + 126) << 23) + uint32_t(significand);
+	return float_bits(uint32_t(is_negative) << 31 | bits);
+}
+
+/// Each power of two, the ties next to it and below the next power, and the neighbors of all of these, with both signs.
+/// A value that does not fit into T wraps around. This includes 0 and the limits of T
+template <std::integral T>
+constexpr auto integer_samples = [] {
+	std::array<T, 64 * 4 * 3 * 2> samples = {};
+	std::size_t count = 0;
+	for (int exponent = 0; exponent < 64; ++exponent) {
+		const uint64_t power = uint64_t(1) << exponent;
+		const uint64_t half_ulp = power >> 24;
+		for (const uint64_t center : {power, power + half_ulp, power + 3 * half_ulp, 2 * power - half_ulp})
+			for (const uint64_t magnitude : {center - 1, center, center + 1}) {
+				samples[count++] = T(magnitude);
+				samples[count++] = T(0 - magnitude);
+			}
+	}
+	return samples;
+}();
+
+/// A plain loop on purpose: the compiler can use other instructions for several conversions at once
+template <typename Integers>
+constexpr auto convert_all(const Integers& values) {
+	std::array<uint32_t, std::tuple_size_v<Integers>> results = {};
+	for (std::size_t i = 0; i < results.size(); ++i)
+		results[i] = fp(values[i]).to_bits();
+	return results;
+}
 } // namespace
 
 TEST_CASE("The float class converts from and to float without a change of bits") {
 	static_assert(std::is_convertible_v<float, fp>);
-	static_assert(!std::is_convertible_v<fp, float>);
+	static_assert(std::is_nothrow_constructible_v<fp, float> && std::is_nothrow_default_constructible_v<fp>);
 	static_assert(std::is_trivially_copyable_v<fp>);
 
 	constexpr fp constant = 1.5f;
@@ -70,10 +147,139 @@ TEST_CASE_TEMPLATE("std::numeric_limits describes an IEEE 754 binary32 number", 
 	CHECK(bits_of(get_infinity()) == infinity);
 }
 
-TEST_CASE("The float class converts to integers only explicitly") {
-	static_assert(std::is_constructible_v<int32_t, fp> && !std::is_convertible_v<fp, int32_t>);
-	static_assert(!std::is_constructible_v<bool, fp>);
-	static_assert(!std::is_constructible_v<float, fp>);
+TEST_CASE_TEMPLATE("The float class converts from every arithmetic type implicitly", T, bool, float, double, long double, char, char8_t, char16_t, char32_t, signed char, unsigned char, wchar_t, short, unsigned short, int, unsigned, long, unsigned long, long long, unsigned long long) {
+	static_assert(std::is_nothrow_constructible_v<fp, T> && std::is_nothrow_convertible_v<T, fp> && fp_operand<T>);
+	static_assert(bits_of(fp{T(0)}) == 0.f && bits_of(fp{T(1)}) == 1.f);
+}
+
+TEST_CASE("The float class rejects the types that do not convert to float") {
+	enum class scoped { value };
+	static_assert(!std::is_constructible_v<fp, scoped> && !std::is_constructible_v<fp, void*> && !std::is_constructible_v<fp, std::nullptr_t>);
+
+	enum unscoped { three = 3 };
+	CHECK(bits_of(fp(1.f) * three) == float_bits(3.f));
+}
+
+TEST_CASE("The conversion from double rounds to nearest with ties to even") {
+	const auto check = [](double value, float_bits expected) {
+		CAPTURE(value);
+		const volatile double opaque = value;
+		const fp implicit = opaque;
+		CHECK(bits_of(implicit) == expected);
+		CHECK(bits_of(fp(double(opaque))) == expected);
+	};
+	check(0.1, 0.1f);
+	check(-0.1, -0.1f);
+	check(0x1.000001p0, 1.f);           // A tie
+	check(0x1.000003p0, 0x1.000004p0f); // A tie
+	check(0x1.0000010000001p0, 0x1.000002p0f);
+	check(0x1.fffffefffffffp127, max_finite);
+	check(0x1.ffffffp127, infinity); // A tie
+	check(-1e300, -infinity);
+	check(0x1p-149, min_subnormal);
+	check(0x1p-150, 0.f);               // A tie
+	check(0x1.8p-149, 2_bits);          // A tie
+	check(0x1.fffffep-127, min_normal); // A tie
+	check(1e-300, 0.f);
+
+	constexpr fp constant = 0.1;
+	static_assert(bits_of(constant) == 0.1f);
+}
+
+TEST_CASE("An operand of another type converts to the float class first") {
+	const fp x = to_fp(3.f);
+	const volatile int two = 2;
+	const volatile double tenth = 0.1;
+	CHECK(bits_of(two * x) == float_bits(6.f));
+	CHECK(bits_of(x - two) == float_bits(1.f));
+	CHECK(bits_of(two - x) == float_bits(-1.f));
+	CHECK(bits_of(two / x) == float_bits(0x1.555556p-1f));
+	CHECK(bits_of(x * tenth) == bits_of(x * 0.1f));
+	CHECK(two < x);
+	CHECK(x > two);
+	CHECK(to_fp(0.1f) == tenth);
+
+	fp sum = x;
+	sum += two;
+	sum *= 0.5;
+	CHECK(bits_of(sum) == float_bits(2.5f));
+}
+
+TEST_CASE("Increment, decrement and unary plus work like those of float") {
+	fp x = to_fp(1.5f);
+	CHECK(bits_of(x++) == float_bits(1.5f));
+	CHECK(bits_of(x) == float_bits(2.5f));
+	CHECK(&++x == &x);
+	CHECK(bits_of(x) == float_bits(3.5f));
+	CHECK(bits_of(x--) == float_bits(3.5f));
+	CHECK(&--x == &x);
+	CHECK(bits_of(x) == float_bits(1.5f));
+	CHECK(bits_of(+to_fp(-0.f)) == -float_bits(0.f));
+}
+
+TEST_CASE_TEMPLATE("The conversion from an integer rounds to nearest with ties to even", T, int8_t, uint8_t, int16_t, uint16_t, int32_t, uint32_t, int64_t, uint64_t) {
+	constexpr auto constant_results = convert_all(integer_samples<T>);
+	// The compiler must not see the values, because it would convert them itself
+	std::array<T, integer_samples<T>.size()> values;
+	for (std::size_t i = 0; i < values.size(); ++i) {
+		const volatile T opaque = integer_samples<T>[i];
+		values[i] = opaque;
+	}
+	const auto results = convert_all(values);
+
+	for (std::size_t i = 0; i < values.size(); ++i) {
+		CAPTURE(values[i]);
+		const float_bits expected = nearest_float(values[i]);
+		CHECK(bits_of(fp(values[i])) == expected);
+		CHECK(float_bits(results[i]) == expected);
+		CHECK(float_bits(constant_results[i]) == expected);
+		CHECK(static_cast<T>(fp(values[i])) == static_cast<T>(to_fp(expected)));
+	}
+}
+
+TEST_CASE("The conversion from an integer gives known results") {
+	const auto check = []<std::integral T>(T value, float_bits expected) {
+		CAPTURE(value);
+		const volatile T opaque = value;
+		CHECK(bits_of(fp(T(opaque))) == expected);
+		CHECK(nearest_float(value) == expected);
+	};
+	check(0, 0.f);
+	check(-1, -1.f);
+	check(INT8_MIN, -128.f);
+	check(16'777'217, 0x1p24f);        // A tie
+	check(16'777'219, 0x1.000004p24f); // A tie
+	check(-16'777'217, -0x1p24f);
+	check(INT32_MAX, 0x1p31f);
+	check(INT32_MIN, -0x1p31f);
+	check(UINT32_MAX, 0x1p32f);
+	check(INT64_MAX, 0x1p63f);
+	check(INT64_MIN, -0x1p63f);
+	check(UINT64_MAX, 0x1p64f);
+	check((INT64_C(1) << 53) + 1, 0x1p53f);
+	// One above a tie. A conversion through double rounds to the tie first, and then down
+	check((INT64_C(1) << 60) + (INT64_C(1) << 36) + 1, 0x1.000002p60f);
+	check((UINT64_C(1) << 63) + (UINT64_C(1) << 39) + 1, 0x1.000002p63f);
+	check((UINT64_C(1) << 63) + (UINT64_C(1) << 39), 0x1p63f);
+}
+
+TEST_CASE_TEMPLATE("The float class converts to other types only explicitly", T, bool, float, double, long double, int8_t, uint8_t, int32_t, uint32_t, int64_t, uint64_t) {
+	static_assert(std::is_nothrow_constructible_v<T, fp> && !std::is_convertible_v<fp, T>);
+	static_assert(static_cast<T>(fp(1.f)) == T(1));
+}
+
+TEST_CASE("The conversion to a floating point type is exact") {
+	for (const float_bits bits : {0x8000'0000_bits, min_subnormal, -max_subnormal, float_bits(0.1f), max_finite, -infinity}) {
+		CHECK(float_bits(std::bit_cast<uint32_t>(static_cast<float>(to_fp(bits)))) == bits);
+		CHECK(bits_of(fp(static_cast<double>(to_fp(bits)))) == bits);
+	}
+}
+
+TEST_CASE("The conversion to bool is false for both zeros only") {
+	for (const float_bits bits : {0x0000'0000_bits, 0x8000'0000_bits})
+		CHECK(!to_fp(bits));
+	for (const float_bits bits : {min_subnormal, -min_subnormal, float_bits(1.f), infinity, quiet_nan, -quiet_nan})
+		CHECK((to_fp(bits) ? true : false));
 }
 
 TEST_CASE_TEMPLATE("The conversion to an integer truncates and saturates", T, int8_t, uint8_t, int16_t, uint16_t, int32_t, uint32_t, int64_t, uint64_t) {

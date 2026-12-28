@@ -81,3 +81,24 @@ if(DET_FLOAT_BRUTE_FORCE_TESTS)
         )
     endforeach()
 endif()
+
+# The conversion warnings appear in the code of the caller. CTest runs the compiler directly, which needs the flags of the
+# target in a cross build and the environment of Visual Studio on Windows, so only native GCC and Clang builds have these tests
+if(NOT CMAKE_CROSSCOMPILING AND NOT CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
+    foreach(warning_case RANGE 7)
+        set(test_name det_float_conversion_warnings.${warning_case})
+        add_test(NAME ${test_name}
+            COMMAND ${CMAKE_CXX_COMPILER} ${CMAKE_CXX26_STANDARD_COMPILE_OPTION} -fsyntax-only -Wconversion
+                -DWARNING_CASE=${warning_case} -I ${PROJECT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/conversion_warnings.cpp
+        )
+        # PASS_REGULAR_EXPRESSION replaces the check of the exit code, so an error must also fail
+        if(warning_case EQUAL 0)
+            set_tests_properties(${test_name} PROPERTIES FAIL_REGULAR_EXPRESSION "warning:")
+        else()
+            set_tests_properties(${test_name} PROPERTIES
+                PASS_REGULAR_EXPRESSION "conversion_warnings.cpp:[0-9:]+ warning: [^\n]*conversion"
+                FAIL_REGULAR_EXPRESSION "error:"
+            )
+        endif()
+    endforeach()
+endif()
