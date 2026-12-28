@@ -2,90 +2,25 @@
 
 #include <det_float/math.hpp>
 
-#include <array>
-#include <concepts>
+#include <bit>
+#include <cstdint>
 #include <limits>
 #include <type_traits>
-#include <utility>
 
-// Constant evaluation uses the operators of float, and run-time code uses inline asm. Both must give the same bits.
-// A NaN result is not a constant expression, and neither is an overflow in GCC, so the inputs avoid both
+// Constant evaluation uses the operators of float, and run-time code uses inline asm. test_determinism.cpp compares the
+// results of both for a sample of inputs, and this file has the special cases
 
 using namespace det_float::test;
 using limits = std::numeric_limits<fp>;
 
 namespace {
-constexpr float_bits operands[] = {
-		0.f, 0x1p-140f, 0x1p-126f, 0x1.111112p-20f, 0x1.fffffep-1f, 1.f, 0x1.000002p0f, 1.1f, 0x1.8p1f, 0x1.921fb6p1f, 0x1.fffffep23f, 0x1.345678p40f};
-constexpr std::size_t signed_operand_count = 2 * std::size(operands);
-
-/// The quotient of every operand and a divisor with a smaller exponent can overflow
-constexpr int min_divisor_exponent = -80;
-
-/// The odd indexes give the negated values
-constexpr float_bits signed_value(const float_bits* values, std::size_t index) {
-	const float_bits value = values[index / 2];
-	return index % 2 == 0 ? value : -value;
-}
-
-template <std::size_t count>
-consteval auto make_inputs(auto input_at) {
-	return [&]<std::size_t... index>(std::index_sequence<index...>) {
-		return std::array{input_at(index)...};
-	}(std::make_index_sequence<count>());
-}
-
-/// Inputs for functions with one argument
-template <std::size_t count>
-consteval auto make_signed_inputs(const float_bits (&values)[count]) {
-	return make_inputs<2 * count>([&](std::size_t index) { return input_pair{signed_value(values, index), 0.f}; });
-}
-
-constexpr auto operand_pairs = make_inputs<signed_operand_count * signed_operand_count>([](std::size_t index) {
-	return input_pair{signed_value(operands, index / signed_operand_count), signed_value(operands, index % signed_operand_count)};
-});
-constexpr auto signed_operands = make_signed_inputs(operands);
-constexpr auto fractions = make_signed_inputs({0.f, 0x1p-140f, 0x1p-30f, 0.25f, 0.3f, 0.499f, 0.5f, 0.7f, 0.999f, 1.f});
-constexpr auto roundings = make_signed_inputs({0.f, 0x1p-140f, 0.3f, 0.5f, 0.7f, 1.f, 1.5f, 2.5f, 1000.75f, 0x1.fffffep22f, 0x1p30f});
-/// Every quadrant, the float nearest to a multiple of pi/2, and the largest one
-constexpr auto angles = make_signed_inputs({0.f, 0x1p-13f, 0.5f, 1.f, 2.f, 3.f, 4.f, 5.f, 6.f, 7.f, 100.f, 12345.678f, 0x1.8p28f, 0x4f78'a62b_bits, 0x6f79'be45_bits, max_finite});
-constexpr auto exponents = make_signed_inputs({0.f, 0x1p-140f, 0.1f, 1.f, 5.5f, 20.f, 87.f, 100.f, 110.f});
-constexpr input_pair positives[] = {{0x1p-140f, 0.f}, {0x1p-126f, 0.f}, {0.1f, 0.f}, {0.9f, 0.f}, {1.f, 0.f}, {1.1f, 0.f}, {2.f, 0.f}, {10.f, 0.f}, {0x1.fffffep127f, 0.f}};
-
 constexpr fp from_bits(float_bits bits) {
 	return fp::from_bits(bits.value);
-}
-
-constexpr uint32_t output_bits(fp value) {
-	return bits_of(value).value;
-}
-
-constexpr uint32_t output_bits(std::integral auto value) {
-	return uint32_t(value);
 }
 
 /// True when the compiler can evaluate function(std::integral_constant<uint32_t, bits>())
 template <auto function, uint32_t bits>
 constexpr bool is_constant_expression = requires { typename std::bool_constant<(void(function(std::integral_constant<uint32_t, bits>())), true)>; };
-
-/// Compares the results that the compiler computes with the results of the running program
-template <const auto& pairs, auto function>
-void check_constant_results(const char* name) {
-	CAPTURE(name);
-	static constexpr auto constants = [] {
-		std::array<uint32_t, std::size(pairs)> results = {};
-		for (std::size_t index = 0; index < results.size(); ++index)
-			results[index] = output_bits(function(from_bits(pairs[index].a), from_bits(pairs[index].b)));
-		return results;
-	}();
-
-	for (std::size_t index = 0; index < constants.size(); ++index) {
-		const auto& [a, b] = pairs[index];
-		CAPTURE(a);
-		CAPTURE(b);
-		CHECK(float_bits(output_bits(function(to_fp(a), to_fp(b)))) == float_bits(constants[index]));
-	}
-}
 } // namespace
 
 TEST_CASE("The float class works in constant expressions") {
@@ -163,17 +98,6 @@ TEST_CASE("The classification and the traits work in constant expressions") {
 	static_assert(traits::get_mantissa(-1.5f) == -0xc0'0000);
 }
 
-TEST_CASE("Constant evaluation of an operation gives the bits of the run time") {
-	check_constant_results<operand_pairs, [](fp a, fp b) { return a + b; }>("+");
-	check_constant_results<operand_pairs, [](fp a, fp b) { return a - b; }>("-");
-	check_constant_results<operand_pairs, [](fp a, fp b) { return a * b; }>("*");
-	check_constant_results<operand_pairs, [](fp a, fp b) { return traits::get_exp(b) < min_divisor_exponent ? a : a / b; }>("/");
-	check_constant_results<operand_pairs, [](fp a, fp) { return -a; }>("negation");
-	check_constant_results<operand_pairs, [](fp a, fp) { return static_cast<int32_t>(a); }>("conversion to int32_t");
-	check_constant_results<operand_pairs, [](fp a, fp) { return static_cast<uint32_t>(a); }>("conversion to uint32_t");
-	check_constant_results<operand_pairs, [](fp a, fp b) { return int(a < b) | (a <= b) << 1 | (a == b) << 2 | (a != b) << 3 | (a >= b) << 4 | (a > b) << 5; }>("comparisons");
-}
-
 TEST_CASE("The math functions work in constant expressions") {
 	// The run-time bits of the library, which can be a few ulp away from the correctly rounded result
 	static_assert(bits_of(det_float::abs(fp(-1.5f))) == 1.5f);
@@ -192,32 +116,12 @@ TEST_CASE("The math functions work in constant expressions") {
 	static_assert(bits_of(det_float::sin(from_bits(max_finite))) == 0xbf05'99b3_bits);
 	static_assert(bits_of(det_float::cos(from_bits(max_finite))) == 0x3f5a'5f96_bits);
 	static_assert(bits_of(det_float::tan(from_bits(max_finite))) == 0xbf1c'9eca_bits);
+	// 0x6f79'be45 is the float nearest to a multiple of pi/2
+	static_assert(bits_of(det_float::sin(from_bits(0x4f78'a62b_bits))) == 0x3c1e'8e65_bits);
+	static_assert(bits_of(det_float::cos(from_bits(0x6f79'be45_bits))) == 0xb0dd'eea9_bits);
+	static_assert(bits_of(det_float::tan(from_bits(0x6f79'be45_bits))) == 0xce13'a60e_bits);
 	static_assert(bits_of(det_float::asin(fp(1.f))) == 0x3fc9'0fdb_bits);
 	static_assert(bits_of(det_float::acos(fp(-1.f))) == 0x4049'0fda_bits);
 	static_assert(bits_of(det_float::atan(fp(1.f))) == 0x3f49'0fdb_bits);
 	static_assert(bits_of(det_float::atan2(fp(1.f), fp(-1.f))) == 0x4016'cbe4_bits);
-}
-
-TEST_CASE("Constant evaluation of a math function gives the bits of the run time") {
-	check_constant_results<signed_operands, [](fp x, fp) { return det_float::abs(x); }>("abs");
-	check_constant_results<signed_operands, [](fp x, fp) { return det_float::sign(x); }>("sign");
-	check_constant_results<signed_operands, [](fp x, fp) { return det_float::isfinite(x); }>("isfinite");
-	check_constant_results<operand_pairs, [](fp a, fp b) { return det_float::max(a, b); }>("max");
-	check_constant_results<operand_pairs, [](fp a, fp b) { return det_float::min(a, b); }>("min");
-	check_constant_results<operand_pairs, [](fp a, fp b) { return traits::equal_to_zero(b) ? a : det_float::fmod(a, b); }>("fmod");
-	check_constant_results<roundings, [](fp x, fp) { return det_float::floor(x); }>("floor");
-	check_constant_results<roundings, [](fp x, fp) { return det_float::ceil(x); }>("ceil");
-	check_constant_results<roundings, [](fp x, fp) { return det_float::trunc(x); }>("trunc");
-	check_constant_results<roundings, [](fp x, fp) { return det_float::round(x); }>("round");
-	check_constant_results<positives, [](fp x, fp) { return det_float::sqrt(x); }>("sqrt");
-	check_constant_results<exponents, [](fp x, fp) { return det_float::exp(x); }>("exp");
-	check_constant_results<positives, [](fp x, fp) { return det_float::log(x); }>("log");
-	check_constant_results<positives, [](fp x, fp) { return det_float::log10(x); }>("log10");
-	check_constant_results<angles, [](fp x, fp) { return det_float::sin(x); }>("sin");
-	check_constant_results<angles, [](fp x, fp) { return det_float::cos(x); }>("cos");
-	check_constant_results<angles, [](fp x, fp) { return det_float::tan(x); }>("tan");
-	check_constant_results<fractions, [](fp x, fp) { return det_float::asin(x); }>("asin");
-	check_constant_results<fractions, [](fp x, fp) { return det_float::acos(x); }>("acos");
-	check_constant_results<signed_operands, [](fp x, fp) { return det_float::atan(x); }>("atan");
-	check_constant_results<operand_pairs, [](fp y, fp x) { return traits::get_exp(x) < min_divisor_exponent ? y : det_float::atan2(y, x); }>("atan2");
 }
