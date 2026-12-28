@@ -25,6 +25,20 @@ The differences from `float`:
    - An operation with a `double` gives an `fp`, and rounds the `double` to `float` first: `x * 0.1` is `x * 0.1f`. With `float`, it calculates in `double`. This also applies to comparisons: `fp(0.1f) == 0.1` is true.
    - `fp x = {1};` does not compile. Write `fp x = 1;` or `fp x{1};`.
 
+`_df` is the literal of the float class, in `det_float/literals.hpp`. Every platform gives the same bits:
+```cpp
+#include <det_float/literals.hpp>
+
+using namespace det_float::literals;
+
+constexpr auto step = 0.1_df;
+constexpr auto half_turn = 180_df;
+```
+   - A literal with a point or an exponent gives the nearest `float` of the written number, also for hexadecimal numbers such as `0x1.8p-3_df`.
+   - A literal too close to the middle of two floats does not compile, because its result could depend on the platform. This is rare. Use the suffix `f` there: `fp(7.038531e-26f)` instead of `7.038531e-26_df`.
+   - An integer literal must be exact: `16'777'217_df` does not compile.
+   - A literal that rounds to infinity does not compile, and neither does one that is not 0 but rounds to 0, such as `1e-50_df`.
+
 `static_cast` converts the float class to an integer. The conversion truncates toward zero, and every input gives the same result on every platform:
    - A value that does not fit gives the nearest limit of the integer type.
    - NaN gives 0.

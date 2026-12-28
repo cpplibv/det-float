@@ -53,6 +53,7 @@ set(unit_test_sources
     test_accuracy.cpp
     test_fp_traits.cpp
     test_ieee_float_inline_asm.cpp
+    test_literals.cpp
     test_math_exact.cpp
     test_math_exponential.cpp
     test_math_ratio.cpp
