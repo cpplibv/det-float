@@ -22,18 +22,9 @@ function(add_det_float_test target)
     doctest_discover_tests(${target} TEST_PREFIX ${target}. PROPERTIES ${arg_TEST_PROPERTIES})
 endfunction()
 
-add_det_float_test(det_float_unit_test SOURCES
-    test_accuracy.cpp
-    test_fp_traits.cpp
-    test_ieee_float_inline_asm.cpp
-    test_math_exact.cpp
-    test_math_exponential.cpp
-    test_math_rounding.cpp
-    test_math_trigonometric.cpp
-    test_numbers.cpp
-)
+set(DET_FLOAT_TEST_ARCH native CACHE STRING "The -march value of the native and fast math tests. A cross build cannot use native")
 
-# The determinism test compiles with several flag sets, and every variant must give the same pinned checksums
+# The tests compile with several flag sets, and every variant must give the same results
 if(MSVC)
     # MSVC cannot select the CPU of the build machine. AVX2 is the closest: it also allows FMA
     set(unoptimized_options /Od)
@@ -43,19 +34,37 @@ if(MSVC)
 else()
     set(unoptimized_options -O0)
     set(optimized_options -O2)
-    set(native_options -O3 -march=native)
+    set(native_options -O3 -march=${DET_FLOAT_TEST_ARCH})
     set(fast_math_options ${native_options} -ffast-math)
 endif()
 
-function(add_determinism_test target variant is_brute_force)
-    add_det_float_test(${target} SOURCES test_determinism.cpp test_constexpr.cpp OPTIONS ${${variant}_options} ${ARGN})
-    target_compile_definitions(${target} PRIVATE DET_FLOAT_BRUTE_FORCE=${is_brute_force})
+# Adds a test like add_det_float_test, with the flag set of a variant
+function(add_test_variant target variant)
+    add_det_float_test(${target} OPTIONS ${${variant}_options} ${ARGN})
     # The run-time checks of the MSVC debug build do not work with /O2
     set_target_properties(${target} PROPERTIES MSVC_RUNTIME_CHECKS "")
     if(NOT MSVC)
         # -ffast-math also changes the start code of the program, which the linker selects
         target_link_options(${target} PRIVATE ${${variant}_options})
     endif()
+endfunction()
+
+set(unit_test_sources
+    test_accuracy.cpp
+    test_fp_traits.cpp
+    test_ieee_float_inline_asm.cpp
+    test_math_exact.cpp
+    test_math_exponential.cpp
+    test_math_rounding.cpp
+    test_math_trigonometric.cpp
+    test_numbers.cpp
+)
+add_det_float_test(det_float_unit_test SOURCES ${unit_test_sources})
+add_test_variant(det_float_unit_test_fast_math fast_math SOURCES ${unit_test_sources})
+
+function(add_determinism_test target variant is_brute_force)
+    add_test_variant(${target} ${variant} SOURCES test_determinism.cpp test_constexpr.cpp ${ARGN})
+    target_compile_definitions(${target} PRIVATE DET_FLOAT_BRUTE_FORCE=${is_brute_force})
 endfunction()
 
 foreach(variant IN ITEMS unoptimized optimized native fast_math)

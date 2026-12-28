@@ -65,7 +65,9 @@ TEST_CASE_TEMPLATE("std::numeric_limits describes an IEEE 754 binary32 number", 
 
 	CHECK(bits_of(limits::max()) == max_finite);
 	CHECK(bits_of(limits::lowest()) == -max_finite);
-	CHECK(bits_of(limits::infinity()) == infinity);
+	// A pointer, because with fast math Clang warns about each direct call of a function with this name
+	constexpr auto get_infinity = &limits::infinity;
+	CHECK(bits_of(get_infinity()) == infinity);
 }
 
 TEST_CASE("The float class converts to integers only explicitly") {

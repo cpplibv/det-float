@@ -15,7 +15,8 @@ namespace {
 constexpr uint64_t input_distance = 1021;
 constexpr uint64_t pair_count = 1 << 22;
 
-constexpr double infinite = std::numeric_limits<double>::infinity();
+/// Larger than every allowed error. No infinity, because fast math does not support it
+constexpr double mismatch_error = std::numeric_limits<double>::max();
 
 struct accuracy_result {
 	double max_error = 0;
@@ -52,7 +53,7 @@ double error_of(fp actual, double expected, error_unit unit) {
 	if (det_float::isfinite(actual) && det_float::isfinite(nearest))
 		return std::fabs(double(actual.to_float()) - expected) / unit(expected);
 	const bool is_match = det_float::isnan(nearest) ? det_float::isnan(actual) : bits_of(actual) == bits_of(nearest);
-	return is_match ? 0 : infinite;
+	return is_match ? 0 : mismatch_error;
 }
 
 void check_accuracy(fp (*function)(fp), double (*reference)(double), error_unit unit, double max_error) {

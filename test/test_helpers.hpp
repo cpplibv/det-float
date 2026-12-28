@@ -17,8 +17,9 @@ namespace det_float::test {
 using fp = ieee_float_inline_asm;
 using traits = fp_traits<fp>;
 
-/// Fast math breaks a few results of the library. The tests of these results skip themselves when this is set
-#if defined(__FAST_MATH__) || defined(_M_FP_FAST)
+/// True when the double functions and the infinity of std are not reliable. The library does not need them, but the tests
+/// that compare with them skip themselves
+#if defined(__FAST_MATH__) || (defined(__FINITE_MATH_ONLY__) && __FINITE_MATH_ONLY__) || defined(_M_FP_FAST)
 constexpr bool is_fast_math = true;
 #else
 constexpr bool is_fast_math = false;

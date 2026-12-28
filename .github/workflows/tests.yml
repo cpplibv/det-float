@@ -18,30 +18,35 @@ jobs:
     name: ${{ matrix.platform.name }}, ${{ matrix.build_type }}${{ matrix.platform.brute_force && matrix.build_type == 'Release' && ', Brute Force' || '' }}
     runs-on: ${{ matrix.platform.runner }}
     container: ${{ matrix.platform.container }}
-    continue-on-error: ${{ matrix.platform.experimental || false }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
         build_type: [Debug, Release]
         # brute_force: adds the brute force tests to the Release build
-        # experimental: nobody has seen the tests pass there yet, so a failure does not fail the workflow
         platform:
           - { name: GCC 15 x64, runner: ubuntu-26.04, configure: -DCMAKE_CXX_COMPILER=g++-15 }
           - { name: GCC 16 x64, runner: ubuntu-26.04, configure: -DCMAKE_CXX_COMPILER=g++, container: "gcc:16", brute_force: true }
           - { name: Clang 21 x64, runner: ubuntu-26.04, configure: -DCMAKE_CXX_COMPILER=clang++-21 }
-          - { name: Clang 22 x64, runner: ubuntu-26.04, configure: -DCMAKE_CXX_COMPILER=clang++-22 }
-          - { name: GCC 16 ARM64, runner: ubuntu-26.04-arm, configure: -DCMAKE_CXX_COMPILER=g++, container: "gcc:16", experimental: true }
-          - { name: Clang 22 ARM64, runner: ubuntu-26.04-arm, configure: -DCMAKE_CXX_COMPILER=clang++-22, brute_force: true, experimental: true }
-          - { name: Apple Clang ARM64, runner: macos-26, configure: -DCMAKE_CXX_COMPILER=clang++, experimental: true }
-          - { name: MSVC x64, runner: windows-2025-vs2026, experimental: true }
-          - { name: clang-cl x64, runner: windows-2025-vs2026, configure: -T ClangCL, experimental: true }
+          - { name: Clang 22 x64, runner: ubuntu-26.04, configure: -DCMAKE_CXX_COMPILER=clang++-22, brute_force: true }
+          - { name: "Clang 22 x64, Sanitizers", runner: ubuntu-26.04, packages: libclang-rt-22-dev, configure: "-DCMAKE_CXX_COMPILER=clang++-22 -DCMAKE_CXX_FLAGS='-fsanitize=address,undefined -fno-sanitize-recover=all'" }
+          - { name: GCC 16 ARM64, runner: ubuntu-26.04-arm, configure: -DCMAKE_CXX_COMPILER=g++, container: "gcc:16" }
+          - { name: Clang 22 ARM64, runner: ubuntu-26.04-arm, configure: -DCMAKE_CXX_COMPILER=clang++-22, brute_force: true }
+          - { name: GCC 15 RISC-V64, runner: ubuntu-26.04, packages: g++-15-riscv64-linux-gnu qemu-user, configure: -DCMAKE_TOOLCHAIN_FILE=cmake/riscv64-linux-gnu.cmake -DCMAKE_CXX_COMPILER=riscv64-linux-gnu-g++-15 }
+          - { name: Clang 22 RISC-V64, runner: ubuntu-26.04, packages: g++-15-riscv64-linux-gnu qemu-user, configure: -DCMAKE_TOOLCHAIN_FILE=cmake/riscv64-linux-gnu.cmake -DCMAKE_CXX_COMPILER=clang++-22 }
+          - { name: Apple Clang ARM64, runner: macos-26, configure: -DCMAKE_CXX_COMPILER=clang++ }
+          - { name: MSVC x64, runner: windows-2025-vs2026, brute_force: true }
+          - { name: clang-cl x64, runner: windows-2025-vs2026, configure: -T ClangCL }
     steps:
       - uses: actions/checkout@v7
 
       - name: Install CMake
         if: matrix.platform.container
         run: apt-get update && apt-get install -y --no-install-recommends cmake
+
+      - name: Install the packages of the platform
+        if: matrix.platform.packages
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ${{ matrix.platform.packages }}
 
       # The runner has CMake 4.5.0, but only 4.5.2 and later know the C++26 mode of MSVC
       - name: Update CMake
