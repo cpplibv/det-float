@@ -83,6 +83,11 @@ constexpr auto is_not_negative = [](fp x, fp) { return is_number(x, x) && x >= f
 constexpr auto is_positive = [](fp x, fp) { return is_number(x, x) && x > fp(0.f); };
 constexpr auto is_fraction = [](fp x, fp) { return is_number(x, x) && det_float::abs(x) <= fp(1.f); };
 
+/// An integer of any size, made from the bits of an input
+constexpr uint64_t random_integer(fp input) {
+	return mix(input.to_bits()) >> input.to_bits() % 64;
+}
+
 /// True when a result calculated in double rounds to a finite float
 constexpr bool fits_float(double result) {
 	constexpr double overflow_threshold = 0x1.ffffffp127;
@@ -441,6 +446,22 @@ TEST_CASE("max") {
 TEST_CASE("fmod") {
 	check_binary<det_float::fmod<fp>, [](fp a, fp b) { return is_finite(a, a) && is_number(b, b) && b != fp(0.f); }>(0x6453'72f8,
 			{0x146e'4de5, 0x5709'1398, 0x4247'a202, 0x25c1'b080, 0x83df'fd03, 0xaf33'682d, 0x1208'58e9, 0x9b1d'9945});
+}
+
+TEST_CASE("to_ratio") {
+	constexpr auto terms = [](fp x) -> uint64_t {
+		if (!(det_float::abs(x) < fp(0x1p63f))) // Not allowed, except -0x1p63
+			return 0;
+		const auto [numerator, denominator] = det_float::to_ratio(x);
+		return mix(uint64_t(numerator)) ^ denominator;
+	};
+	check_unary<terms, is_number>(0xb0bc'437a,
+			{0xf2fe'cf2a, 0x9c06'e76e, 0x84ca'a3e2, 0xf1f8'6010, 0x2963'22f7, 0x1171'2dba, 0x3f8c'da49, 0x09fb'b182});
+}
+
+TEST_CASE("from_ratio") {
+	check_binary<[](fp a, fp b) { return det_float::from_ratio<fp>(int64_t(random_integer(a)), random_integer(b) | 1); }, is_any>(0x984a'1849,
+			{0x5766'ad33, 0x5715'89f3, 0x51fb'5036, 0x91fa'2c8c, 0x0645'54d7, 0xc193'bcd8, 0x2024'6d77, 0xc75d'eddd});
 }
 
 TEST_CASE("atan2") {

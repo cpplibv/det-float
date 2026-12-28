@@ -29,6 +29,15 @@ The differences from `float`:
    - A value that does not fit gives the nearest limit of the integer type.
    - NaN gives 0.
 
+`from_ratio` gives the nearest `float` to a quotient of two integers, with one rounding. `fp(a) / fp(b)` rounds up to three times:
+```cpp
+#include <det_float/math/ratio.hpp>
+
+fp seconds = det_float::from_ratio<fp>(ticks, ticks_per_second);
+```
+
+`to_ratio`, in the same header, is the reverse of `from_ratio`. It gives an `int64_t` numerator and a `uint64_t` denominator in lowest terms: `to_ratio(fp(-2.5f))` gives `{-5, 2}`. It is exact from 2^-40 on, and a smaller value rounds to a multiple of 2^-63. The value must be below 2^63 and not below -2^63. An integer gives itself over 1: `to_ratio(5)` gives `{5, 1}`.
+
 `decompose`, in `det_float/math/decompose.hpp`, gives the exact integers of a finite value: `value == mantissa * 2^exponent`. For example, `decompose(fp(1.5f))` gives `{0xc0'0000, -23}`.
 
 The float class and the math functions also work in constant expressions. The compiler computes the output bits of a build without fast math and FMA. A division by zero and an operation with a NaN result do not compile there. GCC also rejects an overflow to infinity.

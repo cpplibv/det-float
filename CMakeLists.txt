@@ -48,6 +48,7 @@ target_sources(det_float INTERFACE
         src/det_float/math/log10.hpp
         src/det_float/math/max.hpp
         src/det_float/math/min.hpp
+        src/det_float/math/ratio.hpp
         src/det_float/math/round.hpp
         src/det_float/math/sign.hpp
         src/det_float/math/signbit.hpp

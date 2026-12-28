@@ -24,6 +24,7 @@
 #include <det_float/math/log10.hpp>
 #include <det_float/math/max.hpp>
 #include <det_float/math/min.hpp>
+#include <det_float/math/ratio.hpp>
 #include <det_float/math/round.hpp>
 #include <det_float/math/sign.hpp>
 #include <det_float/math/signbit.hpp>
