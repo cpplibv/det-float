@@ -43,37 +43,3 @@ TEST_CASE("get_exp and get_mantissa split a float") {
 		CHECK(traits::get_mantissa(to_fp(value)) == mantissa);
 	}
 }
-
-TEST_CASE("set_exp replaces the exponent and keeps the sign and the fraction") {
-	struct set_exp_case {
-		float_bits value;
-		int exponent;
-		float_bits expected;
-	};
-	constexpr set_exp_case cases[] = {
-			{1.5f, 3, 12.f},
-			{-1.5f, -1, -0.75f},
-			{-0.f, 0, -1.f},
-			{max_subnormal, 127, max_finite},
-			{1.f, -126, min_normal},
-			{max_finite, -127, max_subnormal},
-	};
-	for (const auto& [value, exponent, expected] : cases) {
-		CAPTURE(value);
-		CAPTURE(exponent);
-		fp actual = to_fp(value);
-		CHECK(traits::set_exp(actual, exponent));
-		CHECK(bits_of(actual) == expected);
-	}
-}
-
-TEST_CASE("fp2int64 truncates toward zero") {
-	CHECK(traits::fp2int64(0.f) == 0);
-	CHECK(traits::fp2int64(to_fp(-0.f)) == 0);
-	CHECK(traits::fp2int64(1.75f) == 1);
-	CHECK(traits::fp2int64(-1.75f) == -1);
-	CHECK(traits::fp2int64(to_fp(min_subnormal)) == 0);
-	CHECK(traits::fp2int64(0x1.fffffep23f) == 16'777'215);
-	CHECK(traits::fp2int64(0x1.fffffep62f) == INT64_C(0x7fff'ff80'0000'0000));
-	CHECK(traits::fp2int64(-0x1p63f) == INT64_MIN);
-}

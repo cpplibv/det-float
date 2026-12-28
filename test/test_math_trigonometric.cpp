@@ -16,9 +16,10 @@ constexpr float half_pi = 1.5707964f;
 constexpr float quarter_pi = 0.78539816f;
 } // namespace
 
-TEST_CASE("sin and cos have a small absolute error up to 9/4 pi") {
-	constexpr double max_error = 3e-7;
-	check_absolute(det_float::sin<fp>, max_error,
+// The expected values are the nearest floats. The accuracy test measures the errors over all floats
+
+TEST_CASE("sin, cos and tan are accurate to 1 ulp in every quadrant") {
+	check_ulp(det_float::sin<fp>, 1,
 			{
 					{0.5f, 0.47942554f},
 					{1.f, 0.84147098f},
@@ -29,8 +30,12 @@ TEST_CASE("sin and cos have a small absolute error up to 9/4 pi") {
 					{5.f, -0.95892427f},
 					{6.f, -0.2794155f},
 					{7.f, 0.6569866f},
+					{8.f, 0.98935825f},
+					{10.f, -0.54402111f},
+					{11.f, -0.99999021f},
+					{12.f, -0.53657292f},
 			});
-	check_absolute(det_float::cos<fp>, max_error,
+	check_ulp(det_float::cos<fp>, 1,
 			{
 					{0.5f, 0.87758256f},
 					{1.f, 0.54030231f},
@@ -41,32 +46,58 @@ TEST_CASE("sin and cos have a small absolute error up to 9/4 pi") {
 					{5.f, 0.28366219f},
 					{6.f, 0.96017029f},
 					{7.f, 0.75390225f},
+					{8.f, -0.14550003f},
+					{10.f, -0.83907153f},
+					{11.f, 0.004425698f},
+					{12.f, 0.84385396f},
 			});
-}
-
-TEST_CASE("sin, cos and tan reduce arguments above 9/4 pi") {
-	// One argument per quadrant. The error of the reduction grows with the argument
-	constexpr double max_error = 1e-6;
-	check_absolute(det_float::sin<fp>, max_error, {{8.f, 0.98935825f}, {10.f, -0.54402111f}, {11.f, -0.99999021f}, {12.f, -0.53657292f}});
-	check_absolute(det_float::cos<fp>, max_error, {{8.f, -0.14550003f}, {10.f, -0.83907153f}, {11.f, 0.004425698f}, {12.f, 0.84385396f}});
-	check_absolute(det_float::tan<fp>, max_error, {{8.75f, -0.80006071f}, {10.f, 0.64836083f}, {10.5f, 1.8499f}, {12.f, -0.63585993f}});
-}
-
-TEST_CASE("tan is accurate to 2 ulp up to pi/4, and to 16 ulp away from its zeros and poles up to 9/4 pi") {
-	check_ulp(det_float::tan<fp>, 2,
+	check_ulp(det_float::tan<fp>, 1,
 			{
 					{0.001f, 0.0010000004f},
 					{0.5f, 0.54630249f},
 					{0.75f, 0.93159646f},
-			});
-	check_ulp(det_float::tan<fp>, 16,
-			{
 					{1.f, 1.5574077f},
 					{1.5f, 14.10142f},
 					{2.f, -2.1850399f},
 					{4.f, 1.1578213f},
 					{5.f, -3.380515f},
 					{7.f, 0.87144798f},
+					{8.75f, -0.80006071f},
+					{10.f, 0.64836083f},
+					{10.5f, 1.8499f},
+					{12.f, -0.63585993f},
+			});
+}
+
+TEST_CASE("sin, cos and tan are accurate to 1 ulp for large arguments") {
+	struct large_case {
+		float_bits input, sin, cos, tan;
+	};
+	// From exact integer math. Upstream wrote outside an array for some inputs from 0x4dc9'0fdb on, such as 0x4f78'a62b
+	constexpr large_case cases[] = {
+			{1e6f, 0xbeb3'3259_bits, 0x3f6f'cefd_bits, 0xbebf'4bb4_bits},
+			{0x4dc9'0fda_bits, 0xbf7c'f804_bits, 0x3e1d'1cf0_bits, 0xc0ce'17fd_bits},
+			{0x4dc9'0fdb_bits, 0xbf3d'5f98_bits, 0x3f2c'42b6_bits, 0xbf8c'b742_bits},
+			{0x4dc9'0fdc_bits, 0xbe7b'f669_bits, 0x3f78'211e_bits, 0xbe81'fa36_bits},
+			{0x4f78'a62b_bits, 0x3c1e'8e65_bits, 0xbf7f'fcee_bits, 0xbc1e'904c_bits},
+			{max_finite, 0xbf05'99b3_bits, 0x3f5a'5f96_bits, 0xbf1c'9eca_bits},
+	};
+	for (const auto& [input, sin, cos, tan] : cases) {
+		check_ulp(det_float::sin<fp>, 1, {{input, sin}, {-input, -sin}});
+		check_ulp(det_float::cos<fp>, 1, {{input, cos}, {-input, cos}});
+		check_ulp(det_float::tan<fp>, 1, {{input, tan}, {-input, -tan}});
+	}
+}
+
+TEST_CASE("cos and tan are accurate to 1 ulp at the floats nearest to the poles of tan") {
+	// The last float is the nearest one to a multiple of pi/2 of all floats
+	check_ulp(det_float::cos<fp>, 1, {{0x3fc9'0fdb_bits, 0xb33b'bd2e_bits}, {0x4096'cbe4_bits, 0x324c'de2e_bits}, {0x6f79'be45_bits, 0xb0dd'eea9_bits}});
+	check_ulp(det_float::tan<fp>, 1,
+			{
+					{0x3fc9'0fdb_bits, 0xcbae'8a4a_bits},
+					{0xbfc9'0fdb_bits, 0x4bae'8a4a_bits},
+					{0x4096'cbe4_bits, 0xcc9f'f26d_bits},
+					{0x6f79'be45_bits, 0xce13'a60e_bits},
 			});
 }
 
@@ -125,7 +156,7 @@ TEST_CASE("The trigonometric functions keep zeros and tiny arguments") {
 }
 
 TEST_CASE("The trigonometric functions are exactly odd or even") {
-	const std::initializer_list<float_bits> arguments = {0.1f, 1.f, 2.f, 3.f, 4.f, 5.f, 6.f, 7.f, 8.f, 9.f, 10.f};
+	const std::initializer_list<float_bits> arguments = {0.1f, 1.f, 2.f, 3.f, 4.f, 5.f, 6.f, 7.f, 8.f, 9.f, 10.f, 1e6f, 1e30f, max_finite};
 	check_odd(det_float::sin<fp>, arguments);
 	check_even(det_float::cos<fp>, arguments);
 	check_odd(det_float::tan<fp>, arguments);

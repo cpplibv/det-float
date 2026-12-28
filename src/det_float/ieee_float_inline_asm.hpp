@@ -5,7 +5,7 @@
 #pragma once
 
 #include <det_float/detail/asm_operations.hpp>
-#include <det_float/detail/guidelines.hpp>
+#include <det_float/detail/ieee_double_inline_asm.hpp>
 #include <det_float/traits.hpp>
 
 #include <bit>
@@ -109,6 +109,8 @@ public:
 
 template <>
 struct fp_traits<ieee_float_inline_asm> {
+	using intermediate_type = detail::ieee_double_inline_asm;
+
 	static constexpr int significant_bit_count = 23;
 	static constexpr int32_t exponent_bias = 127;
 	static constexpr uint32_t sign_mask = 0x8000'0000;
@@ -123,21 +125,6 @@ struct fp_traits<ieee_float_inline_asm> {
 		const bool is_normal = get_exp(val) > -exponent_bias;
 		const int32_t magnitude = (val.to_bits() & significand_mask) | uint32_t(is_normal) << significant_bit_count;
 		return (val.to_bits() & sign_mask) != 0 ? -magnitude : magnitude;
-	}
-
-	static constexpr bool set_exp(ieee_float_inline_asm& val, int exp) noexcept {
-		DET_FLOAT_ASSUMERT(exp >= -exponent_bias && exp <= exponent_bias);
-		if (exp < -exponent_bias || exp > exponent_bias)
-			return false;
-
-		const uint32_t exponent_bits = uint32_t(exp + exponent_bias) << significant_bit_count;
-		val = ieee_float_inline_asm::from_bits((val.to_bits() & ~exponent_mask) | exponent_bits);
-		return true;
-	}
-
-	/// Undefined when the value does not fit. The conversion operator of the class handles every value
-	[[nodiscard]] static constexpr int64_t fp2int64(ieee_float_inline_asm val) noexcept {
-		return int64_t(val.to_float());
 	}
 
 	[[nodiscard]] static constexpr bool equal_to_zero(ieee_float_inline_asm val) noexcept {

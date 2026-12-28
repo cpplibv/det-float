@@ -7,7 +7,7 @@
 // clang-cl also defines _MSC_VER, but it supports the inline asm
 #if defined(_MSC_VER) && !defined(__clang__) && defined(_M_X64)
 #	define DET_FLOAT_X64_INTRINSICS
-#	include <xmmintrin.h>
+#	include <emmintrin.h>
 #endif
 
 #include <bit>
@@ -18,6 +18,7 @@ namespace det_float::detail {
 // @cond
 #if defined(DET_FLOAT_X64_INTRINSICS)
 using asm_float_t = ::__m128;
+using asm_double_t = ::__m128d;
 
 /// Not constexpr on purpose: a constant expression that calls it does not compile, and the error shows this name
 inline void msvc_cannot_hold_a_signaling_nan_during_consteval() noexcept {}
@@ -134,8 +135,77 @@ inline void msvc_cannot_hold_a_signaling_nan_during_consteval() noexcept {}
 	return _mm_xor_ps(a, _mm_set_ss(-0.f));
 }
 
+[[nodiscard]] constexpr double ieee_asm_to_double(asm_double_t value) noexcept {
+	if consteval {
+		return value.m128d_f64[0];
+	}
+	return _mm_cvtsd_f64(value);
+}
+
+[[nodiscard]] constexpr asm_double_t ieee_asm_from_double(double d) noexcept {
+	if consteval {
+		return {.m128d_f64 = {d}};
+	}
+	return _mm_load_sd(&d);
+}
+
+[[nodiscard]] constexpr asm_double_t ieee_add_double(asm_double_t a, asm_double_t b) noexcept {
+	if consteval {
+		return ieee_asm_from_double(ieee_asm_to_double(a) + ieee_asm_to_double(b));
+	}
+	return _mm_add_sd(a, b);
+}
+
+[[nodiscard]] constexpr asm_double_t ieee_subtract_double(asm_double_t a, asm_double_t b) noexcept {
+	if consteval {
+		return ieee_asm_from_double(ieee_asm_to_double(a) - ieee_asm_to_double(b));
+	}
+	return _mm_sub_sd(a, b);
+}
+
+// The products and quotients fill the unused half of the register for the same reason as in ieee_multiply_float
+[[nodiscard]] constexpr asm_double_t ieee_multiply_double(asm_double_t a, asm_double_t b) noexcept {
+	if consteval {
+		return ieee_asm_from_double(ieee_asm_to_double(a) * ieee_asm_to_double(b));
+	}
+	const __m128d result = _mm_mul_sd(a, b);
+	return _mm_unpacklo_pd(result, result);
+}
+
+[[nodiscard]] constexpr asm_double_t ieee_divide_double(asm_double_t a, asm_double_t b) noexcept {
+	if consteval {
+		return ieee_asm_from_double(ieee_asm_to_double(a) / ieee_asm_to_double(b));
+	}
+	const __m128d result = _mm_div_sd(a, b);
+	return _mm_unpacklo_pd(result, result);
+}
+
+[[nodiscard]] constexpr asm_double_t ieee_float_to_double(asm_float_t value) noexcept {
+	if consteval {
+		return ieee_asm_from_double(ieee_asm_to_float(value));
+	}
+	return _mm_cvtss_sd(_mm_setzero_pd(), value);
+}
+
+/// The nearest double
+[[nodiscard]] constexpr asm_double_t ieee_int64_to_double(int64_t value) noexcept {
+	if consteval {
+		return ieee_asm_from_double(double(value));
+	}
+	return _mm_cvtsi64_sd(_mm_setzero_pd(), value);
+}
+
+/// The nearest float
+[[nodiscard]] constexpr asm_float_t ieee_double_to_float(asm_double_t value) noexcept {
+	if consteval {
+		return ieee_asm_from_float(static_cast<float>(ieee_asm_to_double(value)));
+	}
+	return _mm_cvtsd_ss(_mm_setzero_ps(), value);
+}
+
 #elif defined(__x86_64__)
 using asm_float_t = float;
+using asm_double_t = double;
 [[nodiscard]] constexpr asm_float_t ieee_add_float(asm_float_t a, asm_float_t b) noexcept {
 	if consteval {
 		return a + b;
@@ -235,8 +305,68 @@ using asm_float_t = float;
 	return a;
 }
 
+[[nodiscard]] constexpr asm_double_t ieee_add_double(asm_double_t a, asm_double_t b) noexcept {
+	if consteval {
+		return a + b;
+	}
+	asm("addsd %[rhs], %[a]" : [a] "+x"(a) : [rhs] "xm"(b));
+	return a;
+}
+
+[[nodiscard]] constexpr asm_double_t ieee_subtract_double(asm_double_t a, asm_double_t b) noexcept {
+	if consteval {
+		return a - b;
+	}
+	asm("subsd %[rhs], %[a]" : [a] "+x"(a) : [rhs] "xm"(b));
+	return a;
+}
+
+[[nodiscard]] constexpr asm_double_t ieee_multiply_double(asm_double_t a, asm_double_t b) noexcept {
+	if consteval {
+		return a * b;
+	}
+	asm("mulsd %[rhs], %[a]" : [a] "+x"(a) : [rhs] "xm"(b));
+	return a;
+}
+
+[[nodiscard]] constexpr asm_double_t ieee_divide_double(asm_double_t a, asm_double_t b) noexcept {
+	if consteval {
+		return a / b;
+	}
+	asm("divsd %[rhs], %[a]" : [a] "+x"(a) : [rhs] "xm"(b));
+	return a;
+}
+
+// The conversions keep the upper half of their output register, and Clang does not clear it. Without the xorps, a call can
+// wait for the result of the call before
+[[nodiscard]] constexpr asm_double_t ieee_float_to_double(asm_float_t value) noexcept {
+	if consteval {
+		return value;
+	}
+	double result;
+	asm("xorps %[result], %[result] \n\t"
+		"cvtss2sd %[value], %[result]"
+			: [result] "=&x"(result)
+			: [value] "x"(value));
+	return result;
+}
+
+/// The nearest double
+[[nodiscard]] constexpr asm_double_t ieee_int64_to_double(int64_t value) noexcept {
+	if consteval {
+		return double(value);
+	}
+	double result;
+	asm("xorps %[result], %[result] \n\t"
+		"cvtsi2sdq %[value], %[result]"
+			: [result] "=x"(result)
+			: [value] "r"(value));
+	return result;
+}
+
 #elif defined(__aarch64__)
 using asm_float_t = float;
+using asm_double_t = double;
 [[nodiscard]] constexpr asm_float_t ieee_add_float(asm_float_t a, asm_float_t b) noexcept {
 	if consteval {
 		return a + b;
@@ -328,9 +458,42 @@ using asm_float_t = float;
 	return a;
 }
 
-#elif defined(__riscv) && __riscv_xlen == 64 && defined(__riscv_flen) && __riscv_flen >= 32
+[[nodiscard]] constexpr asm_double_t ieee_add_double(asm_double_t a, asm_double_t b) noexcept {
+	if consteval {
+		return a + b;
+	}
+	asm("fadd %d[lhs], %d[lhs], %d[rhs]" : [lhs] "+w"(a) : [rhs] "w"(b));
+	return a;
+}
+
+[[nodiscard]] constexpr asm_double_t ieee_subtract_double(asm_double_t a, asm_double_t b) noexcept {
+	if consteval {
+		return a - b;
+	}
+	asm("fsub %d[lhs], %d[lhs], %d[rhs]" : [lhs] "+w"(a) : [rhs] "w"(b));
+	return a;
+}
+
+[[nodiscard]] constexpr asm_double_t ieee_multiply_double(asm_double_t a, asm_double_t b) noexcept {
+	if consteval {
+		return a * b;
+	}
+	asm("fmul %d[lhs], %d[lhs], %d[rhs]" : [lhs] "+w"(a) : [rhs] "w"(b));
+	return a;
+}
+
+[[nodiscard]] constexpr asm_double_t ieee_divide_double(asm_double_t a, asm_double_t b) noexcept {
+	if consteval {
+		return a / b;
+	}
+	asm("fdiv %d[lhs], %d[lhs], %d[rhs]" : [lhs] "+w"(a) : [rhs] "w"(b));
+	return a;
+}
+
+#elif defined(__riscv) && __riscv_xlen == 64 && defined(__riscv_flen) && __riscv_flen >= 64
 
 using asm_float_t = float;
+using asm_double_t = double;
 
 [[nodiscard]] constexpr asm_float_t ieee_add_float(asm_float_t a, asm_float_t b) noexcept {
 	if consteval {
@@ -411,8 +574,40 @@ using asm_float_t = float;
 	return a;
 }
 
+[[nodiscard]] constexpr asm_double_t ieee_add_double(asm_double_t a, asm_double_t b) noexcept {
+	if consteval {
+		return a + b;
+	}
+	asm("fadd.d %0, %0, %1" : "+f"(a) : "f"(b));
+	return a;
+}
+
+[[nodiscard]] constexpr asm_double_t ieee_subtract_double(asm_double_t a, asm_double_t b) noexcept {
+	if consteval {
+		return a - b;
+	}
+	asm("fsub.d %0, %0, %1" : "+f"(a) : "f"(b));
+	return a;
+}
+
+[[nodiscard]] constexpr asm_double_t ieee_multiply_double(asm_double_t a, asm_double_t b) noexcept {
+	if consteval {
+		return a * b;
+	}
+	asm("fmul.d %0, %0, %1" : "+f"(a) : "f"(b));
+	return a;
+}
+
+[[nodiscard]] constexpr asm_double_t ieee_divide_double(asm_double_t a, asm_double_t b) noexcept {
+	if consteval {
+		return a / b;
+	}
+	asm("fdiv.d %0, %0, %1" : "+f"(a) : "f"(b));
+	return a;
+}
+
 #else
-#	error "Det Float supports x64 with GCC, Clang and MSVC, and ARM64 and RISC-V64 (with the F extension) with GCC and Clang"
+#	error "Det Float supports x64 with GCC, Clang and MSVC, and ARM64 and RISC-V64 (with the D extension) with GCC and Clang"
 #endif
 
 #if !defined(DET_FLOAT_X64_INTRINSICS)
@@ -438,6 +633,30 @@ using asm_float_t = float;
 
 [[nodiscard]] constexpr asm_float_t ieee_asm_from_float(float f) noexcept {
 	return f;
+}
+
+[[nodiscard]] constexpr double ieee_asm_to_double(asm_double_t value) noexcept {
+	return value;
+}
+
+[[nodiscard]] constexpr asm_double_t ieee_asm_from_double(double d) noexcept {
+	return d;
+}
+
+#	ifndef __x86_64__
+[[nodiscard]] constexpr asm_double_t ieee_float_to_double(asm_float_t value) noexcept {
+	return value;
+}
+
+/// The nearest double
+[[nodiscard]] constexpr asm_double_t ieee_int64_to_double(int64_t value) noexcept {
+	return double(value);
+}
+#	endif
+
+/// The nearest float. No asm on purpose: the compiler cannot combine a single conversion with the asm before it
+[[nodiscard]] constexpr asm_float_t ieee_double_to_float(asm_double_t value) noexcept {
+	return static_cast<float>(value);
 }
 #endif
 /// @endcond

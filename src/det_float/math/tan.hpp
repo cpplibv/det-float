@@ -13,53 +13,26 @@
 
 #pragma once
 
-#include <det_float/math/detail/rem_pio2f.hpp>
-#include <det_float/math/detail/tandf.hpp>
-#include <det_float/math/detail/utils.hpp>
+#include <det_float/math/detail/angle_reduction.hpp>
+#include <det_float/math/detail/sin_cos.hpp>
+#include <det_float/traits.hpp>
+
+#include <cstdint>
 
 namespace det_float {
 template <typename fp>
-struct __tan_data {
-	static constexpr fp t1pio2 = fp(float(1 * detail::PI2)); /* 0x3FF921FB, 0x54442D18 */ // must_be_double
-	static constexpr fp t2pio2 = fp(float(2 * detail::PI2)); /* 0x400921FB, 0x54442D18 */ // must_be_double
-	static constexpr fp t3pio2 = fp(float(3 * detail::PI2)); /* 0x4012D97C, 0x7F3321D2 */ // must_be_double
-	static constexpr fp t4pio2 = fp(float(4 * detail::PI2)); /* 0x401921FB, 0x54442D18 */ // must_be_double
-};
+[[nodiscard]] constexpr fp tan(fp x) noexcept {
+	if ((x.to_bits() & ~fp_traits<fp>::sign_mask) < detail::min_kernel_magnitude)
+		return x;
+	return detail::apply_to_reduced_angle(x, [](auto distance, uint32_t quadrant) noexcept {
+		using intermediate = decltype(distance);
+		const intermediate z = distance * distance;
+		const intermediate parts[] = {detail::sin_polynomial(distance, z), detail::cos_polynomial(intermediate(1.), z)};
 
-template <typename fp>
-constexpr fp tan(fp x) {
-	fp y; // must_be_double
-	uint32_t ix;
-	unsigned n, sign;
-
-	ix = x.to_bits();
-	sign = ix >> 31;
-	ix &= 0x7fffffff;
-
-	if (ix <= 0x3f490fda) {  /* |x| ~<= pi/4 */
-		if (ix < 0x39800000) /* |x| < 2**-12 */
-			return x;
-		return detail::__tandf(x, 0);
-	}
-	if (ix <= 0x407b53d1) {   /* |x| ~<= 5*pi/4 */
-		if (ix <= 0x4016cbe3) /* |x| ~<= 3pi/4 */
-			return detail::__tandf((sign ? x + __tan_data<fp>::t1pio2 : x - __tan_data<fp>::t1pio2), 1);
-		else
-			return detail::__tandf((sign ? x + __tan_data<fp>::t2pio2 : x - __tan_data<fp>::t2pio2), 0);
-	}
-	if (ix <= 0x40e231d5) {   /* |x| ~<= 9*pi/4 */
-		if (ix <= 0x40afeddf) /* |x| ~<= 7*pi/4 */
-			return detail::__tandf((sign ? x + __tan_data<fp>::t3pio2 : x - __tan_data<fp>::t3pio2), 1);
-		else
-			return detail::__tandf((sign ? x + __tan_data<fp>::t4pio2 : x - __tan_data<fp>::t4pio2), 0);
-	}
-
-	/* tan(Inf or NaN) is NaN */
-	if (ix >= 0x7f800000)
-		return x - x;
-
-	/* argument reduction */
-	n = detail::__rem_pio2f(x, &y);
-	return detail::__tandf(y, n & 1);
+		// tan(x + pi/2) = -1/tan(x). Array elements for the same reason as in sin_of_reduced_angle
+		const uint32_t is_inverse = quadrant & 1;
+		const fp ratio = (parts[is_inverse] / parts[is_inverse ^ 1]).to_float();
+		return detail::negate_if(ratio, is_inverse);
+	});
 }
 } // namespace det_float

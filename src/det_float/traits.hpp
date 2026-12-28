@@ -7,7 +7,10 @@
 namespace det_float {
 /// The layout of a float class, for the math functions. Each float class specializes it.
 /// The class also needs from_bits, to_bits, and the arithmetic and comparison operators. They must not throw, because the
-/// math functions are noexcept
+/// math functions are noexcept.
+/// intermediate_type is a deterministic type with at least the precision and the exponent range of double, for
+/// calculations that need more than fp. It converts from float, double and int64_t, has the operators + - * /, to_float,
+/// which rounds to nearest, and to_bits, which gives the bits of the double
 template <typename fp>
 struct fp_traits;
 } // namespace det_float

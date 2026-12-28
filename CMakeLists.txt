@@ -22,6 +22,7 @@ target_sources(det_float INTERFACE
     FILES
         src/det_float/detail/asm_operations.hpp
         src/det_float/detail/guidelines.hpp
+        src/det_float/detail/ieee_double_inline_asm.hpp
         src/det_float/ieee_float_inline_asm.hpp
         src/det_float/math.hpp
         src/det_float/math/abs.hpp
@@ -31,11 +32,8 @@ target_sources(det_float INTERFACE
         src/det_float/math/atan2.hpp
         src/det_float/math/ceil.hpp
         src/det_float/math/cos.hpp
-        src/det_float/math/detail/cosdf.hpp
-        src/det_float/math/detail/rem_pio2_large.hpp
-        src/det_float/math/detail/rem_pio2f.hpp
-        src/det_float/math/detail/sindf.hpp
-        src/det_float/math/detail/tandf.hpp
+        src/det_float/math/detail/angle_reduction.hpp
+        src/det_float/math/detail/sin_cos.hpp
         src/det_float/math/detail/utils.hpp
         src/det_float/math/exp.hpp
         src/det_float/math/floor.hpp

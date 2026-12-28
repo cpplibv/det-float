@@ -122,21 +122,6 @@ template <std::invocable<fp, fp> auto function>
 void check_binary(uint32_t sample_checksum, const checksums& block_checksums) {
 	check<function, sample_pair>(is_brute_force ? brute_force_pair_count : sample_count, sample_checksum, block_checksums);
 }
-
-/// From 2^28 * pi / 2 on, the argument reduction writes outside an array for some inputs, such as 0x4f78'a62b.
-/// The result of these arguments is undefined, so this skips all of them. Infinity and NaN do not need the reduction
-template <std::invocable<fp> auto function>
-fp below_reduction_limit(fp x) {
-	constexpr uint32_t reduction_limit = 0x4dc9'0fdb;
-	const uint32_t magnitude = bits_of(x).value & 0x7fff'ffff;
-	return magnitude >= reduction_limit && magnitude < infinity.value ? fp() : function(x);
-}
-
-/// The conversion of NaN and of numbers that do not fit is undefined
-int64_t to_int64(fp x) {
-	constexpr uint32_t int64_limit = float_bits(0x1p63f).value;
-	return (bits_of(x).value & 0x7fff'ffff) < int64_limit ? traits::fp2int64(x) : 0;
-}
 } // namespace
 
 // The checksums of single operations cannot show this, and only the variants with FMA or fast math tempt the compiler
@@ -159,6 +144,18 @@ TEST_CASE("The compiler does not merge or reorder operations") {
 		const fp big = to_fp(0x1p24f);
 		CHECK(bits_of(big + one - big) == float_bits(0.f));
 		CHECK(bits_of((one + big) + -big) == float_bits(0.f));
+	}
+	SUBCASE("The intermediate type rounds a product and a sum separately and in order") {
+		using intermediate = traits::intermediate_type;
+		const volatile double opaque[] = {0x1.0000002p0, 0x1.0000004p0, 0x1p53, 1.};
+		const intermediate a = double(opaque[0]);
+		const intermediate rounded_square = double(opaque[1]);
+		CHECK((a * a - rounded_square).to_bits() == 0);
+		CHECK((rounded_square - a * a).to_bits() == 0);
+
+		const intermediate big = double(opaque[2]);
+		const intermediate small = double(opaque[3]);
+		CHECK((big + small - big).to_bits() == 0);
 	}
 	SUBCASE("A division is not a multiplication by the reciprocal") {
 		const fp five = to_fp(5.f);
@@ -201,11 +198,6 @@ TEST_CASE("comparisons") {
 TEST_CASE("negation") {
 	check_unary<[](fp x) { return -x; }>(0x4316'f726,
 			{0x9361'7e0b, 0xe68c'5393, 0x461a'6109, 0xf99b'04fe, 0x6032'64ab, 0x7d64'fc1a, 0xd4af'be83, 0x1e6a'617e});
-}
-
-TEST_CASE("fp2int64") {
-	check_unary<to_int64>(0xc84b'6729,
-			{0xce81'aa35, 0x7a23'8fb9, 0xc3d8'4e4e, 0xf1f8'6010, 0x2721'ab39, 0xc323'8526, 0x5a8e'852c, 0x09fb'b182});
 }
 
 TEST_CASE("conversion to int32_t") {
@@ -294,18 +286,18 @@ TEST_CASE("atan") {
 }
 
 TEST_CASE("sin") {
-	check_unary<below_reduction_limit<det_float::sin<fp>>>(0xae88'07d1,
-			{0x10c2'db5b, 0xe6f4'db00, 0xf0d7'0650, 0x4dcb'226f, 0xb1fd'542c, 0xdbe7'a8d3, 0xa4df'b6c9, 0x1b11'7348});
+	check_unary<det_float::sin<fp>>(0xf64d'3a86,
+			{0x10c2'db5b, 0xf5c9'3995, 0xaecf'0332, 0x822b'04d5, 0xb1fd'542c, 0x6661'b105, 0x31ad'a741, 0xf617'acbd});
 }
 
 TEST_CASE("cos") {
-	check_unary<below_reduction_limit<det_float::cos<fp>>>(0xef97'63bb,
-			{0x9260'0856, 0xf26b'c9ab, 0x4446'a0f3, 0x4dcb'226f, 0xd872'8bf1, 0x6005'6437, 0x48dd'2fb7, 0x1b11'7348});
+	check_unary<det_float::cos<fp>>(0xf94d'3d2c,
+			{0x9260'0856, 0xe355'463c, 0xf96b'c82f, 0x98ae'f03a, 0xd872'8bf1, 0x2a23'778e, 0x9380'eba1, 0x90fa'a795});
 }
 
 TEST_CASE("tan") {
-	check_unary<below_reduction_limit<det_float::tan<fp>>>(0xb889'f058,
-			{0x10c2'db5b, 0x56ed'9b8d, 0x6483'edf3, 0x4dcb'226f, 0xb1fd'542c, 0xda1d'd0d1, 0x3d56'b712, 0x1b11'7348});
+	check_unary<det_float::tan<fp>>(0x4801'6426,
+			{0x10c2'db5b, 0xf1a5'7be9, 0x6195'f03b, 0x2b76'afb4, 0xb1fd'542c, 0x26ec'5cdd, 0x6e7c'ed13, 0x5012'6547});
 }
 
 TEST_CASE("min") {

@@ -10,66 +10,20 @@
 // Copyright (C) 2023-2024 Six Impossible Things Before Breakfast Limited.
 // This file is licensed under The 3-Clause BSD License, with full text available in the LICENSE file.
 // Contributors: Sherry Ignatchenko, Serhii Iliukhin, Bobula Dalma
+
 #pragma once
 
-#include <det_float/math/detail/cosdf.hpp>
-#include <det_float/math/detail/rem_pio2f.hpp>
-#include <det_float/math/detail/sindf.hpp>
-#include <det_float/math/detail/utils.hpp>
+#include <det_float/math/detail/angle_reduction.hpp>
+#include <det_float/math/detail/sin_cos.hpp>
+
+#include <cstdint>
 
 namespace det_float {
 template <typename fp>
-struct __cos_data {
-	static constexpr fp c1pio2 = fp(float(1 * detail::PI2)); /* 0x3FF921FB, 0x54442D18 */ // must_be_double
-	static constexpr fp c2pio2 = fp(float(2 * detail::PI2)); /* 0x400921FB, 0x54442D18 */ // must_be_double
-	static constexpr fp c3pio2 = fp(float(3 * detail::PI2)); /* 0x4012D97C, 0x7F3321D2 */ // must_be_double
-	static constexpr fp c4pio2 = fp(float(4 * detail::PI2)); /* 0x401921FB, 0x54442D18 */ // must_be_double
-};
-
-template <typename fp>
-constexpr fp cos(fp x) {
-	fp y; // must_be_double
-	uint32_t ix;
-	unsigned n, sign;
-
-	ix = x.to_bits();
-	sign = ix >> 31;
-	ix &= 0x7fffffff;
-
-	if (ix <= 0x3f490fda) {  /* |x| ~<= pi/4 */
-		if (ix < 0x39800000) /* |x| < 2**-12 */
-			return fp(1.0f);
-		return detail::__cosdf(x);
-	}
-	if (ix <= 0x407b53d1) {  /* |x| ~<= 5*pi/4 */
-		if (ix > 0x4016cbe3) /* |x|  ~> 3*pi/4 */
-			return -detail::__cosdf(sign ? x + __cos_data<fp>::c2pio2 : x - __cos_data<fp>::c2pio2);
-		else if (sign)
-			return detail::__sindf(x + __cos_data<fp>::c1pio2);
-		else
-			return detail::__sindf(__cos_data<fp>::c1pio2 - x);
-	}
-	if (ix <= 0x40e231d5) {  /* |x| ~<= 9*pi/4 */
-		if (ix > 0x40afeddf) /* |x| ~> 7*pi/4 */
-			return detail::__cosdf(sign ? x + __cos_data<fp>::c4pio2 : x - __cos_data<fp>::c4pio2);
-		else if (sign)
-			return detail::__sindf(-x - __cos_data<fp>::c3pio2);
-		else
-			return detail::__sindf(x - __cos_data<fp>::c3pio2);
-	}
-
-	/* cos(Inf or NaN) is NaN */
-	if (ix >= 0x7f800000)
-		return x - x;
-
-	/* general argument reduction needed */
-	n = detail::__rem_pio2f(x, &y);
-	switch (n & 3) {
-	case 0: return detail::__cosdf(y);
-	case 1: return detail::__sindf(-y);
-	case 2: return -detail::__cosdf(y);
-	default:
-		return detail::__sindf(y);
-	}
+[[nodiscard]] constexpr fp cos(fp x) noexcept {
+	// cos(x) = sin(x + pi/2)
+	return detail::apply_to_reduced_angle(x, [](auto distance, uint32_t quadrant) noexcept {
+		return detail::sin_of_reduced_angle<fp>(distance, quadrant + 1);
+	});
 }
 } // namespace det_float

@@ -35,3 +35,14 @@ Copyright © 2008 Stephen L. Moshier or
 Copyright © 2017-2018 Arm Limited
 and labelled as such in comments in the individual source files. All
 have been licensed under extremely permissive terms.
+
+The argument reduction for large arguments in
+src/det_float/math/detail/angle_reduction.hpp follows math/sincosf.h of the
+Arm Optimized Routines
+(https://github.com/ARM-software/optimized-routines):
+
+Copyright (c) 2018-2021, Arm Limited.
+SPDX-License-Identifier: MIT OR Apache-2.0 WITH LLVM-exception
+
+This library uses it under the MIT license. The permission notice above also
+applies to it.

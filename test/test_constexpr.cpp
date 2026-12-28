@@ -47,8 +47,8 @@ constexpr auto operand_pairs = make_inputs<signed_operand_count * signed_operand
 constexpr auto signed_operands = make_signed_inputs(operands);
 constexpr auto fractions = make_signed_inputs({0.f, 0x1p-140f, 0x1p-30f, 0.25f, 0.3f, 0.499f, 0.5f, 0.7f, 0.999f, 1.f});
 constexpr auto roundings = make_signed_inputs({0.f, 0x1p-140f, 0.3f, 0.5f, 0.7f, 1.f, 1.5f, 2.5f, 1000.75f, 0x1.fffffep22f, 0x1p30f});
-/// One angle for each branch of the argument reduction. The last one is close to the largest angle before __rem_pio2_large
-constexpr auto angles = make_signed_inputs({0.f, 0x1p-13f, 0.5f, 1.f, 2.f, 3.f, 4.f, 5.f, 6.f, 7.f, 100.f, 12345.678f, 0x1.8p28f});
+/// Every quadrant, the float nearest to a multiple of pi/2, and the largest one
+constexpr auto angles = make_signed_inputs({0.f, 0x1p-13f, 0.5f, 1.f, 2.f, 3.f, 4.f, 5.f, 6.f, 7.f, 100.f, 12345.678f, 0x1.8p28f, 0x4f78'a62b_bits, 0x6f79'be45_bits, max_finite});
 constexpr auto exponents = make_signed_inputs({0.f, 0x1p-140f, 0.1f, 1.f, 5.5f, 20.f, 87.f});
 constexpr input_pair positives[] = {{0x1p-140f, 0.f}, {0x1p-126f, 0.f}, {0.1f, 0.f}, {0.9f, 0.f}, {1.f, 0.f}, {1.1f, 0.f}, {2.f, 0.f}, {10.f, 0.f}, {0x1.fffffep127f, 0.f}};
 
@@ -161,11 +161,6 @@ TEST_CASE("The classification and the traits work in constant expressions") {
 	static_assert(det_float::signbit(fp(-0.f)) && traits::equal_to_zero(-0.f));
 	static_assert(traits::get_exp(0.75f) == -1);
 	static_assert(traits::get_mantissa(-1.5f) == -0xc0'0000);
-	static_assert(traits::fp2int64(-1.75f) == -1);
-	static_assert([] {
-		fp value = 1.5f;
-		return traits::set_exp(value, 3) && bits_of(value) == float_bits(12.f);
-	}());
 }
 
 TEST_CASE("Constant evaluation of an operation gives the bits of the run time") {
@@ -192,8 +187,11 @@ TEST_CASE("The math functions work in constant expressions") {
 	static_assert(bits_of(det_float::log(fp(10.f))) == 0x4013'5d8d_bits);
 	static_assert(bits_of(det_float::log10(fp(1000.f))) == 3.f);
 	static_assert(bits_of(det_float::sin(fp(1.f))) == 0x1.aed548p-1f);
-	static_assert(bits_of(det_float::cos(fp(1.f))) == 0x3f0a'5141_bits);
-	static_assert(bits_of(det_float::tan(fp(1.f))) == 0x3fc7'5921_bits);
+	static_assert(bits_of(det_float::cos(fp(1.f))) == 0x3f0a'5140_bits);
+	static_assert(bits_of(det_float::tan(fp(1.f))) == 0x3fc7'5923_bits);
+	static_assert(bits_of(det_float::sin(from_bits(max_finite))) == 0xbf05'99b3_bits);
+	static_assert(bits_of(det_float::cos(from_bits(max_finite))) == 0x3f5a'5f96_bits);
+	static_assert(bits_of(det_float::tan(from_bits(max_finite))) == 0xbf1c'9eca_bits);
 	static_assert(bits_of(det_float::asin(fp(1.f))) == 0x3fc9'0fdb_bits);
 	static_assert(bits_of(det_float::acos(fp(-1.f))) == 0x4049'0fda_bits);
 	static_assert(bits_of(det_float::atan(fp(1.f))) == 0x3f49'0fdb_bits);

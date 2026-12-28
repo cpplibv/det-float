@@ -5,11 +5,8 @@
 
 #include <cstdint>
 #include <limits>
-#include <numbers>
 
 namespace det_float::detail {
-constexpr double PI2 = std::numbers::pi / 2;
-
 template <typename fp>
 [[nodiscard]] constexpr uint32_t top12(fp x) noexcept {
 	return x.to_bits() >> 20;

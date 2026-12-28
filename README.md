@@ -19,9 +19,9 @@ This fork contains one float class and the math functions for it. The math funct
    - A value that does not fit gives the nearest limit of the integer type.
    - NaN gives 0.
 
-The float class and the math functions also work in constant expressions. The compiler computes the output bits of a build without fast math and FMA. These expressions do not compile:
-   - A division by zero, or an operation with a NaN result. GCC also rejects an overflow to infinity.
-   - `sin`, `cos` and `tan` of an argument from about 4.2e8 (`0x4dc90fdb`) on.
+The float class and the math functions also work in constant expressions. The compiler computes the output bits of a build without fast math and FMA. A division by zero and an operation with a NaN result do not compile there. GCC also rejects an overflow to infinity.
+
+`sin`, `cos` and `tan` are accurate for every finite argument: the largest error is 0.501 ulp for `sin` and `cos`, and 0.502 ulp for `tan`. They compute in a deterministic `double`, which uses inline asm or intrinsics like the float class.
 
 The other float classes, the soft float, the fixed point type, the units and the `strtod` code of [upstream](https://github.com/sixitbb/sixit-dmath) are not part of this fork.
 
@@ -35,7 +35,7 @@ While ALL our implementations pass ALL our tests (if applicable, under restricti
 We are currently at version 0.0.1, and we will NOT commit to APIs being stable at least until v0.1.0... 
 
 ## Supported Platforms
-In our speak, "platform" = "CPU+Compiler+OS". `ieee_float_inline_asm` supports x64 with Clang, GCC and MSVC, and ARM64 and RISC-V64 with Clang and GCC.
+In our speak, "platform" = "CPU+Compiler+OS". `ieee_float_inline_asm` supports x64 with Clang, GCC and MSVC, and ARM64 and RISC-V64 with Clang and GCC. RISC-V64 needs the D extension.
 
 ## Known Limitations
 - **With MSVC, a constant expression that needs the `float` of a signaling NaN does not compile.** Examples are `to_float()`, `+` and `<` with the signaling NaN `0x7fa00000`. The error names `msvc_cannot_hold_a_signaling_nan_during_consteval`.
@@ -137,4 +137,4 @@ When a checksum differs, the test prints the new checksums. The brute force test
 *Legend: Execution times, normalized to built-in float on respective platform, geometric mean over tests*
 
 ## License
-The [BSD 3-Clause License](LICENSE) of upstream applies to this fork. The math functions are ported from musl, which has the [MIT license](THIRD-PARTY-NOTICES). Keep `LICENSE`, `THIRD-PARTY-NOTICES` and the copyright notices in the source files when you redistribute the code. Some files in `src/det_float/math` also carry the notices of Sun Microsystems and Arm Limited.
+The [BSD 3-Clause License](LICENSE) of upstream applies to this fork. The math functions are ported from musl, and the argument reduction of `sin`, `cos` and `tan` for large arguments follows the Arm Optimized Routines. Both have the [MIT license](THIRD-PARTY-NOTICES). Keep `LICENSE`, `THIRD-PARTY-NOTICES` and the copyright notices in the source files when you redistribute the code. Some files in `src/det_float/math` also carry the notices of Sun Microsystems and Arm Limited.
