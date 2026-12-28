@@ -170,7 +170,7 @@ TEST_CASE("fmod gives the same remainder as std::fmod") {
 		}
 }
 
-TEST_CASE("fmod gives NaN for an infinite dividend, a zero divisor and a NaN divisor") {
+TEST_CASE("fmod gives NaN for an infinite dividend, a zero divisor and a NaN") {
 	check_nan(det_float::fmod<fp>,
 			{
 					{infinity, 1.f},
@@ -181,5 +181,9 @@ TEST_CASE("fmod gives NaN for an infinite dividend, a zero divisor and a NaN div
 					{1.f, quiet_nan},
 					{infinity, quiet_nan},
 					{quiet_nan, quiet_nan},
+					{quiet_nan, 5.f},
+					{-quiet_nan, 5.f},
+					{0x7f80'0001_bits, max_subnormal},
+					{quiet_nan, infinity},
 			});
 }

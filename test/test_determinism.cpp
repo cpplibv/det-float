@@ -356,8 +356,8 @@ TEST_CASE("max") {
 }
 
 TEST_CASE("fmod") {
-	check_binary<det_float::fmod<fp>>(0xe546'b9d3,
-			{0x146e'4de5, 0x5709'1398, 0x4247'a202, 0x75cb'7a7d, 0x83df'fd03, 0xaf33'682d, 0x1208'58e9, 0xb4c7'5f97});
+	check_binary<det_float::fmod<fp>>(0x6453'72f8,
+			{0x146e'4de5, 0x5709'1398, 0x4247'a202, 0x25c1'b080, 0x83df'fd03, 0xaf33'682d, 0x1208'58e9, 0x9b1d'9945});
 }
 
 TEST_CASE("atan2") {

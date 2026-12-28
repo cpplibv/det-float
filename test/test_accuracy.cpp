@@ -106,9 +106,7 @@ TEST_CASE("sqrt rounds to nearest for all inputs") {
 
 TEST_CASE("fmod is exact for all inputs") {
 	const auto reference = [](double a, double b) { return std::fmod(a, b); };
-	// fmod of a NaN and a number can give a number, for example of 0x7f80'0001 and max_subnormal
-	const auto function = [](fp a, fp b) { return det_float::isnan(a) ? a : det_float::fmod(a, b); };
-	check_accuracy(function, reference, 0);
+	check_accuracy(det_float::fmod<fp>, reference, 0);
 }
 
 TEST_CASE("exp rounds almost every result to nearest for all inputs") {

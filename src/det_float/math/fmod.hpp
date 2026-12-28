@@ -3,7 +3,7 @@
 // Contributors: Sherry Ignatchenko, Serhii Iliukhin, Bobula Dalma
 #pragma once
 
-#include <det_float/math/isinf.hpp>
+#include <det_float/math/isfinite.hpp>
 #include <det_float/math/isnan.hpp>
 #include <det_float/math/signbit.hpp>
 #include <det_float/traits.hpp>
@@ -22,7 +22,7 @@ template <typename fp>
 
 	if (fp_traits<fp>::equal_to_zero(max) ||
 			isnan(max) ||
-			isinf(val))
+			!isfinite(val))
 		return (val * max) / (val * max);
 	if (vali << 1 <= maxi << 1) {
 		if (vali << 1 == maxi << 1)
