@@ -92,13 +92,9 @@ TEST_CASE("log and log10 give exact results for 1 and infinity") {
 	check_exact(det_float::log10<fp>, {{1.f, 0.f}, {infinity, infinity}});
 }
 
-TEST_CASE("log10 of a zero is negative infinity") {
-	check_exact(det_float::log10<fp>, {{0.f, -infinity}, {-0.f, -infinity}});
-}
-
-// log returns the infinity of std::numeric_limits, which Clang does not support with fast math
-TEST_CASE("log of a zero is negative infinity" * doctest::skip(is_fast_math)) {
+TEST_CASE("log and log10 of a zero are negative infinity") {
 	check_exact(det_float::log<fp>, {{0.f, -infinity}, {-0.f, -infinity}});
+	check_exact(det_float::log10<fp>, {{0.f, -infinity}, {-0.f, -infinity}});
 }
 
 TEST_CASE("log and log10 give NaN for negative numbers and NaN") {

@@ -16,12 +16,6 @@ constexpr bool is_brute_force = DET_FLOAT_BRUTE_FORCE;
 constexpr uint64_t sample_count = 1 << 16;
 constexpr uint64_t brute_force_pair_count = 1 << 28;
 
-#if defined(__clang__)
-constexpr bool is_clang = true;
-#else
-constexpr bool is_clang = false;
-#endif
-
 #if defined(__GNUC__) && !defined(__clang__)
 constexpr bool is_gcc = true;
 #else
@@ -41,10 +35,13 @@ constexpr bool has_fused_operations = false;
 /// exp computes in double. Fast math removes its rounding steps. Fused operations change 3 results, and the sample
 /// does not contain them: 0xc181'bcc8, 0xc243'3621 and 0xc28c'ede9
 constexpr bool is_exp_wrong = is_fast_math || (has_fused_operations && is_brute_force);
-/// log of 0 and -0 returns the infinity of std::numeric_limits, which is undefined in Clang with fast math
-constexpr bool is_log_wrong = is_fast_math && is_clang;
-/// atan2 of a negative number and infinity returns the literal -0.0f, and GCC drops its sign with fast math
-constexpr bool is_atan2_wrong = is_fast_math && is_gcc;
+/// GCC merges 0 and -0 with -fno-signed-zeros, a part of fast math. The class prevents this for the values that it makes at
+/// run time. Only GCC defines the first macro
+#if defined(__NO_SIGNED_ZEROS__) && defined(__OPTIMIZE__)
+constexpr bool is_constant_zero_wrong = true;
+#else
+constexpr bool is_constant_zero_wrong = false;
+#endif
 
 /// The highest bits of the first input select a block: the sign and the high bits of the exponent
 constexpr int block_bit_count = 3;
@@ -170,6 +167,70 @@ TEST_CASE("The compiler does not merge or reorder operations") {
 	}
 }
 
+namespace {
+constexpr fp constant_zero = 0.f;
+constexpr fp constant_negative_zero = -0.f;
+
+fp floor_of_ceil(fp x, bool) {
+	return det_float::floor(det_float::ceil(x));
+}
+
+fp floor_or_ceil(fp x, bool is_ceil) {
+	return is_ceil ? det_float::ceil(x) : det_float::floor(x);
+}
+
+fp zero_from_float(fp, bool is_negative) {
+	fp zero = 0.f;
+	if (is_negative)
+		zero = -0.f;
+	return zero;
+}
+
+fp zero_from_bits(fp, bool is_negative) {
+	return is_negative ? fp::from_bits(0x8000'0000) : fp::from_bits(0);
+}
+
+fp zero_from_constants(fp, bool is_negative) {
+	fp zero = constant_zero;
+	if (is_negative)
+		zero = constant_negative_zero;
+	return zero;
+}
+
+// GCC can merge two functions that differ only in the sign of a zero
+
+fp positive_zero_function(fp, bool) {
+	return 0.f;
+}
+
+fp negative_zero_function(fp, bool) {
+	return -0.f;
+}
+
+/// The compiler cannot inline the function here, so it has to return its zero as a float. Only this shows a merge
+void check_negative_zero(fp (*function)(fp, bool)) {
+	fp (*volatile opaque_function)(fp, bool) = function;
+	CHECK(bits_of(opaque_function(to_fp(-0.5f), true)) == float_bits(-0.f));
+}
+} // namespace
+
+TEST_CASE("The compiler does not merge 0 and -0") {
+	check_negative_zero(floor_of_ceil);
+	check_negative_zero(floor_or_ceil);
+	check_negative_zero(zero_from_float);
+	check_negative_zero(zero_from_bits);
+}
+
+TEST_CASE("The compiler does not merge functions that differ in the sign of a zero") {
+	fp (*volatile positive_zero)(fp, bool) = positive_zero_function;
+	CHECK(bits_of(positive_zero(fp(1.f), false)) == float_bits(0.f));
+	check_negative_zero(negative_zero_function);
+}
+
+TEST_CASE("The compiler does not merge a constexpr 0 and -0" * doctest::should_fail(is_constant_zero_wrong)) {
+	check_negative_zero(zero_from_constants);
+}
+
 TEST_CASE("addition") {
 	check_binary<[](fp a, fp b) { return a + b; }>(0x3e4a'351a,
 			{0x67ae'2d95, 0x726a'9ce8, 0x8e65'f961, 0x8146'b60f, 0x3c9f'4cdf, 0x222a'763b, 0x324b'b677, 0x249a'8cd7});
@@ -260,7 +321,7 @@ TEST_CASE("exp" * doctest::should_fail(is_exp_wrong)) {
 			{0x9260'0856, 0x5b48'02b5, 0x5bfe'f80e, 0x2aab'a1d7, 0xd872'8bf1, 0xf94d'75d3, 0x6ca6'86e3, 0x2b44'6de6});
 }
 
-TEST_CASE("log" * doctest::should_fail(is_log_wrong)) {
+TEST_CASE("log") {
 	check_unary<det_float::log<fp>>(0x15d7'4390,
 			{0x61d1'9afc, 0x2c27'1c17, 0x0ca2'd91b, 0x56f7'2208, 0x2ac9'0b46, 0xaa24'07d0, 0x1810'f170, 0xd5d2'cbf4});
 }
@@ -315,7 +376,7 @@ TEST_CASE("fmod") {
 			{0x146e'4de5, 0x5709'1398, 0x4247'a202, 0x75cb'7a7d, 0x83df'fd03, 0xaf33'682d, 0x1208'58e9, 0xb4c7'5f97});
 }
 
-TEST_CASE("atan2" * doctest::should_fail(is_atan2_wrong)) {
+TEST_CASE("atan2") {
 	check_binary<det_float::atan2<fp>>(0x6015'1946,
 			{0x7485'807f, 0x827f'0021, 0x2c24'6bb2, 0x2392'6fbe, 0x4c5f'163e, 0x6e62'6e93, 0x05b6'6c3b, 0xa732'7134});
 }

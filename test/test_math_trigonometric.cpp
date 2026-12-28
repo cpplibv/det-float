@@ -221,7 +221,6 @@ TEST_CASE("atan2 handles zeros and infinities like IEEE 754") {
 	check_nan(det_float::atan2<fp>, {{quiet_nan, 1.f}, {1.f, quiet_nan}, {quiet_nan, infinity}, {0.f, quiet_nan}});
 }
 
-// atan2 returns the literal -0.0f here, and GCC drops its sign with fast math
-TEST_CASE("atan2 of a negative number and infinity is -0" * doctest::skip(is_fast_math)) {
+TEST_CASE("atan2 of a negative number and infinity is -0") {
 	check_exact(det_float::atan2<fp>, {{-1.f, infinity, -0.f}});
 }

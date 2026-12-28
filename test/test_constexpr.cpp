@@ -206,6 +206,7 @@ TEST_CASE("Constant evaluation of a math function gives the bits of the run time
 	check_constant_results<operand_pairs, [](fp a, fp b) { return det_float::min(a, b); }>("min");
 	check_constant_results<operand_pairs, [](fp a, fp b) { return traits::equal_to_zero(b) ? a : det_float::fmod(a, b); }>("fmod");
 	check_constant_results<roundings, [](fp x, fp) { return det_float::floor(x); }>("floor");
+	check_constant_results<roundings, [](fp x, fp) { return det_float::ceil(x); }>("ceil");
 	check_constant_results<roundings, [](fp x, fp) { return det_float::trunc(x); }>("trunc");
 	check_constant_results<roundings, [](fp x, fp) { return det_float::round(x); }>("round");
 	check_constant_results<positives, [](fp x, fp) { return det_float::sqrt(x); }>("sqrt");
@@ -220,8 +221,7 @@ TEST_CASE("Constant evaluation of a math function gives the bits of the run time
 	check_constant_results<operand_pairs, [](fp y, fp x) { return traits::get_exp(x) < min_divisor_exponent ? y : det_float::atan2(y, x); }>("atan2");
 }
 
-// Known bugs of the library: at run time, fast math removes the rounding steps of exp and the sign of the zeros of ceil
-TEST_CASE("Constant evaluation of exp and ceil gives the bits of the run time" * doctest::skip(is_fast_math)) {
+// Known bug of the library: at run time, fast math removes the rounding steps of exp
+TEST_CASE("Constant evaluation of exp gives the bits of the run time" * doctest::skip(is_fast_math)) {
 	check_constant_results<exponents, [](fp x, fp) { return det_float::exp(x); }>("exp");
-	check_constant_results<roundings, [](fp x, fp) { return det_float::ceil(x); }>("ceil");
 }

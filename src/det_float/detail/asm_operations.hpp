@@ -611,8 +611,30 @@ using asm_double_t = double;
 #endif
 
 #if !defined(DET_FLOAT_X64_INTRINSICS)
+/// With -fno-signed-zeros, a part of fast math, GCC takes the float constants 0 and -0 for the same value. It then merges
+/// them, or two functions that differ only in this constant. It cannot see the value that leaves this function.
+/// Only GCC is known to do this, and only GCC defines the macro.
+/// An integer as the data of the class would also cover constant expressions, but it makes a sum in a loop 1.6 times as slow
+[[nodiscard]] constexpr float keep_sign_of_zero(float value) noexcept {
+#	if defined(__NO_SIGNED_ZEROS__)
+	if !consteval {
+		// The operand is an integer, because GCC also merges or changes a float constant that enters the asm
+		uint32_t bits = std::bit_cast<uint32_t>(value);
+#		if defined(__x86_64__)
+		asm("" : "+x"(bits));
+#		elif defined(__aarch64__)
+		asm("" : "+w"(bits));
+#		else // RISC-V64 has no integers in the float registers
+		asm("" : "+r"(bits));
+#		endif
+		value = std::bit_cast<float>(bits);
+	}
+#	endif
+	return value;
+}
+
 [[nodiscard]] constexpr asm_float_t ieee_asm_from_bits(uint32_t bits) noexcept {
-	return std::bit_cast<float>(bits);
+	return keep_sign_of_zero(std::bit_cast<float>(bits));
 }
 
 /// Clang turns integer tests of the bits into float comparisons, such as (bits & 0x7fff'ffff) == 0 into value == 0.f.
@@ -632,7 +654,7 @@ using asm_double_t = double;
 }
 
 [[nodiscard]] constexpr asm_float_t ieee_asm_from_float(float f) noexcept {
-	return f;
+	return keep_sign_of_zero(f);
 }
 
 [[nodiscard]] constexpr double ieee_asm_to_double(asm_double_t value) noexcept {

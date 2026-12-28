@@ -38,6 +38,7 @@ We are currently at version 0.0.1, and we will NOT commit to APIs being stable a
 In our speak, "platform" = "CPU+Compiler+OS". `ieee_float_inline_asm` supports x64 with Clang, GCC and MSVC, and ARM64 and RISC-V64 with Clang and GCC. RISC-V64 needs the D extension.
 
 ## Known Limitations
+- **GCC with `-ffast-math` can lose the sign of a `constexpr` -0.** This needs a function that selects between a `constexpr` 0 and a `constexpr` -0. Add `-fsigned-zeros` after `-ffast-math` to prevent it.
 - **With MSVC, a constant expression that needs the `float` of a signaling NaN does not compile.** Examples are `to_float()`, `+` and `<` with the signaling NaN `0x7fa00000`. The error names `msvc_cannot_hold_a_signaling_nan_during_consteval`.
   - Cause: MSVC makes the signaling NaN quiet there, which changes its bits. The compile error prevents a different result than at run time.
   - `from_bits`, `to_bits`, the unary minus and `isnan` accept a signaling NaN in constant expressions. At run time, there is no limit.

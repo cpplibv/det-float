@@ -3,8 +3,9 @@
 // Contributors: Sherry Ignatchenko, Serhii Iliukhin, Bobula Dalma
 #pragma once
 
+#include <det_float/traits.hpp>
+
 #include <cstdint>
-#include <limits>
 
 namespace det_float::detail {
 template <typename fp>
@@ -30,6 +31,8 @@ template <typename fp>
 
 template <typename fp>
 [[nodiscard]] constexpr fp divide_by_zero_result(uint32_t sign) noexcept {
-	return fp(sign ? -std::numeric_limits<float>::infinity() : std::numeric_limits<float>::infinity());
+	using traits = fp_traits<fp>;
+	// From bits, because fast math makes the infinity of float undefined
+	return fp::from_bits(sign * traits::sign_mask + traits::exponent_mask);
 }
 } // namespace det_float::detail

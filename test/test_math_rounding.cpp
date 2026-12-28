@@ -48,8 +48,7 @@ TEST_CASE("floor, ceil, trunc and round give the integer of their direction") {
 	});
 }
 
-// floor and ceil return zero constants, and GCC merges 0 with -0 with fast math
-TEST_CASE("floor, ceil, trunc and round keep the sign of the argument in a zero" * doctest::skip(is_fast_math)) {
+TEST_CASE("floor, ceil, trunc and round keep the sign of the argument in a zero") {
 	check_rounding({
 			{0.f, 0.f, 0.f, 0.f, 0.f},
 			{-0.f, -0.f, -0.f, -0.f, -0.f},
