@@ -210,32 +210,40 @@ inline void msvc_cannot_hold_a_signaling_nan_during_consteval() noexcept {}
 #elif defined(__x86_64__)
 using asm_float_t = float;
 using asm_double_t = double;
+
+// GCC saves instructions with a constant in memory. Given that choice, Clang writes every operand to memory first
+#	ifdef __clang__
+#		define DET_FLOAT_X64_OPERAND "x"
+#	else
+#		define DET_FLOAT_X64_OPERAND "xm"
+#	endif
+
 [[nodiscard]] constexpr asm_float_t ieee_add_float(asm_float_t a, asm_float_t b) noexcept {
 	if consteval {
 		return a + b;
 	}
-	asm("addss %[rhs], %[a]" : [a] "+x"(a) : [rhs] "xm"(b));
+	asm("addss %[rhs], %[a]" : [a] "+x"(a) : [rhs] DET_FLOAT_X64_OPERAND(b));
 	return a;
 }
 [[nodiscard]] constexpr asm_float_t ieee_subtract_float(asm_float_t a, asm_float_t b) noexcept {
 	if consteval {
 		return a - b;
 	}
-	asm("subss %[rhs], %[a]" : [a] "+x"(a) : [rhs] "xm"(b));
+	asm("subss %[rhs], %[a]" : [a] "+x"(a) : [rhs] DET_FLOAT_X64_OPERAND(b));
 	return a;
 }
 [[nodiscard]] constexpr asm_float_t ieee_multiply_float(asm_float_t a, asm_float_t b) noexcept {
 	if consteval {
 		return a * b;
 	}
-	asm("mulss %[rhs], %[a]" : [a] "+x"(a) : [rhs] "xm"(b));
+	asm("mulss %[rhs], %[a]" : [a] "+x"(a) : [rhs] DET_FLOAT_X64_OPERAND(b));
 	return a;
 }
 [[nodiscard]] constexpr asm_float_t ieee_divide_float(asm_float_t a, asm_float_t b) noexcept {
 	if consteval {
 		return a / b;
 	}
-	asm("divss %[rhs], %[a]" : [a] "+x"(a) : [rhs] "xm"(b));
+	asm("divss %[rhs], %[a]" : [a] "+x"(a) : [rhs] DET_FLOAT_X64_OPERAND(b));
 	return a;
 }
 
@@ -318,7 +326,7 @@ using asm_double_t = double;
 	if consteval {
 		return a + b;
 	}
-	asm("addsd %[rhs], %[a]" : [a] "+x"(a) : [rhs] "xm"(b));
+	asm("addsd %[rhs], %[a]" : [a] "+x"(a) : [rhs] DET_FLOAT_X64_OPERAND(b));
 	return a;
 }
 
@@ -326,7 +334,7 @@ using asm_double_t = double;
 	if consteval {
 		return a - b;
 	}
-	asm("subsd %[rhs], %[a]" : [a] "+x"(a) : [rhs] "xm"(b));
+	asm("subsd %[rhs], %[a]" : [a] "+x"(a) : [rhs] DET_FLOAT_X64_OPERAND(b));
 	return a;
 }
 
@@ -334,7 +342,7 @@ using asm_double_t = double;
 	if consteval {
 		return a * b;
 	}
-	asm("mulsd %[rhs], %[a]" : [a] "+x"(a) : [rhs] "xm"(b));
+	asm("mulsd %[rhs], %[a]" : [a] "+x"(a) : [rhs] DET_FLOAT_X64_OPERAND(b));
 	return a;
 }
 
@@ -342,7 +350,7 @@ using asm_double_t = double;
 	if consteval {
 		return a / b;
 	}
-	asm("divsd %[rhs], %[a]" : [a] "+x"(a) : [rhs] "xm"(b));
+	asm("divsd %[rhs], %[a]" : [a] "+x"(a) : [rhs] DET_FLOAT_X64_OPERAND(b));
 	return a;
 }
 
@@ -372,6 +380,8 @@ using asm_double_t = double;
 			: [value] "r"(value));
 	return result;
 }
+
+#	undef DET_FLOAT_X64_OPERAND
 
 #elif defined(__aarch64__)
 using asm_float_t = float;
