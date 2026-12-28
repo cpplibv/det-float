@@ -16,53 +16,35 @@
 #pragma once
 
 #include <det_float/math/abs.hpp>
+#include <det_float/math/detail/asin_acos.hpp>
+#include <det_float/math/detail/utils.hpp>
 #include <det_float/math/sqrt.hpp>
+#include <det_float/traits.hpp>
 
 #include <cstdint>
-
-namespace det_float::detail {
-template <typename fp>
-struct asin_data {
-	static constexpr fp pio2 = fp(float(1.570796326794896558e+00)); // must_be_double
-
-	static constexpr fp pS0 = fp(float(1.6666586697e-01));
-	static constexpr fp pS1 = fp(float(-4.2743422091e-02));
-	static constexpr fp pS2 = fp(float(-8.6563630030e-03));
-	static constexpr fp qS1 = fp(float(-7.0662963390e-01));
-
-	[[nodiscard]] static constexpr fp R(fp z) noexcept {
-		fp p = z * (pS0 + z * (pS1 + z * pS2));
-		fp q = fp(1.0f) + z * qS1;
-		return p / q;
-	}
-};
-} // namespace det_float::detail
 
 namespace det_float {
 template <typename fp>
 [[nodiscard]] constexpr fp asin(fp x) noexcept {
-	fp s; // must_be_double
+	constexpr fp half_pi = fp(float(1.570796326794896558e+00));
 
-	uint32_t hx = x.to_bits();
-	uint32_t ix = hx & 0x7fffffff;
-	/* |x| >= 1 */
-	if (ix >= 0x3f800000) {
-		/* |x| == 1 */
-		if (ix == 0x3f800000)
-			return x * detail::asin_data<fp>::pio2 + fp(0x1p-120f); /* asin(+-1) = +-pi/2 with inexact */
-		return fp(0.f) / (x - x);                                   /* asin(|x|>1) is NaN */
+	const uint32_t bits = x.to_bits();
+	const uint32_t magnitude = bits & ~fp_traits<fp>::sign_mask;
+
+	if (magnitude >= detail::bits_of_float(1.f)) {
+		if (magnitude == detail::bits_of_float(1.f))
+			return x * half_pi;
+		return fp(0.f) / (x - x); // No result, or a NaN
 	}
-	if (ix < 0x3f000000) { /* |x| < 0.5 */
-		/* if 0x1p-126 <= |x| < 0x1p-12, avoid raising underflow */
-		if (ix < 0x39800000 && ix >= 0x00800000)
+	if (magnitude < detail::bits_of_float(0.5f)) {
+		if (magnitude < detail::bits_of_float(0x1p-12f))
 			return x;
-		return x + x * detail::asin_data<fp>::R(x * x);
+		return x + x * detail::asin_correction(x * x);
 	}
-	/* 1 > |x| >= 0.5 */
-	fp z = (fp(1.f) - abs(x)) * fp(0.5f);
-	s = sqrt(z);
-	x = detail::asin_data<fp>::pio2 - fp(2.f) * (s + s * detail::asin_data<fp>::R(z));
-	if (hx >> 31)
+	const fp z = (fp(1.f) - abs(x)) * fp(0.5f);
+	const fp s = sqrt(z);
+	x = half_pi - fp(2.f) * (s + s * detail::asin_correction(z));
+	if (bits != magnitude)
 		return -x;
 	return x;
 }

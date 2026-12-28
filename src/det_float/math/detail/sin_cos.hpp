@@ -16,6 +16,7 @@
 
 #pragma once
 
+#include <det_float/math/detail/utils.hpp>
 #include <det_float/traits.hpp>
 
 #include <cstdint>
@@ -40,12 +41,6 @@ inline constexpr kernel_polynomial sin_polynomial = {-0x15555554cbac77.0p-55, 0x
 inline constexpr kernel_polynomial cos_polynomial = {-0x1ffffffd0c5e81.0p-54, 0x155553e1053a42.0p-57, -0x16c087e80f1e27.0p-62, 0x199342e0ee5069.0p-68};
 /// The index is the lowest bit of the quadrant
 inline constexpr kernel_polynomial quadrant_polynomials[] = {sin_polynomial, cos_polynomial};
-
-/// Negates value when the lowest bit of is_negative is set
-template <typename fp>
-[[nodiscard]] constexpr fp negate_if(fp value, uint32_t is_negative) noexcept {
-	return fp::from_bits(value.to_bits() ^ (is_negative & 1) * fp_traits<fp>::sign_mask);
-}
 
 /// sin(quadrant * pi/2 + distance)
 template <typename fp>

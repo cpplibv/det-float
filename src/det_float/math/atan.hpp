@@ -16,7 +16,9 @@
 #pragma once
 
 #include <det_float/math/abs.hpp>
+#include <det_float/math/detail/utils.hpp>
 #include <det_float/math/isnan.hpp>
+#include <det_float/traits.hpp>
 
 #include <cstdint>
 
@@ -50,50 +52,49 @@ struct atan_data {
 namespace det_float {
 template <typename fp>
 [[nodiscard]] constexpr fp atan(fp x) noexcept {
-	fp w, s1, s2, z;
-	uint32_t ix, sign;
-	int id;
+	using data = detail::atan_data<fp>;
+	const uint32_t bits = x.to_bits();
+	const uint32_t magnitude = bits & ~fp_traits<fp>::sign_mask;
+	const uint32_t is_negative = bits >> 31;
 
-	ix = x.to_bits();
-	sign = ix >> 31;
-	ix &= 0x7fffffff;
-	if (ix >= 0x4c800000) { /* if |x| >= 2**26 */
+	if (magnitude >= detail::bits_of_float(0x1p26f)) {
 		if (isnan(x))
 			return x;
-		z = detail::atan_data<fp>::atanhi[3] + fp(0x1p-120f);
-		return sign ? -z : z;
+		return detail::negate_if(data::atanhi[3], is_negative);
 	}
-	if (ix < 0x3ee00000) {   /* |x| < 0.4375 */
-		if (ix < 0x39800000) /* |x| < 2**-12 */
+
+	/// The element of the tables, -1 when x needs no reduction
+	int index = -1;
+	if (magnitude < detail::bits_of_float(0.4375f)) {
+		if (magnitude < detail::bits_of_float(0x1p-12f))
 			return x;
-		id = -1;
 	} else {
 		x = abs(x);
-		if (ix < 0x3f980000) {     /* |x| < 1.1875 */
-			if (ix < 0x3f300000) { /*  7/16 <= |x| < 11/16 */
-				id = 0;
+		// Not one chain of conditions on purpose: large inputs would take more branches
+		if (magnitude < detail::bits_of_float(1.1875f)) {
+			if (magnitude < detail::bits_of_float(0.6875f)) {
+				index = 0;
 				x = (fp(2.f) * x - fp(1.f)) / (fp(2.f) + x);
-			} else { /* 11/16 <= |x| < 19/16 */
-				id = 1;
-				x = (x - fp(1.0f)) / (x + fp(1.0f));
+			} else {
+				index = 1;
+				x = (x - fp(1.f)) / (x + fp(1.f));
 			}
-		} else if (ix < 0x401c0000) { /* |x| < 2.4375 */
-			id = 2;
-			x = (x - fp(1.5f)) / (fp(1.0f) + fp(1.5f) * x);
-		} else { /* 2.4375 <= |x| < 2**26 */
-			id = 3;
-			x = fp(-1.0f) / x;
+		} else if (magnitude < detail::bits_of_float(2.4375f)) {
+			index = 2;
+			x = (x - fp(1.5f)) / (fp(1.f) + fp(1.5f) * x);
+		} else {
+			index = 3;
+			x = fp(-1.f) / x;
 		}
 	}
-	/* end of argument reduction */
-	z = x * x;
-	w = z * z;
+
+	const fp z = x * x;
+	const fp w = z * z;
 	/* break sum from i=0 to 10 aT[i]z**(i+1) into odd and even poly */
-	s1 = z * (detail::atan_data<fp>::aT[0] + w * (detail::atan_data<fp>::aT[2] + w * detail::atan_data<fp>::aT[4]));
-	s2 = w * (detail::atan_data<fp>::aT[1] + w * detail::atan_data<fp>::aT[3]);
-	if (id < 0)
+	const fp s1 = z * (data::aT[0] + w * (data::aT[2] + w * data::aT[4]));
+	const fp s2 = w * (data::aT[1] + w * data::aT[3]);
+	if (index < 0)
 		return x - x * (s1 + s2);
-	z = detail::atan_data<fp>::atanhi[id] - ((x * (s1 + s2) - detail::atan_data<fp>::atanlo[id]) - x);
-	return sign ? -z : z;
+	return detail::negate_if(data::atanhi[index] - ((x * (s1 + s2) - data::atanlo[index]) - x), is_negative);
 }
 } // namespace det_float

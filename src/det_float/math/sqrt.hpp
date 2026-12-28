@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include <det_float/math/detail/utils.hpp>
 #include <det_float/traits.hpp>
 
 #include <cstdint>
@@ -34,75 +35,48 @@ inline constexpr uint16_t rsqrt_table[128] = {
 
 template <typename fp>
 [[nodiscard]] constexpr fp sqrt_in_integers(fp x) noexcept {
-	uint32_t ix, m, m1, m0, even, ey;
-
-	auto mul32 = [](uint32_t a, uint32_t b) noexcept {
+	using traits = fp_traits<fp>;
+	constexpr auto mul32 = [](uint32_t a, uint32_t b) noexcept {
 		return uint32_t((uint64_t(a) * b) >> 32);
 	};
 
-	ix = x.to_bits();
-	if (ix - 0x00800000 >= 0x7f800000 - 0x00800000) [[unlikely]] {
-		/* x < 0x1p-126 or inf or nan.  */
-		if (ix * 2 == 0)
+	uint32_t bits = x.to_bits();
+	if (bits - bits_of_float(0x1p-126f) >= traits::exponent_mask - bits_of_float(0x1p-126f)) [[unlikely]] {
+		if (traits::equal_to_zero(x) || bits == traits::exponent_mask)
 			return x;
-		if (ix == 0x7f800000)
-			return x;
-		if (ix > 0x7f800000)
+		if (bits > traits::exponent_mask) // A negative number or a NaN
 			return (x - x) / (x - x);
 		/* x is subnormal, normalize it.  */
-		ix = (x * fp(0x1p23f)).to_bits();
-		ix -= 23 << 23;
+		bits = (x * fp(0x1p23f)).to_bits() - (23 << traits::significant_bit_count);
 	}
 
 	/* x = 4^e m; with int e and m in [1, 4).  */
-	even = ix & 0x00800000;
-	m1 = (ix << 8) | 0x80000000;
-	m0 = (ix << 7) & 0x7fffffff;
-	m = even ? m0 : m1;
-
+	const bool is_exponent_even = (bits & (traits::significand_mask + 1)) != 0;
+	const uint32_t m = is_exponent_even ? (bits << 7) & ~(1u << 31) : (bits << 8) | 1u << 31;
 	/* 2^e is the exponent part of the return value.  */
-	ey = ix >> 1;
-	ey += 0x3f800000 >> 1;
-	ey &= 0x7f800000;
+	const uint32_t result_exponent = ((bits >> 1) + (bits_of_float(1.f) >> 1)) & traits::exponent_mask;
 
 	/* compute r ~ 1/sqrt(m), s ~ sqrt(m) with 2 goldschmidt iterations.  */
-	constexpr uint32_t three = 0xc0000000;
-	uint32_t r, s, d, u, i;
-	i = (ix >> 17) % 128;
-	r = uint32_t(rsqrt_table[i]) << 16;
+	constexpr uint32_t three = 0xc000'0000;
+	uint32_t r = uint32_t(rsqrt_table[(bits >> 17) % 128]) << 16;
 	/* |r*sqrt(m) - 1| < 0x1p-8 */
-	s = mul32(m, r);
+	uint32_t s = mul32(m, r);
 	/* |s/sqrt(m) - 1| < 0x1p-8 */
-	d = mul32(s, r);
-	u = three - d;
+	uint32_t u = three - mul32(s, r);
 	r = mul32(r, u) << 1;
 	/* |r*sqrt(m) - 1| < 0x1.7bp-16 */
 	s = mul32(s, u) << 1;
 	/* |s/sqrt(m) - 1| < 0x1.7bp-16 */
-	d = mul32(s, r);
-	u = three - d;
+	u = three - mul32(s, r);
 	s = mul32(s, u);
 	/* -0x1.03p-28 < s/sqrt(m) - 1 < 0x1.fp-31 */
 	s = (s - 1) >> 6;
 	/* s < sqrt(m) < s + 0x1.08p-23 */
 
 	/* compute nearest rounded result.  */
-	uint32_t d0, d1, d2;
-	fp y, t;
-	d0 = (m << 16) - s * s;
-	d1 = s - d0;
-	d2 = d1 + s + 1;
-	s += d1 >> 31;
-	s &= 0x007fffff;
-	s |= ey;
-	y = fp::from_bits(s);
-	/* handle rounding and inexact exception. */
-	uint32_t tiny = 0x01000000;
-	if (d2 == 0) [[unlikely]]
-		tiny = 0;
-	tiny |= (d1 ^ d2) & 0x80000000;
-	t = fp::from_bits(tiny);
-	return y + t;
+	const uint32_t remainder = (m << 16) - s * s;
+	s += (s - remainder) >> 31;
+	return fp::from_bits(result_exponent | (s & traits::significand_mask));
 }
 } // namespace det_float::detail
 

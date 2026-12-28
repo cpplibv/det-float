@@ -17,6 +17,9 @@
 // Contributors: Sherry Ignatchenko, Serhii Iliukhin, Bobula Dalma, Császár Mátyás
 #pragma once
 
+#include <det_float/math/detail/utils.hpp>
+#include <det_float/traits.hpp>
+
 #include <cstdint>
 
 namespace det_float::detail {
@@ -37,51 +40,42 @@ struct log10_data {
 namespace det_float {
 template <typename fp>
 [[nodiscard]] constexpr fp log10(fp x) noexcept {
-	fp uf = x;
-	fp hfsq, f, s, z, R, w, t1, t2, dk, hi, lo;
-	uint32_t ix;
-	int k;
+	using data = detail::log10_data<fp>;
+	using traits = fp_traits<fp>;
+	constexpr uint32_t quiet_nan_bits = 0x7fc0'0000;
 
-	ix = uf.to_bits();
-	k = 0;
-	if (ix < 0x00800000 || ix >> 31) { /* x < 2**-126  */
-		if (ix << 1 == 0)
-			return fp(-1.f) / (x * x); /* log(+-0)=-inf */
-		if (ix >> 31)
-			return fp::from_bits(0x7fc0'0000); /* log(-#) = NaN */
-		/* subnormal number, scale up x */
-		k -= 25;
-		x *= 0x1p25f;
-		uf = x;
-		ix = uf.to_bits();
-	} else if (ix >= 0x7f800000) {
+	uint32_t bits = x.to_bits();
+	int k = 0;
+	if (traits::equal_to_zero(x))
+		return fp(-1.f) / (x * x); // log(+-0)=-inf
+	if (bits & traits::sign_mask)
+		return fp::from_bits(quiet_nan_bits);
+	if (bits >= traits::exponent_mask)
 		return x;
-	} else if (ix == 0x3f800000)
+	if (bits == detail::bits_of_float(1.f))
 		return fp(0.f);
+	if (bits < detail::bits_of_float(0x1p-126f)) { // Subnormal
+		bits = (x * fp(0x1p25f)).to_bits();
+		k = -25;
+	}
 
 	/* reduce x into [sqrt(2)/2, sqrt(2)] */
-	ix += 0x3f800000 - 0x3f3504f3;
-	k += int(ix >> 23) - 0x7f;
-	ix = (ix & 0x007fffff) + 0x3f3504f3;
-	uf = fp::from_bits(ix);
-	x = uf;
+	constexpr uint32_t half_sqrt2 = detail::bits_of_float(0x1.6a09e6p-1f);
+	bits += detail::bits_of_float(1.f) - half_sqrt2;
+	k += int(bits >> traits::significant_bit_count) - traits::exponent_bias;
+	const fp f = fp::from_bits((bits & traits::significand_mask) + half_sqrt2) - fp(1.f);
 
-	f = x - fp(1.0f);
-	s = f / (fp(2.0f) + f);
-	z = s * s;
-	w = z * z;
-	t1 = w * (detail::log10_data<fp>::Lg2 + w * detail::log10_data<fp>::Lg4);
-	t2 = z * (detail::log10_data<fp>::Lg1 + w * detail::log10_data<fp>::Lg3);
-	R = t2 + t1;
-	hfsq = fp(0.5f) * f * f;
+	const fp s = f / (fp(2.f) + f);
+	const fp z = s * s;
+	const fp w = z * z;
+	const fp t1 = w * (data::Lg2 + w * data::Lg4);
+	const fp t2 = z * (data::Lg1 + w * data::Lg3);
+	const fp R = t2 + t1;
+	const fp hfsq = fp(0.5f) * f * f;
 
-	hi = f - hfsq;
-	ix = hi.to_bits();
-	ix &= 0xfffff000;
-	hi = fp::from_bits(ix);
-	lo = f - hi - hfsq + s * (hfsq + R);
-	dk = fp(float(k));
-	return dk * detail::log10_data<fp>::log10_2lo + (lo + hi) * detail::log10_data<fp>::ivln10lo +
-			lo * detail::log10_data<fp>::ivln10hi + hi * detail::log10_data<fp>::ivln10hi + dk * detail::log10_data<fp>::log10_2hi;
+	const fp hi = fp::from_bits((f - hfsq).to_bits() & detail::high_bits_mask);
+	const fp lo = f - hi - hfsq + s * (hfsq + R);
+	const fp dk = fp(float(k));
+	return dk * data::log10_2lo + (lo + hi) * data::ivln10lo + lo * data::ivln10hi + hi * data::ivln10hi + dk * data::log10_2hi;
 }
 } // namespace det_float

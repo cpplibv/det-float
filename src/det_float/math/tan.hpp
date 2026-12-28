@@ -17,6 +17,7 @@
 
 #include <det_float/math/detail/angle_reduction.hpp>
 #include <det_float/math/detail/sin_cos.hpp>
+#include <det_float/math/detail/utils.hpp>
 #include <det_float/traits.hpp>
 
 #include <cstdint>

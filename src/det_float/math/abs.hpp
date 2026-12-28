@@ -5,11 +5,11 @@
 // Contributors: Sherry Ignatchenko, Serhii Iliukhin, Bobula Dalma
 #pragma once
 
-#include <det_float/math/signbit.hpp>
+#include <det_float/traits.hpp>
 
 namespace det_float {
 template <typename fp>
 [[nodiscard]] constexpr fp abs(fp val) noexcept {
-	return signbit(val) ? -val : val;
+	return fp::from_bits(val.to_bits() & ~fp_traits<fp>::sign_mask);
 }
 } // namespace det_float

@@ -13,18 +13,11 @@
 namespace det_float {
 template <typename fp>
 [[nodiscard]] constexpr fp trunc(fp val) noexcept {
-	int e = fp_traits<fp>::get_exp(val) + 9;
-	uint32_t vali = val.to_bits();
-	uint32_t m;
-
-	if (e >= 23 + 9)
+	using traits = fp_traits<fp>;
+	const int exponent = traits::get_exp(val);
+	if (exponent >= traits::significant_bit_count)
 		return val;
-	if (e < 9)
-		e = 1;
-	m = 0xffffffff >> e;
-	if ((vali & m) == 0)
-		return val;
-	vali &= ~m;
-	return fp::from_bits(vali);
+	const uint32_t fraction_mask = exponent < 0 ? ~traits::sign_mask : traits::significand_mask >> exponent;
+	return fp::from_bits(val.to_bits() & ~fraction_mask);
 }
 } // namespace det_float

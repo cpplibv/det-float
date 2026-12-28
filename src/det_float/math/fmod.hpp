@@ -7,76 +7,56 @@
 
 #include <det_float/math/isfinite.hpp>
 #include <det_float/math/isnan.hpp>
-#include <det_float/math/signbit.hpp>
 #include <det_float/traits.hpp>
 
+#include <bit>
 #include <cstdint>
 
 namespace det_float {
 template <typename fp>
 [[nodiscard]] constexpr fp fmod(fp val, fp max) noexcept {
-	int eval = fp_traits<fp>::get_exp(val) + 0x7f;
-	int emax = fp_traits<fp>::get_exp(max) + 0x7f;
-	uint32_t sval = signbit(val);
-	uint32_t i;
-	uint32_t vali = val.to_bits();
-	uint32_t maxi = max.to_bits();
-
-	if (fp_traits<fp>::equal_to_zero(max) ||
-			isnan(max) ||
-			!isfinite(val))
+	using traits = fp_traits<fp>;
+	if (traits::equal_to_zero(max) || isnan(max) || !isfinite(val))
 		return (val * max) / (val * max);
-	if (vali << 1 <= maxi << 1) {
-		if (vali << 1 == maxi << 1)
-			return fp(0.f) * val;
-		return val;
-	}
 
-	/* normalize x and y */
-	if (!eval) {
-		for (i = vali << 9; i >> 31 == 0; eval--, i <<= 1)
-			;
-		vali <<= -eval + 1;
-	} else {
-		vali &= 0xffffffff >> 9;
-		vali |= 1U << 23;
-	}
-	if (!emax) {
-		for (i = maxi << 9; i >> 31 == 0; emax--, i <<= 1)
-			;
-		maxi <<= -emax + 1;
-	} else {
-		maxi &= 0xffffffff >> 9;
-		maxi |= 1U << 23;
-	}
+	const uint32_t sign = val.to_bits() & traits::sign_mask;
+	const uint32_t val_magnitude = val.to_bits() & ~traits::sign_mask;
+	const uint32_t max_magnitude = max.to_bits() & ~traits::sign_mask;
+	if (val_magnitude < max_magnitude)
+		return val;
+
+	constexpr uint32_t hidden_bit = traits::significand_mask + 1;
+	struct parts {
+		/// The highest set bit is hidden_bit, also for a subnormal number
+		uint32_t significand;
+		/// With the bias. 0 and below for a subnormal number
+		int exponent;
+	};
+	const auto split = [](uint32_t magnitude) noexcept -> parts {
+		if (magnitude >= hidden_bit)
+			return {(magnitude & traits::significand_mask) | hidden_bit, int(magnitude >> traits::significant_bit_count)};
+		const int shift = std::countl_zero(magnitude) - std::countl_zero(hidden_bit);
+		return {magnitude << shift, 1 - shift};
+	};
+	auto [remainder, exponent] = split(val_magnitude);
+	const auto [divisor, divisor_exponent] = split(max_magnitude);
 
 	/* x mod y */
-	for (; eval > emax; eval--) {
-		i = vali - maxi;
-		if (i >> 31 == 0) {
-			if (i == 0)
-				return fp(0.f) * val;
-			vali = i;
-		}
-		vali <<= 1;
+	for (; exponent > divisor_exponent; --exponent) {
+		if (remainder >= divisor)
+			remainder -= divisor;
+		remainder <<= 1;
 	}
-	i = vali - maxi;
-	if (i >> 31 == 0) {
-		if (i == 0)
-			return fp(0.f) * val;
-		vali = i;
-	}
-	for (; vali >> 23 == 0; vali <<= 1, eval--)
-		;
+	if (remainder >= divisor)
+		remainder -= divisor;
+	if (remainder == 0)
+		return fp::from_bits(sign);
 
-	/* scale result up */
-	if (eval > 0) {
-		vali -= 1U << 23;
-		vali |= uint32_t(eval) << 23;
-	} else {
-		vali >>= -eval + 1;
-	}
-	val = fp::from_bits(vali);
-	return sval ? -val : val;
+	const int shift = std::countl_zero(remainder) - std::countl_zero(hidden_bit);
+	remainder <<= shift;
+	exponent -= shift;
+	if (exponent > 0)
+		return fp::from_bits(sign | (uint32_t(exponent) << traits::significant_bit_count) | (remainder & traits::significand_mask));
+	return fp::from_bits(sign | (remainder >> (1 - exponent)));
 }
 } // namespace det_float
