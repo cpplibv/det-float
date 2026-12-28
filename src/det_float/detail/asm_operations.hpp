@@ -135,6 +135,10 @@ inline void msvc_cannot_hold_a_signaling_nan_during_consteval() noexcept {}
 	return _mm_xor_ps(a, _mm_set_ss(-0.f));
 }
 
+[[nodiscard]] inline asm_float_t ieee_sqrt_float(asm_float_t value) noexcept {
+	return _mm_sqrt_ss(value);
+}
+
 [[nodiscard]] constexpr double ieee_asm_to_double(asm_double_t value) noexcept {
 	if consteval {
 		return value.m128d_f64[0];
@@ -305,6 +309,11 @@ using asm_double_t = double;
 	return a;
 }
 
+[[nodiscard]] inline asm_float_t ieee_sqrt_float(asm_float_t value) noexcept {
+	asm("sqrtss %0, %0" : "+x"(value));
+	return value;
+}
+
 [[nodiscard]] constexpr asm_double_t ieee_add_double(asm_double_t a, asm_double_t b) noexcept {
 	if consteval {
 		return a + b;
@@ -458,6 +467,11 @@ using asm_double_t = double;
 	return a;
 }
 
+[[nodiscard]] inline asm_float_t ieee_sqrt_float(asm_float_t value) noexcept {
+	asm("fsqrt %s0, %s0" : "+w"(value));
+	return value;
+}
+
 [[nodiscard]] constexpr asm_double_t ieee_add_double(asm_double_t a, asm_double_t b) noexcept {
 	if consteval {
 		return a + b;
@@ -572,6 +586,11 @@ using asm_double_t = double;
 	}
 	asm("fneg.s %0, %0" : "+f"(a));
 	return a;
+}
+
+[[nodiscard]] inline asm_float_t ieee_sqrt_float(asm_float_t value) noexcept {
+	asm("fsqrt.s %0, %0" : "+f"(value));
+	return value;
 }
 
 [[nodiscard]] constexpr asm_double_t ieee_add_double(asm_double_t a, asm_double_t b) noexcept {

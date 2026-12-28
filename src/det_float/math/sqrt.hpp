@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include <det_float/traits.hpp>
+
 #include <cstdint>
 
 namespace det_float::detail {
@@ -27,11 +29,9 @@ inline constexpr uint16_t rsqrt_table[128] = {
 		0xba91, 0xb9cc, 0xb90a, 0xb84a, 0xb78c, 0xb6d0, 0xb617, 0xb560,
 };
 // clang-format on
-} // namespace det_float::detail
 
-namespace det_float {
 template <typename fp>
-[[nodiscard]] constexpr fp sqrt(fp x) noexcept {
+[[nodiscard]] constexpr fp sqrt_in_integers(fp x) noexcept {
 	uint32_t ix, m, m1, m0, even, ey;
 
 	auto mul32 = [](uint32_t a, uint32_t b) noexcept {
@@ -67,7 +67,7 @@ template <typename fp>
 	constexpr uint32_t three = 0xc0000000;
 	uint32_t r, s, d, u, i;
 	i = (ix >> 17) % 128;
-	r = uint32_t(detail::rsqrt_table[i]) << 16;
+	r = uint32_t(rsqrt_table[i]) << 16;
 	/* |r*sqrt(m) - 1| < 0x1p-8 */
 	s = mul32(m, r);
 	/* |s/sqrt(m) - 1| < 0x1p-8 */
@@ -101,5 +101,19 @@ template <typename fp>
 	tiny |= (d1 ^ d2) & 0x80000000;
 	t = fp::from_bits(tiny);
 	return y + t;
+}
+} // namespace det_float::detail
+
+namespace det_float {
+template <typename fp>
+[[nodiscard]] constexpr fp sqrt(fp x) noexcept {
+	// Both ways give the same bits, because IEEE 754 requires the nearest float
+	if consteval {
+		return detail::sqrt_in_integers(x);
+	}
+	if constexpr (requires { fp_traits<fp>::sqrt(x); })
+		return fp_traits<fp>::sqrt(x);
+	else
+		return detail::sqrt_in_integers(x);
 }
 } // namespace det_float

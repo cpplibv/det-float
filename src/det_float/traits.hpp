@@ -10,7 +10,8 @@ namespace det_float {
 /// math functions are noexcept.
 /// intermediate_type is a deterministic type with at least the precision and the exponent range of double, for
 /// calculations that need more than fp. It converts from float, double and int64_t, has the operators + - * /, to_float,
-/// which rounds to nearest, and to_bits, which gives the bits of the double
+/// which rounds to nearest, and to_bits, which gives the bits of the double.
+/// sqrt(fp) is optional: a CPU instruction that rounds to nearest. The math function sqrt uses it at run time
 template <typename fp>
 struct fp_traits;
 } // namespace det_float

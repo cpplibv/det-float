@@ -276,8 +276,11 @@ TEST_CASE("isfinite") {
 }
 
 TEST_CASE("sqrt") {
-	check_unary<det_float::sqrt<fp>>(0x7e3d'57cd,
-			{0x798f'ea3a, 0x6f57'ae57, 0xd9f9'371e, 0x3b7d'2d59, 0x16fa'a4dd, 0xaa24'07d0, 0x1810'f170, 0xd5d2'cbf4});
+	constexpr uint32_t sample_checksum = 0x7e3d'57cd;
+	constexpr checksums block_checksums = {0x798f'ea3a, 0x6f57'ae57, 0xd9f9'371e, 0x3b7d'2d59, 0x16fa'a4dd, 0xaa24'07d0, 0x1810'f170, 0xd5d2'cbf4};
+	check_unary<det_float::sqrt<fp>>(sample_checksum, block_checksums);
+	// At run time, sqrt uses the CPU instruction instead
+	check_unary<det_float::detail::sqrt_in_integers<fp>>(sample_checksum, block_checksums);
 }
 
 TEST_CASE("floor") {

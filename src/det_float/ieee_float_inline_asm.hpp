@@ -130,6 +130,10 @@ struct fp_traits<ieee_float_inline_asm> {
 	[[nodiscard]] static constexpr bool equal_to_zero(ieee_float_inline_asm val) noexcept {
 		return (val.to_bits() & ~sign_mask) == 0;
 	}
+
+	[[nodiscard]] static ieee_float_inline_asm sqrt(ieee_float_inline_asm val) noexcept {
+		return detail::ieee_asm_to_float(detail::ieee_sqrt_float(detail::ieee_asm_from_float(val.to_float())));
+	}
 };
 
 template <std::integral T>
