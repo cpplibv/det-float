@@ -6,9 +6,8 @@
 
 using namespace det_float::test;
 
-// exp computes in double, and fast math removes its rounding steps
-TEST_CASE("exp is accurate to 3 ulp" * doctest::skip(is_fast_math)) {
-	check_ulp(det_float::exp<fp>, 3,
+TEST_CASE("exp is accurate to 1 ulp") {
+	check_ulp(det_float::exp<fp>, 1,
 			{
 					{0.001f, 1.0010005f},
 					{0.5f, 1.6487213f},
@@ -21,16 +20,39 @@ TEST_CASE("exp is accurate to 3 ulp" * doctest::skip(is_fast_math)) {
 					{-10.f, 4.539993e-05f},
 					{-87.f, 1.6458114e-38f},
 			});
-	// Subnormal results have only a few bits, so 3 ulp would accept almost anything
-	check_ulp(det_float::exp<fp>, 1, {{-100.f, 3.720076e-44f}, {-103.f, min_subnormal}});
 }
 
-TEST_CASE("exp gives exact results for zeros, infinities and NaN" * doctest::skip(is_fast_math)) {
+TEST_CASE("exp overflows to infinity and underflows to 0 at the correct arguments") {
+	check_exact(det_float::exp<fp>,
+			{
+					{0x1.62d91ap6f, 0x7f7d'3e58_bits},
+					{0x1.62e42ep6f, 0x7f7f'ff84_bits},
+					{0x1.62e43p6f, infinity},
+					{89.f, infinity},
+					{max_finite, infinity},
+					// The last normal result, then subnormal results
+					{-0x1.5d589ep6f, 0x0080'0026_bits},
+					{-0x1.5d58ap6f, 0x007f'ffe6_bits},
+					{-100.f, 0x0000'001b_bits},
+					{-103.f, min_subnormal},
+					{-0x1.9fe368p6f, min_subnormal},
+					{-0x1.9fe36ap6f, 0.f},
+					{-104.f, 0.f},
+					{-max_finite, 0.f},
+			});
+}
+
+TEST_CASE("exp gives exact results for zeros, infinities and NaN") {
 	check_exact(det_float::exp<fp>,
 			{
 					{0.f, 1.f},
 					{-0.f, 1.f},
 					{min_subnormal, 1.f},
+					// Both sides of the cutoff for the result 1
+					{0x1.fffffep-26f, 1.f},
+					{0x1.8p-24f, 0x1.000002p0f},
+					{-0x1.fffffep-26f, 1.f},
+					{-0x1.8p-25f, 0x1.fffffep-1f},
 					{infinity, infinity},
 					{-infinity, 0.f},
 			});

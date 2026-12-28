@@ -8,95 +8,85 @@
 // Contributors: Sherry Ignatchenko, Serhii Iliukhin, Bobula Dalma
 #pragma once
 
-#include <det_float/math/detail/utils.hpp>
+#include <det_float/traits.hpp>
 
-#include <bit>
 #include <cstdint>
-#include <limits>
 
 namespace det_float::detail {
-constexpr int exp_table_bits = 5;
-constexpr int exp_poly_order = 3;
+/// Below 2^-25, the nearest float to exp(x) is 1
+inline constexpr uint32_t min_exp_magnitude = 0x3300'0000;
+/// The largest x with a finite exp(x), about 88.72
+inline constexpr uint32_t max_exp_magnitude = 0x42b1'7217;
+/// The magnitude of the smallest x with an exp(x) that does not round to 0, about -103.97
+inline constexpr uint32_t max_negative_exp_magnitude = 0x42cf'f1b4;
 
-/// N in the comments below
-constexpr int exp_table_size = 1 << exp_table_bits;
+/// log2(e) in units of 2^-38, rounded to nearest
+inline constexpr uint64_t log2_e = 0x5c'551d'94ae;
 
-template <typename fp>
-struct exp_data {
-	/* tab[i] = uint(2^(i/N)) - (i << 52-BITS)
-	   used for computing 2^(k/N) for an int |k| < 150 N as
-	   double(tab[k%N] + (k << 52-BITS)) */
-	// clang-format off
-	static constexpr uint64_t tab[1 << exp_table_bits] = {
-			0x3ff0000000000000, 0x3fefd9b0d3158574, 0x3fefb5586cf9890f, 0x3fef9301d0125b51,
-			0x3fef72b83c7d517b, 0x3fef54873168b9aa, 0x3fef387a6e756238, 0x3fef1e9df51fdee1,
-			0x3fef06fe0a31b715, 0x3feef1a7373aa9cb, 0x3feedea64c123422, 0x3feece086061892d,
-			0x3feebfdad5362a27, 0x3feeb42b569d4f82, 0x3feeab07dd485429, 0x3feea47eb03a5585,
-			0x3feea09e667f3bcd, 0x3fee9f75e8ec5f74, 0x3feea11473eb0187, 0x3feea589994cce13,
-			0x3feeace5422aa0db, 0x3feeb737b0cdc5e5, 0x3feec49182a3f090, 0x3feed503b23e255d,
-			0x3feee89f995ad3ad, 0x3feeff76f2fb5e47, 0x3fef199bdd85529c, 0x3fef3720dcef9069,
-			0x3fef5818dcfba487, 0x3fef7c97337b9b5f, 0x3fefa4afa2a490da, 0x3fefd0765b6e4540,
-	};
-	// clang-format on
+inline constexpr int exp_table_bits = 5;
+/// 2^(i / 32) in units of 2^-62
+inline constexpr uint64_t exp_table[1 << exp_table_bits] = {
+		0x4000'0000'0000'0000, 0x4166'c34c'5615'd0ec, 0x42d5'61b3'e624'3d8a, 0x444c'0740'496d'4294,
+		0x45ca'e0f1'f545'eb73, 0x4752'1cc5'a2e6'a9e0, 0x48e1'e9b9'd588'e19b, 0x4a7a'77d4'7f7b'84b1,
+		0x4c1b'f828'c6dc'54b8, 0x4dc6'9cdc'eaa7'2a9c, 0x4f7a'9930'48d0'88d7, 0x5138'2181'8624'b40c,
+		0x52ff'6b54'd8a8'9c75, 0x54d0'ad5a'753e'077c, 0x56ac'1f75'2150'a563, 0x5891'fac0'e956'12c8,
+		0x5a82'7999'fcef'3242, 0x5c7d'd7a3'b17d'cf75, 0x5e84'51cf'ac06'1b5f, 0x6096'2665'3338'4a2b,
+		0x62b3'9508'aa83'6d6f, 0x64dc'dec3'3717'93d1, 0x6712'460a'8fc2'4072, 0x6954'0ec8'f895'722d,
+		0x6ba2'7e65'6b4e'b57a, 0x6dfd'dbcb'ed79'1bab, 0x7066'6f76'154a'7089, 0x72dc'8373'be41'a454,
+		0x7560'6373'ee92'1c97, 0x77f2'5ccd'ee6d'7ae6, 0x7a92'be8a'9243'6616, 0x7d41'd96d'b915'019d};
 
-	static constexpr double shift = 0x1.8p+52;
-	static constexpr double invln2_scaled = 0x1.71547652b82fep+0 * exp_table_size;
-	static constexpr fp poly_scaled[exp_poly_order] = {
-			fp(float(0x1.c6af84b912394p-5 / exp_table_size / exp_table_size / exp_table_size)),
-			fp(float(0x1.ebfce50fac4f3p-3 / exp_table_size / exp_table_size)),
-			fp(float(0x1.62e42ff0c52d6p-1 / exp_table_size))}; // must_be_double
-};
+/// The product of two fractions in units of 2^-32
+[[nodiscard]] constexpr uint32_t multiply_fractions(uint32_t a, uint32_t b) noexcept {
+	return uint32_t(uint64_t(a) * b >> 32);
+}
 } // namespace det_float::detail
 
 namespace det_float {
-/*ULP error: 0.502 (nearest rounding.)
-Relative error: 1.69 * 2^-34 in [-ln2/64, ln2/64] (before rounding.)
-Wrong count: 170635 (all nearest rounding wrong results with fma.)
-Non-nearest ULP error: 1 (rounded ULP error)
-*/
 template <typename fp>
 [[nodiscard]] constexpr fp exp(fp x) noexcept {
-	uint32_t abstop;
-	uint64_t ki, t;
-	fp r, r2, y, s; // must_be_double
+	using traits = fp_traits<fp>;
+	const uint32_t bits = x.to_bits();
+	const uint32_t magnitude = bits & ~traits::sign_mask;
+	const uint32_t sign = uint32_t(bits != magnitude);
 
-	double xd = std::bit_cast<float>(x.to_bits());
-	double z, kd;
-
-	abstop = detail::top12(x) & 0x7ff;
-	if (abstop >= detail::top12(fp(88.0f))) [[unlikely]] {
-		/* |x| >= 88 or x is nan.  */
-		if (x.to_bits() ==
-				fp(/*-INFINITY*/ -std::numeric_limits<float>::infinity()).to_bits())
-			return 0.0f;
-		if (abstop >= detail::top12(fp(std::numeric_limits<float>::infinity())))
+	if (magnitude - detail::min_exp_magnitude > detail::max_exp_magnitude - detail::min_exp_magnitude) [[unlikely]] {
+		if (magnitude < detail::min_exp_magnitude)
+			return fp(1.f);
+		if (magnitude > traits::exponent_mask) // NaN
 			return x + x;
-		if (x > fp(0x1.62e42ep6f)) /* x > log(0x1p128) ~= 88.72 */
-			return detail::overflow_result<fp>(0);
-		if (x < fp(-0x1.9fe368p6f)) /* x < log(0x1p-150) ~= -103.97 */
-			return detail::underflow_result<fp>(0);
+		if (sign == 0)
+			return fp::from_bits(traits::exponent_mask);
+		if (magnitude > detail::max_negative_exp_magnitude)
+			return fp(0.f);
 	}
 
-	/* x*N/Ln2 = k + r with r in [-1/2, 1/2] and int k.  */
-	z = detail::exp_data<fp>::invln2_scaled * xd;
+	// x * log2(e) in units of 2^-55. The largest one is about 150, so it has space for the sign
+	constexpr int fraction_bits = 55;
+	constexpr int max_exponent = 6;
+	const int exponent = int(magnitude >> traits::significant_bit_count) - traits::exponent_bias;
+	const uint32_t significand = (magnitude & traits::significand_mask) | (traits::significand_mask + 1);
+	const uint64_t distance = significand * detail::log2_e >> (max_exponent - exponent);
+	// The negation has no condition on purpose: Clang needs up to twice as long with one
+	const uint64_t power = (distance ^ (0 - uint64_t(sign))) + sign;
 
-	/* Round and convert z to int, the result is in [-150*N, 128*N] and
-	   ideally ties-to-even rule is used, otherwise the magnitude of r
-	   can be bigger which gives larger approximation error.  */
-	kd = z + detail::exp_data<fp>::shift;
-	ki = std::bit_cast<uint64_t>(kd);
-	kd -= detail::exp_data<fp>::shift;
-	r = fp(float(z - kd));
+	// exp(x) = 2^integer * 2^(index / 32) * 2^(rest / 32), with the rest in units of 2^-32
+	const int integer = int(int64_t(power) >> fraction_bits);
+	const uint32_t index = uint32_t(power >> (fraction_bits - detail::exp_table_bits)) % (1 << detail::exp_table_bits);
+	const uint32_t rest = uint32_t(power >> (fraction_bits - detail::exp_table_bits - 32));
 
-	/* exp(x) = 2^(k/N) * 2^(r/N) ~= s * (C0*r^3 + C1*r^2 + C2*r + 1) */
-	t = detail::exp_data<fp>::tab[ki % detail::exp_table_size];
-	t += ki << (52 - detail::exp_table_bits);
-	s = fp(float(std::bit_cast<double>(t)));
-	fp z1 = detail::exp_data<fp>::poly_scaled[0] * r + detail::exp_data<fp>::poly_scaled[1];
-	r2 = r * r;
-	y = detail::exp_data<fp>::poly_scaled[2] * r + fp(1.f);
-	y = z1 * r2 + y;
-	y = y * s;
-	return y;
+	// 32 * (2^(rest / 32) - 1). The coefficients interpolate the function at the Chebyshev nodes, with an error below 2^-26
+	const uint32_t growth = detail::multiply_fractions(rest, 0xb172'181f + detail::multiply_fractions(rest, 0x01eb'f916 + detail::multiply_fractions(rest, 0x0003'94cd)));
+	const uint64_t scale = detail::exp_table[index];
+	const uint64_t mantissa = scale + ((scale >> 32) * growth >> detail::exp_table_bits);
+
+	// The highest bit of the significand adds 1 to the exponent, and so does a carry of the rounding
+	const auto round = [mantissa](int dropped_bit_count) {
+		return uint32_t((mantissa + (uint64_t(1) << (dropped_bit_count - 1))) >> dropped_bit_count);
+	};
+	constexpr int normal_dropped_bit_count = 62 - traits::significant_bit_count;
+	const int lower_exponent = integer + traits::exponent_bias - 1;
+	if (lower_exponent < 0) [[unlikely]] // A subnormal result has fewer bits
+		return fp::from_bits(round(normal_dropped_bit_count - lower_exponent));
+	return fp::from_bits((uint32_t(lower_exponent) << traits::significant_bit_count) + round(normal_dropped_bit_count));
 }
 } // namespace det_float

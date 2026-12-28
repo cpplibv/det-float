@@ -10,7 +10,7 @@ The library has a new name: Det Float, or `det-float` as an identifier. The old 
 ## The Big Idea
 The idea is to provide a library which (to the best of our knowledge) allows for fully<sup>(1)</sup> deterministic floating-point calculations across all our supported platforms (currently: 3 CPU architectures, 3 compilers, and 6 OS's). TBD: add link to CppCon presentation as soon as it is out. 
 
-This fork contains one float class and the math functions for it. The math functions are a templatized version of the well-known [MUSL library](https://www.musl-libc.org). They do not accept `float`.
+This fork contains one float class and the math functions for it. The math functions are a templatized version of the well-known [MUSL library](https://www.musl-libc.org), except `exp`, which computes in integers. They do not accept `float`.
 
 `det_float::ieee_float_inline_asm` DOES NOT rely on compiler flags (as far as we know). Average Performance is roughly 0.75-0.90 of that of float.
    - As MSVC doesn't support inline asm, we're using intrinsics there instead; however, intrinsic-based implementation looks a bit more shaky (we had to resort to some trickery to prevent compiler from optimizing intrinsics and breaking determinism). 
@@ -21,7 +21,7 @@ This fork contains one float class and the math functions for it. The math funct
 
 The float class and the math functions also work in constant expressions. The compiler computes the output bits of a build without fast math and FMA. A division by zero and an operation with a NaN result do not compile there. GCC also rejects an overflow to infinity.
 
-`sin`, `cos` and `tan` are accurate for every finite argument: the largest error is 0.501 ulp for `sin` and `cos`, and 0.502 ulp for `tan`. They compute in a deterministic `double`, which uses inline asm or intrinsics like the float class.
+`sin`, `cos` and `tan` are accurate for every finite argument: the largest error is 0.501 ulp for `sin` and `cos`, and 0.502 ulp for `tan`. They compute in a deterministic `double`, which uses inline asm or intrinsics like the float class. The largest error of `exp` is 0.506 ulp.
 
 The other float classes, the soft float, the fixed point type, the units and the `strtod` code of [upstream](https://github.com/sixitbb/sixit-dmath) are not part of this fork.
 
@@ -113,7 +113,7 @@ ctest --test-dir build -C Release -L brute_force --output-on-failure
 ```
 Use `-LE brute_force` to run only the other tests.
 
-When a checksum differs, the test prints the new checksums. The brute force tests also print the range of the inputs with a different output. Update a pinned checksum in `test/test_determinism.cpp` only for an intended change of the output bits. A few functions have known bugs in some variants. The `should_fail` marks in the same file list them.
+When a checksum differs, the test prints the new checksums. The brute force tests also print the range of the inputs with a different output. Update a pinned checksum in `test/test_determinism.cpp` only for an intended change of the output bits. A `should_fail` mark in the same file shows a known limitation.
 
 ## Testing Data of Upstream
 ### Correctness

@@ -49,7 +49,7 @@ constexpr auto fractions = make_signed_inputs({0.f, 0x1p-140f, 0x1p-30f, 0.25f, 
 constexpr auto roundings = make_signed_inputs({0.f, 0x1p-140f, 0.3f, 0.5f, 0.7f, 1.f, 1.5f, 2.5f, 1000.75f, 0x1.fffffep22f, 0x1p30f});
 /// Every quadrant, the float nearest to a multiple of pi/2, and the largest one
 constexpr auto angles = make_signed_inputs({0.f, 0x1p-13f, 0.5f, 1.f, 2.f, 3.f, 4.f, 5.f, 6.f, 7.f, 100.f, 12345.678f, 0x1.8p28f, 0x4f78'a62b_bits, 0x6f79'be45_bits, max_finite});
-constexpr auto exponents = make_signed_inputs({0.f, 0x1p-140f, 0.1f, 1.f, 5.5f, 20.f, 87.f});
+constexpr auto exponents = make_signed_inputs({0.f, 0x1p-140f, 0.1f, 1.f, 5.5f, 20.f, 87.f, 100.f, 110.f});
 constexpr input_pair positives[] = {{0x1p-140f, 0.f}, {0x1p-126f, 0.f}, {0.1f, 0.f}, {0.9f, 0.f}, {1.f, 0.f}, {1.1f, 0.f}, {2.f, 0.f}, {10.f, 0.f}, {0x1.fffffep127f, 0.f}};
 
 constexpr fp from_bits(float_bits bits) {
@@ -210,6 +210,7 @@ TEST_CASE("Constant evaluation of a math function gives the bits of the run time
 	check_constant_results<roundings, [](fp x, fp) { return det_float::trunc(x); }>("trunc");
 	check_constant_results<roundings, [](fp x, fp) { return det_float::round(x); }>("round");
 	check_constant_results<positives, [](fp x, fp) { return det_float::sqrt(x); }>("sqrt");
+	check_constant_results<exponents, [](fp x, fp) { return det_float::exp(x); }>("exp");
 	check_constant_results<positives, [](fp x, fp) { return det_float::log(x); }>("log");
 	check_constant_results<positives, [](fp x, fp) { return det_float::log10(x); }>("log10");
 	check_constant_results<angles, [](fp x, fp) { return det_float::sin(x); }>("sin");
@@ -219,9 +220,4 @@ TEST_CASE("Constant evaluation of a math function gives the bits of the run time
 	check_constant_results<fractions, [](fp x, fp) { return det_float::acos(x); }>("acos");
 	check_constant_results<signed_operands, [](fp x, fp) { return det_float::atan(x); }>("atan");
 	check_constant_results<operand_pairs, [](fp y, fp x) { return traits::get_exp(x) < min_divisor_exponent ? y : det_float::atan2(y, x); }>("atan2");
-}
-
-// Known bug of the library: at run time, fast math removes the rounding steps of exp
-TEST_CASE("Constant evaluation of exp gives the bits of the run time" * doctest::skip(is_fast_math)) {
-	check_constant_results<exponents, [](fp x, fp) { return det_float::exp(x); }>("exp");
 }

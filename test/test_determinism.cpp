@@ -16,25 +16,9 @@ constexpr bool is_brute_force = DET_FLOAT_BRUTE_FORCE;
 constexpr uint64_t sample_count = 1 << 16;
 constexpr uint64_t brute_force_pair_count = 1 << 28;
 
-#if defined(__GNUC__) && !defined(__clang__)
-constexpr bool is_gcc = true;
-#else
-constexpr bool is_gcc = false;
-#endif
-
-/// GCC fuses a product and a sum of two statements into one operation. Clang does this only inside of a statement
-#if defined(__FP_FAST_FMA)
-constexpr bool has_fused_operations = is_gcc;
-#else
-constexpr bool has_fused_operations = false;
-#endif
-
 // Known bugs of the library. The marked tests must fail, so the fix of a bug also has to remove its mark.
-// The marks assume an optimized build: CMakeLists.txt enables fast math and the FMA of x64 only together with optimization
+// The marks assume an optimized build: CMakeLists.txt enables fast math only together with optimization
 
-/// exp computes in double. Fast math removes its rounding steps. Fused operations change 3 results, and the sample
-/// does not contain them: 0xc181'bcc8, 0xc243'3621 and 0xc28c'ede9
-constexpr bool is_exp_wrong = is_fast_math || (has_fused_operations && is_brute_force);
 /// GCC merges 0 and -0 with -fno-signed-zeros, a part of fast math. The class prevents this for the values that it makes at
 /// run time. Only GCC defines the first macro
 #if defined(__NO_SIGNED_ZEROS__) && defined(__OPTIMIZE__)
@@ -316,9 +300,9 @@ TEST_CASE("round") {
 			{0xce81'aa35, 0xeb36'0201, 0x0492'5344, 0x6620'6c8e, 0x06b1'd6e5, 0x5c69'842a, 0x1fc1'656d, 0xdc64'73be});
 }
 
-TEST_CASE("exp" * doctest::should_fail(is_exp_wrong)) {
-	check_unary<det_float::exp<fp>>(0x4160'60fa,
-			{0x9260'0856, 0x5b48'02b5, 0x5bfe'f80e, 0x2aab'a1d7, 0xd872'8bf1, 0xf94d'75d3, 0x6ca6'86e3, 0x2b44'6de6});
+TEST_CASE("exp") {
+	check_unary<det_float::exp<fp>>(0xa998'3c77,
+			{0x9260'0856, 0x0598'747e, 0x12b8'cc96, 0xd618'105b, 0xd872'8bf1, 0x65a1'24f2, 0x4c60'8521, 0x880f'fdc0});
 }
 
 TEST_CASE("log") {

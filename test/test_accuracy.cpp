@@ -55,22 +55,12 @@ double error_of(fp actual, double expected, error_unit unit) {
 	return is_match ? 0 : infinite;
 }
 
-/// Both ends belong to the range
-struct input_range {
-	double first = -infinite;
-	double last = infinite;
-};
-
-/// Skips the numbers outside the range, but never NaN
-void check_accuracy(fp (*function)(fp), double (*reference)(double), error_unit unit, double max_error, input_range range = {}) {
+void check_accuracy(fp (*function)(fp), double (*reference)(double), error_unit unit, double max_error) {
 	const auto input_at = [](uint64_t index) { return to_fp(float_bits(uint32_t(index * input_distance))); };
 	const auto result = scan<accuracy_result>(float_count / input_distance, [&](uint64_t first, uint64_t last, accuracy_result& part) {
 		for (uint64_t index = first; index < last; ++index) {
 			const fp input = input_at(index);
-			const double x = input.to_float();
-			if (x < range.first || x > range.last)
-				continue;
-			part.add(index, error_of(function(input), reference(x), unit));
+			part.add(index, error_of(function(input), reference(input.to_float()), unit));
 		}
 	});
 
@@ -121,10 +111,8 @@ TEST_CASE("fmod is exact for all inputs") {
 	check_accuracy(function, reference, 0);
 }
 
-TEST_CASE("exp has a small error for all inputs with a normal overflow and underflow") {
-	// Below this range, exp gives 2^-95 and not 0. Above it, exp gives infinity too early and then 2^97
-	constexpr input_range correct_range = {-0x1.9fe368p6, 0x1.62d918p6};
-	check_accuracy(det_float::exp<fp>, std::exp, ulp, 2.8, correct_range);
+TEST_CASE("exp rounds almost every result to nearest for all inputs") {
+	check_accuracy(det_float::exp<fp>, std::exp, ulp, 0.506);
 }
 
 TEST_CASE("log and log10 have a small error for all inputs") {
