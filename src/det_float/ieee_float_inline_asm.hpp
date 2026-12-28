@@ -165,12 +165,6 @@ struct fp_traits<ieee_float_inline_asm> {
 		return int32_t((val.to_bits() & exponent_mask) >> significant_bit_count) - exponent_bias;
 	}
 
-	[[nodiscard]] static constexpr int32_t get_mantissa(ieee_float_inline_asm val) noexcept {
-		const bool is_normal = get_exp(val) > -exponent_bias;
-		const auto magnitude = int32_t((val.to_bits() & significand_mask) | uint32_t(is_normal) << significant_bit_count);
-		return (val.to_bits() & sign_mask) != 0 ? -magnitude : magnitude;
-	}
-
 	[[nodiscard]] static constexpr bool equal_to_zero(ieee_float_inline_asm val) noexcept {
 		return (val.to_bits() & ~sign_mask) == 0;
 	}

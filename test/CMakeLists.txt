@@ -55,6 +55,7 @@ set(unit_test_sources
     test_ieee_float_inline_asm.cpp
     test_math_exact.cpp
     test_math_exponential.cpp
+    test_math_ratio.cpp
     test_math_rounding.cpp
     test_math_trigonometric.cpp
     test_numbers.cpp

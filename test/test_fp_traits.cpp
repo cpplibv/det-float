@@ -19,29 +19,26 @@ TEST_CASE("equal_to_zero accepts both zeros only") {
 		CHECK_FALSE(traits::equal_to_zero(to_fp(bits)));
 }
 
-TEST_CASE("get_exp and get_mantissa split a float") {
-	struct split_case {
+TEST_CASE("get_exp gives the exponent without the bias") {
+	struct exponent_case {
 		float_bits value;
 		int32_t exponent;
-		/// Includes the implicit bit of normal floats
-		int32_t mantissa;
 	};
-	constexpr split_case cases[] = {
-			{1.f, 0, 0x80'0000},
-			{-1.5f, 0, -0xc0'0000},
-			{0.75f, -1, 0xc0'0000},
-			{0x1p23f, 23, 0x80'0000},
-			{max_finite, 127, 0xff'ffff},
-			{min_normal, -126, 0x80'0000},
-			{max_subnormal, -127, 0x7f'ffff},
-			{-min_subnormal, -127, -1},
-			{0.f, -127, 0},
-			{-0.f, -127, 0},
-			{infinity, 128, 0x80'0000},
+	constexpr exponent_case cases[] = {
+			{1.f, 0},
+			{-1.5f, 0},
+			{0.75f, -1},
+			{0x1p23f, 23},
+			{max_finite, 127},
+			{min_normal, -126},
+			{max_subnormal, -127},
+			{-min_subnormal, -127},
+			{0.f, -127},
+			{-0.f, -127},
+			{infinity, 128},
 	};
-	for (const auto& [value, exponent, mantissa] : cases) {
+	for (const auto& [value, exponent] : cases) {
 		CAPTURE(value);
 		CHECK(traits::get_exp(to_fp(value)) == exponent);
-		CHECK(traits::get_mantissa(to_fp(value)) == mantissa);
 	}
 }

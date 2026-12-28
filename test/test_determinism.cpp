@@ -344,6 +344,17 @@ TEST_CASE("isfinite") {
 			{0x1b5f'24da, 0x5713'8863, 0x0ccb'7310, 0xbc29'5dbb, 0xa7d1'794f, 0x2e5f'4b2c, 0x0047'edd3, 0xcbfe'08e9});
 }
 
+TEST_CASE("decompose") {
+	constexpr auto parts = [](fp x) -> uint64_t {
+		if (!det_float::isfinite(x)) // Not allowed
+			return 0;
+		const auto [mantissa, exponent] = det_float::decompose(x);
+		return uint64_t(mantissa) << 32 | uint32_t(exponent);
+	};
+	check_unary<parts, is_any>(0xbe62'e2c0,
+			{0xf12a'10c4, 0x8bf1'8068, 0x524e'ec64, 0x5a8b'8d78, 0x874f'0130, 0x4912'e3a4, 0x89c3'f5c3, 0xadc8'2f39});
+}
+
 TEST_CASE("sqrt") {
 	constexpr uint32_t sample_checksum = 0x7e3d'57cd;
 	constexpr checksums block_checksums = {0x798f'ea3a, 0x6f57'ae57, 0xd9f9'371e, 0x3b7d'2d59, 0x16fa'a4dd, 0xaa24'07d0, 0x1810'f170, 0xd5d2'cbf4};

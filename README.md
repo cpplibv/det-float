@@ -29,6 +29,8 @@ The differences from `float`:
    - A value that does not fit gives the nearest limit of the integer type.
    - NaN gives 0.
 
+`decompose`, in `det_float/math/decompose.hpp`, gives the exact integers of a finite value: `value == mantissa * 2^exponent`. For example, `decompose(fp(1.5f))` gives `{0xc0'0000, -23}`.
+
 The float class and the math functions also work in constant expressions. The compiler computes the output bits of a build without fast math and FMA. A division by zero and an operation with a NaN result do not compile there. GCC also rejects an overflow to infinity.
 
 `sin`, `cos` and `tan` are accurate for every finite argument: the largest error is 0.501 ulp for `sin` and `cos`, and 0.502 ulp for `tan`. They compute in a deterministic `double`, which uses inline asm or intrinsics like the float class. The largest error of `exp` is 0.506 ulp.

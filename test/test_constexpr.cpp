@@ -97,7 +97,6 @@ TEST_CASE("The classification and the traits work in constant expressions") {
 	static_assert(det_float::isfinite(from_bits(max_finite)) && !det_float::isfinite(from_bits(infinity)));
 	static_assert(det_float::signbit(fp(-0.f)) && traits::equal_to_zero(-0.f));
 	static_assert(traits::get_exp(0.75f) == -1);
-	static_assert(traits::get_mantissa(-1.5f) == -0xc0'0000);
 }
 
 TEST_CASE("The math functions work in constant expressions") {
