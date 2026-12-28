@@ -1,3 +1,5 @@
+// Project: det-float, File: src/det_float/math/detail/sin_cos.hpp
+
 // The coefficients come from __sindf.c and __cosdf.c in musl:
 // ====================================================
 // Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.

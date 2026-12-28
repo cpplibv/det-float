@@ -1,3 +1,5 @@
+// Project: det-float, File: src/det_float/math/cos.hpp
+
 // ====================================================
 // Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
 //

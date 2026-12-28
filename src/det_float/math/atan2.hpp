@@ -1,3 +1,5 @@
+// Project: det-float, File: src/det_float/math/atan2.hpp
+
 // ====================================================
 // Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
 //

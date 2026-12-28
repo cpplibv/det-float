@@ -1,3 +1,5 @@
+// Project: det-float, File: src/det_float/math/detail/angle_reduction.hpp
+
 // Argument reduction of sin, cos and tan. Up to 2^28 * pi/2, it is the one of __rem_pio2f.c in musl:
 // ====================================================
 // Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.

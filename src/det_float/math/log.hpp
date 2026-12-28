@@ -1,3 +1,5 @@
+// Project: det-float, File: src/det_float/math/log.hpp
+
 // Single-precision log function.
 //
 // Copyright (c) 2017-2018, Arm Limited.

@@ -1,3 +1,5 @@
+// Project: det-float, File: src/det_float/math/exp.hpp
+
 // Single-precision e^x function.
 //
 // Copyright (c) 2017-2018, Arm Limited.
