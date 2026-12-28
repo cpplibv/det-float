@@ -63,7 +63,7 @@ add_det_float_test(det_float_unit_test SOURCES ${unit_test_sources})
 add_test_variant(det_float_unit_test_fast_math fast_math SOURCES ${unit_test_sources})
 
 function(add_determinism_test target variant is_brute_force)
-    add_test_variant(${target} ${variant} SOURCES test_determinism.cpp test_constexpr.cpp ${ARGN})
+    add_test_variant(${target} ${variant} SOURCES test_determinism.cpp test_constexpr.cpp test_environment.cpp ${ARGN})
     target_compile_definitions(${target} PRIVATE DET_FLOAT_BRUTE_FORCE=${is_brute_force})
 endfunction()
 

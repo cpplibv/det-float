@@ -53,9 +53,22 @@ In our speak, "platform" = "CPU+Compiler+OS". `ieee_float_inline_asm` supports x
   - Whether a result is a NaN is the same everywhere. Only `to_bits`, `to_float` and `signbit` of a NaN can differ.
   - Before you hash or send bits, replace every NaN with one fixed value: `isnan(x) ? 0x7fc0'0000 : x.to_bits()`.
   - This will not be fixed. A fixed NaN in every operator costs too much: in a prototype on x64, a polynomial took 1.2 ns instead of 0.4 ns. An optional build flag for it is a possible improvement.
-- **The CPU must be in the default float environment**: it rounds to nearest, and it keeps subnormals. The library does not check this.
+- **The CPU must be in the default float environment**: it rounds to nearest, and it keeps subnormals. The library does not check this on its own. Call `is_default_float_environment` to check it.
   - With GCC and Clang, linking a program with `-ffast-math` makes the CPU flush subnormals to zero. `0x1p-126 * 0.5` then gives 0 instead of `0x1p-127`.
-  - Call `std::fesetenv(FE_DFL_ENV)` at the start of the program to undo this. Each thread has its own environment. Another library can also change it.
+  - Call `std::fesetenv(FE_DFL_ENV)` at the start of the program to undo this. Another library can also change the environment.
+  - Each thread has its own environment, and a new thread can inherit it. Check it in every thread that uses the library:
+    ```cpp
+    #include <det_float/environment.hpp>
+
+    #include <cfenv>
+
+    void simulation_thread() {
+        std::fesetenv(FE_DFL_ENV);
+        // ... code that can change the environment, such as the start of another library
+        if (!det_float::is_default_float_environment())
+            report_error("The float environment of this thread changed");
+    }
+    ```
 - **GCC with `-ffast-math` can lose the sign of a `constexpr` -0.** The cause is `-fno-signed-zeros`, a part of `-ffast-math`. Add `-fsigned-zeros` after `-ffast-math` to prevent it.
   - This flag lets GCC treat 0 and -0 as the same constant. The class prevents this at run time, but not for a `constexpr` variable of the class.
   - On every CPU, a function that selects between a `constexpr` 0 and a `constexpr` -0 can return the wrong one. GCC can also merge two functions that differ only in such a zero. On ARM64, each use of a `constexpr` -0 can give 0.
