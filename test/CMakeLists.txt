@@ -15,8 +15,9 @@ function(add_det_float_test target)
 
     add_executable(${target} main.cpp ${arg_SOURCES})
     target_link_libraries(${target} PRIVATE det-float::det-float doctest::doctest Threads::Threads)
+    # Without /utf-8, MSVC stores string literals in the code page of the build machine, which cannot hold every character
     target_compile_options(${target} PRIVATE
-        $<IF:$<CXX_COMPILER_FRONTEND_VARIANT:MSVC>,/W4,-Wall;-Wextra;-Wpedantic>
+        $<IF:$<CXX_COMPILER_FRONTEND_VARIANT:MSVC>,/W4;/utf-8,-Wall;-Wextra;-Wpedantic>
         ${arg_OPTIONS}
     )
     doctest_discover_tests(${target} TEST_PREFIX ${target}. PROPERTIES ${arg_TEST_PROPERTIES})
@@ -51,6 +52,7 @@ endfunction()
 
 set(unit_test_sources
     test_accuracy.cpp
+    test_format.cpp
     test_fp_traits.cpp
     test_ieee_float_inline_asm.cpp
     test_literals.cpp
@@ -63,6 +65,11 @@ set(unit_test_sources
 )
 add_det_float_test(det_float_unit_test SOURCES ${unit_test_sources})
 add_test_variant(det_float_unit_test_fast_math fast_math SOURCES ${unit_test_sources})
+
+# The unit tests have the fast math variant
+foreach(variant IN ITEMS unoptimized optimized native)
+    add_test_variant(det_float_format_test_${variant} ${variant} SOURCES test_format.cpp)
+endforeach()
 
 function(add_determinism_test target variant is_brute_force)
     add_test_variant(${target} ${variant} SOURCES test_determinism.cpp test_constexpr.cpp test_environment.cpp ${ARGN})

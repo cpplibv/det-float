@@ -1,29 +1,18 @@
 // Project: det-float, File: test/test_environment.cpp
 
+#include "environment_helpers.hpp"
+
 #include <det_float/environment.hpp>
 
 #include <doctest/doctest.h>
 
 #include <cfenv>
-#include <cstdint>
 #include <thread>
 
-#if defined(__x86_64__) || defined(_M_X64)
-#	include <pmmintrin.h>
-#endif
-
+using namespace det_float::test;
 using det_float::is_default_float_environment;
 
 namespace {
-struct default_environment_guard {
-	default_environment_guard() = default;
-	default_environment_guard(const default_environment_guard&) = delete;
-	default_environment_guard& operator=(const default_environment_guard&) = delete;
-	~default_environment_guard() {
-		std::fesetenv(FE_DFL_ENV);
-	}
-};
-
 /// The result of the check after the change. No CHECK runs in the changed environment
 template <typename Change>
 bool is_default_after(Change change) {
@@ -56,25 +45,13 @@ TEST_CASE("The environment check sees a change between two calls") {
 	CHECK(is_default_restored);
 }
 
-#if defined(__x86_64__) || defined(_M_X64)
 TEST_CASE("The environment check rejects each flush mode") {
-	for (const unsigned flush_modes : {_MM_FLUSH_ZERO_ON, _MM_DENORMALS_ZERO_ON, _MM_FLUSH_ZERO_ON | _MM_DENORMALS_ZERO_ON}) {
-		CAPTURE(flush_modes);
-		CHECK_FALSE(is_default_after([flush_modes] { _mm_setcsr(_mm_getcsr() | flush_modes); }));
+	for (const auto& [name, enable] : flush_modes()) {
+		CAPTURE(name);
+		CHECK_FALSE(is_default_after(enable));
 		CHECK(is_default_float_environment());
 	}
 }
-#elif defined(__aarch64__)
-TEST_CASE("The environment check rejects the flush mode") {
-	CHECK_FALSE(is_default_after([] {
-		constexpr uint64_t flush_to_zero = 1u << 24;
-		uint64_t fpcr;
-		asm volatile("mrs %0, fpcr" : "=r"(fpcr));
-		asm volatile("msr fpcr, %0" : : "r"(fpcr | flush_to_zero));
-	}));
-	CHECK(is_default_float_environment());
-}
-#endif
 
 TEST_CASE("The environment check reports the environment of the calling thread") {
 	bool is_default_in_thread = true;

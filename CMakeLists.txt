@@ -25,6 +25,7 @@ target_sources(det_float INTERFACE
         src/det_float/detail/guidelines.hpp
         src/det_float/detail/ieee_double_inline_asm.hpp
         src/det_float/environment.hpp
+        src/det_float/format.hpp
         src/det_float/ieee_float_inline_asm.hpp
         src/det_float/literals.hpp
         src/det_float/math.hpp

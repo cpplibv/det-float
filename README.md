@@ -58,6 +58,15 @@ fp seconds = det_float::from_ratio<fp>(ticks, ticks_per_second);
 
 The constants of `std::numbers` work with the float class, such as `std::numbers::pi_v<fp>`. Each one is the nearest `float`. `det_float/ieee_float_inline_asm.hpp` provides them.
 
+`std::format` accepts the float class with every format specification of `float`, for `char` and `wchar_t`. The header is separate, because `<format>` is slow to compile:
+```cpp
+#include <det_float/format.hpp>
+
+std::format("{}", fp(0.1f)); // "0.1", the shortest text that reads back as the same float
+std::format("{:+10.3f}", fp(1.5f)); // "    +1.500"
+```
+The text is the same as for a `float` without fast math. It does not depend on the compiler flags, or on the float environment of the thread. The standard leaves the digits of `{:a}` open, so they can depend on the standard library.
+
 The float class and the math functions also work in constant expressions. The compiler computes the output bits of a build without fast math and FMA. A division by zero and an operation with a NaN result do not compile there. GCC also rejects an overflow to infinity.
 
 `sin`, `cos` and `tan` are accurate for every finite argument: the largest error is 0.501 ulp for `sin` and `cos`, and 0.502 ulp for `tan`. They compute in a deterministic `double`, which uses inline asm or intrinsics like the float class. The largest error of `exp` is 0.506 ulp.
@@ -79,7 +88,8 @@ In our speak, "platform" = "CPU+Compiler+OS". `ieee_float_inline_asm` supports x
 ## Known Limitations
 ### Determinism
 - **The sign and the payload of a NaN result depend on the CPU and on the function.** For example, infinity - infinity gives `0xffc00000` on x64 and `0x7fc00000` on ARM64 and RISC-V64.
-  - Whether a result is a NaN is the same everywhere. Only `to_bits`, `to_float`, `signbit` and `copysign` of a NaN can differ.
+  - Whether a result is a NaN is the same everywhere. Only `to_bits`, `to_float`, `signbit`, `copysign` and the text of a NaN can differ.
+  - `std::format` writes `-nan` for a NaN with a sign bit, as it does for `float`. The text of the same NaN result can therefore be `nan` on one CPU and `-nan` on another.
   - `copysign(x, nan)` gives a number that takes its sign from the NaN, so this result can also differ.
   - Before you hash or send bits, replace every NaN with one fixed value: `isnan(x) ? 0x7fc0'0000 : x.to_bits()`.
   - This will not be fixed. A fixed NaN in every operator costs too much: in a prototype on x64, a polynomial took 1.2 ns instead of 0.4 ns. An optional build flag for it is a possible improvement.
@@ -190,7 +200,7 @@ ctest --test-dir build -C Release --output-on-failure
 ```
 Set `CPM_SOURCE_CACHE` to a directory to keep the downloads for the next build directory.
 
-The unit tests compile in 2 variants: with the flags of the build type, and with `-O3 -march=native -ffast-math`. The determinism test compiles in 4 variants: without optimization, with `-O2`, with `-O3 -march=native`, and with `-O3 -march=native -ffast-math`. Every variant must give the same pinned checksums. The normal test run uses a small sample of inputs. For the first 8192 of them, the compiler also calculates the results in constant expressions, and the test compares both results. Inputs that do not compile there are left out, such as those with a NaN result.
+The unit tests compile in 2 variants: with the flags of the build type, and with `-O3 -march=native -ffast-math`. The determinism test compiles in 4 variants: without optimization, with `-O2`, with `-O3 -march=native`, and with `-O3 -march=native -ffast-math`. Every variant must give the same pinned checksums. The tests of `std::format` compile with the same 4 sets of flags. The normal test run uses a small sample of inputs. For the first 8192 of them, the compiler also calculates the results in constant expressions, and the test compares both results. Inputs that do not compile there are left out, such as those with a NaN result.
 
 The brute force tests use all 2^32 inputs of each unary function, and 2^28 pairs for each binary function. They run in the 3 optimized variants, and take about 1 minute on 32 CPU threads. Add them with an option, then select them with their label:
 ```sh
