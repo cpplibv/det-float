@@ -13,11 +13,31 @@
  _exactly_ the same condition, which allows it to generate **potentially faster code** for Release.
 
  in general, we should replace assert()'s with ASSUMERT()'s throughout the whole codebase.
+
+ A constant expression that violates the condition does not compile, in Debug and in Release.
  */
 #ifndef NDEBUG
 #	define DET_FLOAT_ASSUMERT(expr) assert(expr)
-#elif __has_cpp_attribute(assume)
-#	define DET_FLOAT_ASSUMERT(expr) [[assume(expr)]]
-#else // MSVC
-#	define DET_FLOAT_ASSUMERT(expr) __assume(expr)
+#else
+#	if __has_cpp_attribute(assume)
+#		define DET_FLOAT_ASSUME(expr) [[assume(expr)]]
+#	else // MSVC
+#		define DET_FLOAT_ASSUME(expr) __assume(expr)
+#	endif
+
+namespace det_float::detail {
+/// Not constexpr on purpose: a constant expression that calls it does not compile, and the error shows this name
+inline void constant_expression_violates_a_requirement() noexcept {}
+} // namespace det_float::detail
+
+// The compiler can ignore a false assumption in a constant expression, and MSVC does, so the macro checks it there
+#	define DET_FLOAT_ASSUMERT(expr)                                                   \
+		do {                                                                           \
+			if consteval {                                                             \
+				if (!(expr))                                                           \
+					::det_float::detail::constant_expression_violates_a_requirement(); \
+			} else {                                                                   \
+				DET_FLOAT_ASSUME(expr);                                                \
+			}                                                                          \
+		} while (false)
 #endif
