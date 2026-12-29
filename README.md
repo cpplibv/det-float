@@ -56,6 +56,8 @@ fp seconds = det_float::from_ratio<fp>(ticks, ticks_per_second);
 
 `copysign`, in `det_float/math/copysign.hpp`, is exact for every input, and a NaN keeps its payload.
 
+The constants of `std::numbers` work with the float class, such as `std::numbers::pi_v<fp>`. Each one is the nearest `float`. `det_float/ieee_float_inline_asm.hpp` provides them.
+
 The float class and the math functions also work in constant expressions. The compiler computes the output bits of a build without fast math and FMA. A division by zero and an operation with a NaN result do not compile there. GCC also rejects an overflow to infinity.
 
 `sin`, `cos` and `tan` are accurate for every finite argument: the largest error is 0.501 ulp for `sin` and `cos`, and 0.502 ulp for `tan`. They compute in a deterministic `double`, which uses inline asm or intrinsics like the float class. The largest error of `exp` is 0.506 ulp.

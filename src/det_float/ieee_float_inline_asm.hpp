@@ -14,6 +14,7 @@
 #include <concepts>
 #include <cstdint>
 #include <limits>
+#include <numbers>
 #include <type_traits>
 
 namespace det_float {
@@ -211,3 +212,31 @@ public:
 	[[nodiscard]] static constexpr fp signaling_NaN() noexcept { return fp::from_bits(0x7fa0'0000); }
 	[[nodiscard]] static constexpr fp denorm_min() noexcept { return fp::from_bits(0x0000'0001); }
 };
+
+// The constants of std::numbers, each as the nearest float
+template <>
+inline constexpr det_float::ieee_float_inline_asm std::numbers::e_v<det_float::ieee_float_inline_asm> = std::numbers::e_v<float>;
+template <>
+inline constexpr det_float::ieee_float_inline_asm std::numbers::log2e_v<det_float::ieee_float_inline_asm> = std::numbers::log2e_v<float>;
+template <>
+inline constexpr det_float::ieee_float_inline_asm std::numbers::log10e_v<det_float::ieee_float_inline_asm> = std::numbers::log10e_v<float>;
+template <>
+inline constexpr det_float::ieee_float_inline_asm std::numbers::pi_v<det_float::ieee_float_inline_asm> = std::numbers::pi_v<float>;
+template <>
+inline constexpr det_float::ieee_float_inline_asm std::numbers::inv_pi_v<det_float::ieee_float_inline_asm> = std::numbers::inv_pi_v<float>;
+template <>
+inline constexpr det_float::ieee_float_inline_asm std::numbers::inv_sqrtpi_v<det_float::ieee_float_inline_asm> = std::numbers::inv_sqrtpi_v<float>;
+template <>
+inline constexpr det_float::ieee_float_inline_asm std::numbers::ln2_v<det_float::ieee_float_inline_asm> = std::numbers::ln2_v<float>;
+template <>
+inline constexpr det_float::ieee_float_inline_asm std::numbers::ln10_v<det_float::ieee_float_inline_asm> = std::numbers::ln10_v<float>;
+template <>
+inline constexpr det_float::ieee_float_inline_asm std::numbers::sqrt2_v<det_float::ieee_float_inline_asm> = std::numbers::sqrt2_v<float>;
+template <>
+inline constexpr det_float::ieee_float_inline_asm std::numbers::sqrt3_v<det_float::ieee_float_inline_asm> = std::numbers::sqrt3_v<float>;
+template <>
+inline constexpr det_float::ieee_float_inline_asm std::numbers::inv_sqrt3_v<det_float::ieee_float_inline_asm> = std::numbers::inv_sqrt3_v<float>;
+template <>
+inline constexpr det_float::ieee_float_inline_asm std::numbers::egamma_v<det_float::ieee_float_inline_asm> = std::numbers::egamma_v<float>;
+template <>
+inline constexpr det_float::ieee_float_inline_asm std::numbers::phi_v<det_float::ieee_float_inline_asm> = std::numbers::phi_v<float>;

@@ -58,7 +58,6 @@ target_sources(det_float INTERFACE
         src/det_float/math/sqrt.hpp
         src/det_float/math/tan.hpp
         src/det_float/math/trunc.hpp
-        src/det_float/numbers.hpp
         src/det_float/traits.hpp
 )
 
