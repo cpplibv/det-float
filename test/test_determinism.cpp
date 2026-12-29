@@ -339,6 +339,11 @@ TEST_CASE("abs") {
 			{0x10c2'db5b, 0xe107'4e3f, 0x3cce'fab1, 0x6620'6c8e, 0x6032'64ab, 0x7d64'fc1a, 0xd4af'be83, 0x1e6a'617e});
 }
 
+TEST_CASE("copysign") {
+	check_binary<det_float::copysign<fp>, is_any>(0x6978'37ce,
+			{0x5fb2'166b, 0xb11f'1ac5, 0xf600'7bdc, 0x4acd'066b, 0x08a8'2922, 0x2743'9a7b, 0xb1c4'c05a, 0xaf51'4d97});
+}
+
 TEST_CASE("sign") {
 	check_unary<det_float::sign<fp>>(0xefdb'c0b0,
 			{0x0b54'1ef5, 0x5713'8863, 0x0ccb'7310, 0x21e6'6c61, 0x04e9'1cb7, 0xbe18'84a3, 0x9f5e'0eeb, 0xe609'71a7});

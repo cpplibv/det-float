@@ -33,6 +33,7 @@ target_sources(det_float INTERFACE
         src/det_float/math/atan.hpp
         src/det_float/math/atan2.hpp
         src/det_float/math/ceil.hpp
+        src/det_float/math/copysign.hpp
         src/det_float/math/cos.hpp
         src/det_float/math/decompose.hpp
         src/det_float/math/detail/angle_reduction.hpp

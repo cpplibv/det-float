@@ -12,6 +12,7 @@
 #include <det_float/math/atan.hpp>
 #include <det_float/math/atan2.hpp>
 #include <det_float/math/ceil.hpp>
+#include <det_float/math/copysign.hpp>
 #include <det_float/math/cos.hpp>
 #include <det_float/math/decompose.hpp>
 #include <det_float/math/exp.hpp>

@@ -3,6 +3,7 @@
 #include "test_helpers.hpp"
 
 #include <det_float/math/abs.hpp>
+#include <det_float/math/copysign.hpp>
 #include <det_float/math/fmod.hpp>
 #include <det_float/math/isfinite.hpp>
 #include <det_float/math/isinf.hpp>
@@ -20,6 +21,24 @@ TEST_CASE("abs clears the sign bit") {
 		CHECK(bits_of(det_float::abs(to_fp(bits))) == bits);
 		CHECK(bits_of(det_float::abs(to_fp(-bits))) == bits);
 	}
+}
+
+TEST_CASE("copysign joins the magnitude of the first argument with the sign of the second") {
+	// Zeros, subnormals, normals, infinity, a signaling NaN and quiet NaNs with a payload
+	constexpr float_bits magnitudes[] = {
+			0.f, min_subnormal, max_subnormal, min_normal, 1.5f, max_finite, infinity,
+			0x7f80'0001_bits, quiet_nan, 0x7fc1'2345_bits, 0x7fff'ffff_bits};
+	for (const float_bits magnitude : magnitudes)
+		for (const float_bits sign : magnitudes)
+			check_exact(det_float::copysign<fp>,
+					{
+							{magnitude, sign, magnitude},
+							{magnitude, -sign, -magnitude},
+							{-magnitude, sign, magnitude},
+							{-magnitude, -sign, -magnitude},
+					});
+
+	static_assert(bits_of(det_float::copysign(fp(1.5f), fp(-0.f))) == -1.5f);
 }
 
 TEST_CASE("sign gives -1, 0 or 1, and 0 for NaN") {

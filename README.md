@@ -54,6 +54,8 @@ fp seconds = det_float::from_ratio<fp>(ticks, ticks_per_second);
 
 `decompose`, in `det_float/math/decompose.hpp`, gives the exact integers of a finite value: `value == mantissa * 2^exponent`. For example, `decompose(fp(1.5f))` gives `{0xc0'0000, -23}`.
 
+`copysign`, in `det_float/math/copysign.hpp`, is exact for every input, and a NaN keeps its payload.
+
 The float class and the math functions also work in constant expressions. The compiler computes the output bits of a build without fast math and FMA. A division by zero and an operation with a NaN result do not compile there. GCC also rejects an overflow to infinity.
 
 `sin`, `cos` and `tan` are accurate for every finite argument: the largest error is 0.501 ulp for `sin` and `cos`, and 0.502 ulp for `tan`. They compute in a deterministic `double`, which uses inline asm or intrinsics like the float class. The largest error of `exp` is 0.506 ulp.
@@ -75,7 +77,8 @@ In our speak, "platform" = "CPU+Compiler+OS". `ieee_float_inline_asm` supports x
 ## Known Limitations
 ### Determinism
 - **The sign and the payload of a NaN result depend on the CPU and on the function.** For example, infinity - infinity gives `0xffc00000` on x64 and `0x7fc00000` on ARM64 and RISC-V64.
-  - Whether a result is a NaN is the same everywhere. Only `to_bits`, `to_float` and `signbit` of a NaN can differ.
+  - Whether a result is a NaN is the same everywhere. Only `to_bits`, `to_float`, `signbit` and `copysign` of a NaN can differ.
+  - `copysign(x, nan)` gives a number that takes its sign from the NaN, so this result can also differ.
   - Before you hash or send bits, replace every NaN with one fixed value: `isnan(x) ? 0x7fc0'0000 : x.to_bits()`.
   - This will not be fixed. A fixed NaN in every operator costs too much: in a prototype on x64, a polynomial took 1.2 ns instead of 0.4 ns. An optional build flag for it is a possible improvement.
 - **The CPU must be in the default float environment**: it rounds to nearest, and it keeps subnormals. The library does not check this on its own. Call `is_default_float_environment` to check it.
