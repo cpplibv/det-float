@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25...4.5)
 
 project(det-float
-    VERSION 0.0.1
+    VERSION 1.0.0
     DESCRIPTION "Cross-platform deterministic math library"
     HOMEPAGE_URL "https://github.com/cpplibv/det-float"
     LANGUAGES CXX

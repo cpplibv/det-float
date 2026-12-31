@@ -79,9 +79,6 @@ The other float classes, the soft float, the fixed point type, the units and the
 While ALL our implementations pass ALL our tests (if applicable, under restrictions listed above), it is next to impossible to provide any strict guarantees. 
 - ❗**IF YOU RUN INTO A DISCREPANCY AND CAN PROVIDE A REPRO - PLEASE PLEASE PLEASE DO IT** :pray: :pray: :pray:❗
 
-## WARNING: APIs are SUBJECT TO CHANGE WITHOUT NOTICE
-We are currently at version 0.0.1, and we will NOT commit to APIs being stable at least until v0.1.0... 
-
 ## Supported Platforms
 In our speak, "platform" = "CPU+Compiler+OS". `ieee_float_inline_asm` supports x64 with Clang, GCC and MSVC, and ARM64 and RISC-V64 with Clang and GCC. RISC-V64 needs the D extension.
 
@@ -174,7 +171,7 @@ cmake --install build --prefix <prefix>
 ```
 Then add `<prefix>` to `CMAKE_PREFIX_PATH` and use the package:
 ```cmake
-find_package(det-float 0.0.1 REQUIRED)
+find_package(det-float 1.0.0 REQUIRED)
 
 target_link_libraries(my_app PRIVATE det-float::det-float)
 ```
