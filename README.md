@@ -176,6 +176,7 @@ The version must match exactly, because the API is not stable yet. The install i
 | `DET_FLOAT_INSTALL` | `ON` only when Det Float is the top level project | Adds the install rules |
 | `DET_FLOAT_BUILD_TESTS` | `ON` only when Det Float is the top level project | Builds the tests |
 | `DET_FLOAT_BRUTE_FORCE_TESTS` | `OFF` | Adds the brute force determinism tests |
+| `DET_FLOAT_BUILD_BENCHMARKS` | `ON` only when Det Float is the top level project | Builds the [benchmark](#benchmark) |
 | `DET_FLOAT_TEST_ARCH` | `native` | The `-march` value of the native and fast math tests, with GCC and Clang |
 
 Set `DET_FLOAT_INSTALL` to `ON` when your project installs and exports a target that links to `det-float::det-float`.
@@ -205,6 +206,28 @@ cmake -S . -B build-riscv64 -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=cm
 ```
 
 When a checksum differs, the test prints the new checksums. The brute force tests also print the range of the inputs with a different output. Update a pinned checksum in `test/test_determinism.cpp` only for an intended change of the output bits. A `should_fail` mark in the same file shows a known limitation.
+
+### Benchmark
+The benchmark compares `float` and the functions of `std` with Det Float. It is not a test, because timings on a shared machine are noisy. Build it in Release and run it on an idle machine:
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DDET_FLOAT_BUILD_BENCHMARKS=ON
+cmake --build build --config Release --target det_float_benchmark
+./build/benchmark/det_float_benchmark
+```
+A multi config generator, such as Visual Studio, puts the program into `build/benchmark/Release`.
+
+Each row is one operation with random inputs from the range. The times are in nanoseconds per operation, from the fastest of many rounds:
+- **Throughput**: operations on independent inputs, in a loop over arrays.
+- **Latency**: a chain in which each input depends on the previous result. The time includes the multiplication and the addition that make this dependency. The row `(empty)` shows the chain without an operation.
+- **Ratio**: the time of Det Float divided by the time of `float`. Above 1, Det Float is slower.
+- **geomean**: the geometric means. They leave out the `(empty)` row and the extra ranges of `sin`, `cos` and `tan`.
+
+How to read the results:
+- The compiler can vectorize the plain `float` loops, but not the inline asm. Operators such as `+` and `*` therefore differ more in throughput than in latency.
+- `std::min` and `std::max` do less work than the functions of Det Float, which define the result for NaN and -0.
+- With fast math, the compiler can reorder the `float` chain, and the latency ratios are then not comparable.
+- The speed of the functions of `std` depends on the math library of the platform.
+- The ratios therefore apply only to the machine that ran them.
 
 ## Testing Data of Upstream
 ### Correctness

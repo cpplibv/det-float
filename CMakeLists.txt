@@ -10,6 +10,7 @@ project(det-float
 option(DET_FLOAT_INSTALL "Add the install rules of Det Float" ${PROJECT_IS_TOP_LEVEL})
 option(DET_FLOAT_BUILD_TESTS "Build the tests of Det Float, which downloads Doctest" ${PROJECT_IS_TOP_LEVEL})
 option(DET_FLOAT_BRUTE_FORCE_TESTS "Add the brute force determinism tests of Det Float" OFF)
+option(DET_FLOAT_BUILD_BENCHMARKS "Build the benchmark of Det Float against float" ${PROJECT_IS_TOP_LEVEL})
 
 add_library(det_float INTERFACE)
 add_library(det-float::det-float ALIAS det_float)
@@ -101,4 +102,8 @@ endif()
 if(DET_FLOAT_BUILD_TESTS)
     enable_testing()
     add_subdirectory(test)
+endif()
+
+if(DET_FLOAT_BUILD_BENCHMARKS)
+    add_subdirectory(benchmark)
 endif()
